@@ -1933,12 +1933,23 @@ http:Client storeClient = check new ("https://localhost:9443",
 
 The compiler plugin provides the following rules to the Ballerina static code analysis tool. Their rationale and remediation are documented in [Static code rules](../static-code-rules.md).
 
-| Id                 | Kind          | Severity | Triggered by                                                                                                                                                               |
-|--------------------|---------------|----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `ballerina/http:1` | VULNERABILITY | MEDIUM   | A resource with the `default` accessor.                                                                                                                                    |
-| `ballerina/http:2` | VULNERABILITY | MEDIUM   | A `cors` field whose `allowOrigins` list literal contains `"*"`, in any annotation. Values given through variables or constants are not detected.                          |
-| `ballerina/http:3` | VULNERABILITY | HIGH     | A client resource access action with a computed path segment that is a parameter of the enclosing resource, or a field or member access on one.                          |
-| `ballerina/http:4` | VULNERABILITY | MEDIUM   | A resource whose return type includes a redirect status code response, and which returns a mapping literal whose `Location` header uses a parameter of the resource.      |
+| Id                  | Kind          | Severity | Triggered by                                                                                                                                                         |
+|---------------------|---------------|----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `ballerina/http:1`  | VULNERABILITY | MEDIUM   | A resource with the `default` accessor.                                                                                                                              |
+| `ballerina/http:2`  | VULNERABILITY | MEDIUM   | A `cors` field whose `allowOrigins` list literal contains `"*"`, in any annotation. Values given through variables or constants are not detected.                    |
+| `ballerina/http:3`  | VULNERABILITY | HIGH     | A client resource access action with a computed path segment that is a parameter of the enclosing resource, or a field or member access on one.                      |
+| `ballerina/http:4`  | VULNERABILITY | MEDIUM   | A resource whose return type includes a redirect status code response, and which returns a mapping literal whose `Location` header uses a parameter of the resource. |
+| `ballerina/http:5`  | VULNERABILITY |          | Avoid allowing credentials with a wildcard Cross-Origin Resource Sharing origin                                                                                      |
+| `ballerina/http:6`  | VULNERABILITY |          | Avoid disabling TLS certificate or host name validation                                                                                                              |
+| `ballerina/http:7`  | VULNERABILITY |          | Avoid using weak TLS protocol versions                                                                                                                               |
+| `ballerina/http:8`  | VULNERABILITY |          | Avoid forwarding authorization headers across redirects                                                                                                              |
+| `ballerina/http:9`  | VULNERABILITY |          | Avoid creating cookies without the secure and httpOnly flags                                                                                                         |
+| `ballerina/http:10` | VULNERABILITY |          | Avoid disabling TLS validation on the authentication provider client                                                                                                 |
+| `ballerina/http:11` | VULNERABILITY |          | Avoid accepting JSON Web Tokens without verification                                                                                                                 |
+| `ballerina/http:12` | VULNERABILITY |          | Avoid authenticating requests without authorizing them                                                                                                               |
+| `ballerina/http:13` | VULNERABILITY |          | Avoid accepting credentials over a listener without TLS                                                                                                              |
+| `ballerina/http:14` | VULNERABILITY |          | Caller redirections should not be open to forging attacks                                                                                                            |
+| `ballerina/http:15` | VULNERABILITY |          | Avoid accepting request bodies of unlimited size                                                                                                                     |
 
 ## References
 
