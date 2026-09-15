@@ -1950,6 +1950,10 @@ The compiler plugin provides the following rules to the Ballerina static code an
 | `ballerina/http:13` | VULNERABILITY |          | Avoid accepting credentials over a listener without TLS                                                                                                              |
 | `ballerina/http:14` | VULNERABILITY |          | Caller redirections should not be open to forging attacks                                                                                                            |
 | `ballerina/http:15` | VULNERABILITY |          | Avoid accepting request bodies of unlimited size                                                                                                                     |
+| `ballerina/http:16` | VULNERABILITY |          | Avoid allowing shared caches to store responses that require authentication                                                                                          |
+| `ballerina/http:17` | VULNERABILITY |          | Avoid disclosing the server product version in the server response header                                                                                            |
+| `ballerina/http:18` | VULNERABILITY |          | Avoid serving authenticated responses from a cache without revalidation                                                                                              |
+| `ballerina/http:19` | VULNERABILITY |          | Avoid sharing a client response cache across callers when credentials are configured                                                                                 |
 
 ## References
 
