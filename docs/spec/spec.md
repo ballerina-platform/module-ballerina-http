@@ -1939,21 +1939,20 @@ The compiler plugin provides the following rules to the Ballerina static code an
 | `ballerina/http:2`  | VULNERABILITY | MEDIUM   | A `cors` field whose `allowOrigins` list literal contains `"*"`, in any annotation. Values given through variables or constants are not detected.                    |
 | `ballerina/http:3`  | VULNERABILITY | HIGH     | A client resource access action with a computed path segment that is a parameter of the enclosing resource, or a field or member access on one.                      |
 | `ballerina/http:4`  | VULNERABILITY | MEDIUM   | A resource whose return type includes a redirect status code response, and which returns a mapping literal whose `Location` header uses a parameter of the resource. |
-| `ballerina/http:5`  | VULNERABILITY |          | Avoid allowing credentials with a wildcard Cross-Origin Resource Sharing origin                                                                                      |
-| `ballerina/http:6`  | VULNERABILITY |          | Avoid disabling TLS certificate or host name validation                                                                                                              |
-| `ballerina/http:7`  | VULNERABILITY |          | Avoid using weak TLS protocol versions                                                                                                                               |
-| `ballerina/http:8`  | VULNERABILITY |          | Avoid forwarding authorization headers across redirects                                                                                                              |
-| `ballerina/http:9`  | VULNERABILITY |          | Avoid creating cookies without the secure and httpOnly flags                                                                                                         |
-| `ballerina/http:10` | VULNERABILITY |          | Avoid disabling TLS validation on the authentication provider client                                                                                                 |
-| `ballerina/http:11` | VULNERABILITY |          | Avoid accepting JSON Web Tokens without verification                                                                                                                 |
-| `ballerina/http:12` | VULNERABILITY |          | Avoid authenticating requests without authorizing them                                                                                                               |
-| `ballerina/http:13` | VULNERABILITY |          | Avoid accepting credentials over a listener without TLS                                                                                                              |
-| `ballerina/http:14` | VULNERABILITY |          | Caller redirections should not be open to forging attacks                                                                                                            |
-| `ballerina/http:15` | VULNERABILITY |          | Avoid accepting request bodies of unlimited size                                                                                                                     |
-| `ballerina/http:16` | VULNERABILITY |          | Avoid allowing shared caches to store responses that require authentication                                                                                          |
-| `ballerina/http:17` | VULNERABILITY |          | Avoid disclosing the server product version in the server response header                                                                                            |
-| `ballerina/http:18` | VULNERABILITY |          | Avoid serving authenticated responses from a cache without revalidation                                                                                              |
-| `ballerina/http:19` | VULNERABILITY |          | Avoid sharing a client response cache across callers when credentials are configured                                                                                 |
+| `ballerina/http:5`  | VULNERABILITY | MEDIUM   | A Cross-Origin Resource Sharing configuration allows credentials while accepting any origin.                                                                         |
+| `ballerina/http:6`  | VULNERABILITY | HIGH     | A client secure socket disables certificate or host name validation.                                                                                                 |
+| `ballerina/http:7`  | VULNERABILITY | MEDIUM   | A secure socket enables a weak TLS protocol version.                                                                                                                 |
+| `ballerina/http:8`  | VULNERABILITY | MEDIUM   | A client forwards authorization headers when following redirects.                                                                                                    |
+| `ballerina/http:9`  | VULNERABILITY | MEDIUM   | A cookie is created without both the secure and httpOnly flags set.                                                                                                  |
+| `ballerina/http:10` | VULNERABILITY | HIGH     | An authentication provider client disables TLS certificate validation.                                                                                               |
+| `ballerina/http:11` | VULNERABILITY | HIGH     | A JSON Web Token validator omits signature, issuer or audience verification.                                                                                         |
+| `ballerina/http:12` | VULNERABILITY | MEDIUM   | A listener authentication configuration authenticates callers without requiring any authorization scopes.                                                            |
+| `ballerina/http:13` | VULNERABILITY | HIGH     | A service accepts credentials over a listener that has no TLS configuration.                                                                                         |
+| `ballerina/http:14` | VULNERABILITY | MEDIUM   | A caller redirect target is derived from user input, allowing redirection to an arbitrary site.                                                                      |
+| `ballerina/http:15` | VULNERABILITY | MEDIUM   | A listener accepts request bodies of unlimited size.                                                                                                                 |
+| `ballerina/http:16` | VULNERABILITY | MEDIUM   | A response that requires authentication may be stored by a shared cache.                                                                                             |
+| `ballerina/http:17` | VULNERABILITY | LOW      | The server response header discloses a product version.                                                                                                              |
+| `ballerina/http:18` | VULNERABILITY | LOW      | A cached response that requires authentication may be served stale without revalidation.                                                                             |
 
 ## References
 
