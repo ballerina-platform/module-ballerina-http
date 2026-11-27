@@ -52,7 +52,8 @@ service /http2CallTimeoutBackend on http2CallTimeoutListener {
     }
 
     resource function get delayed() returns string {
-        runtime:sleep(1.5);
+        // Long enough past the 1 second deadlines of the tests, so a slow runner does not let the response in first
+        runtime:sleep(3);
         return "delayed";
     }
 
@@ -119,10 +120,15 @@ function http2CallTimeoutDescribe(any|error value) returns string {
     return value is error ? value.message() + " " + value.detail().toString() : value.toString();
 }
 
-function http2CallTimeoutReset() {
+// The tests run in parallel, so each resets only the counter it reads. Resetting both would zero the counter of a
+// test that is running at the same time.
+function http2CallTimeoutResetFlakyHits() {
     lock {
         http2CallTimeoutFlakyHits = 0;
     }
+}
+
+function http2CallTimeoutResetRedirectHops() {
     lock {
         http2CallTimeoutRedirectHops = 0;
     }
@@ -211,7 +217,7 @@ function http2CallTimeoutDeadlineCoversTheBodyReadAfterTheResponseIsReturned() r
 // The retries of a call and the waits between them spend one time, and a call that ran out of it is not retried.
 @test:Config {groups: ["callTimeout"]}
 function http2CallTimeoutRetriesShareOneDeadline() returns error? {
-    http2CallTimeoutReset();
+    http2CallTimeoutResetFlakyHits();
     http:Client cl = check new (http2CallTimeoutUrl, http2CallTimeoutConfig(8, callTimeout = 2,
         retryConfig = {count: 10, interval: 0.5, statusCodes: [503]}));
     time:Utc startedAt = time:utcNow();
@@ -229,7 +235,7 @@ function http2CallTimeoutRetriesShareOneDeadline() returns error? {
 // The redirects of a call spend one time as well.
 @test:Config {groups: ["callTimeout"]}
 function http2CallTimeoutRedirectsShareOneDeadline() returns error? {
-    http2CallTimeoutReset();
+    http2CallTimeoutResetRedirectHops();
     http:Client cl = check new (http2CallTimeoutUrl, http2CallTimeoutConfig(9, callTimeout = 2,
         followRedirects = {enabled: true, maxCount: 10}));
     time:Utc startedAt = time:utcNow();
