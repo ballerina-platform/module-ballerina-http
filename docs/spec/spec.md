@@ -3,7 +3,7 @@
 _Owners_: @shafreenAnfar @TharmiganK @ayeshLK @chamil321  
 _Reviewers_: @shafreenAnfar @bhashinee @TharmiganK @ldclakmal  
 _Created_: 2021/12/23  
-_Updated_: 2026/11/02  
+_Updated_: 2026/11/30  
 _Edition_: Swan Lake  
 
 ## Introduction
@@ -1621,12 +1621,13 @@ The following attributes are supported. The default attributes are `ip`, `date_t
 | `http_referrer`        | `Referer` header                                                                             |
 | `http_user_agent`      | `User-Agent` header                                                                          |
 | `http_x_forwarded_for` | `X-Forwarded-For` header                                                                     |
-| `http_<name>`          | The header `<name>`, e.g. `http_x-request-id`                                                |
+| `http_<name>`          | The header `<name>`, e.g. `http_x-request-id` for `x-request-id`. `<name>` is the header name including its hyphens, matched case-insensitively. |
 
 1. The attributes of an entry are written in the order of the table, followed by the `http_<name>` attributes, regardless of the order of the configuration. Unknown attributes are ignored.
 2. In the flat format, the values are separated by spaces. The values of `request`, `http_referrer`, `http_user_agent`, `http_x_forwarded_for` and `http_<name>` are quoted, and a missing value is written as `-`. In the JSON format, each entry is a JSON object.
 3. The requests sent by clients while handling the request are appended to its entry: after `"~"` in the flat format, and as an `upstream` array in the JSON format.
 4. Console output is written to the standard error stream.
+5. An `http_<name>` attribute is logged for the request received by the listener and for each request appended under rule 3. The values of a header that occurs more than once are joined with commas, and header values are written as received.
 
 For example, with the following `Config.toml`:
 
@@ -1880,11 +1881,12 @@ http:Client storeClient = check new ("https://localhost:9443",
 4. A CORS configuration with `allowOrigins: ["*"]` allows any origin to read the responses of the resource. A request from an origin that is not allowed is still processed, so CORS MUST NOT be relied upon for access control.
 5. Payload binding reads the whole request body into memory. Without `maxEntityBodySize`, the size of the body is not limited.
 6. Redirects, retries and load balancing read request payloads into memory, and retries resend non-idempotent requests.
-7. The `JWT_INFORMATION` member of the request context is decoded without validation, and MUST NOT be used for authorization unless the token has been validated, e.g. by declarative authentication.
+7. The `JWT_INFORMATION` member of the request context is decoded without validation, and MUST NOT be used for authorization unless the token has been validated. Declarative authentication validates the token only when the resource is invoked, after the request interceptors have run, so a request interceptor that relies on these claims has to validate the token itself, e.g. with a `ListenerJwtAuthHandler`.
 8. When a resource or an interceptor panics, the program terminates. A panic triggered by a request therefore stops the service.
 9. A resource that declares only `Scopes` in a service without `auth` is not authenticated. See rule 9 of [Declarative listener authentication](#151-declarative-listener-authentication).
 10. The client cache does not honour `Vary`, as described in rule 4 of [Caching](#115-caching). A response that varies by request header, such as language, or by credentials carried in headers, can be returned for a request with other values. Disable the cache with `cache: {enabled: false}` for such endpoints.
 11. The Swagger UI resource loads its scripts from `unpkg.com`.
+12. Access log `http_<name>` attributes write header values as received, so attributes such as `http_authorization` or `http_cookie` write credentials to the access logs.
 
 ## 18. Static code rules
 
