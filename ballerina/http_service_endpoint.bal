@@ -59,7 +59,7 @@ public isolated class Listener {
     # `gracefulStopTimeout` and then closes all the remaining connections. Requests that are still in flight at that
     # point are terminated without a response. With the default `gracefulStopTimeout` of `0`, in-flight requests are
     # terminated immediately. HTTP/2 connections are closed gracefully, so they wait up to `gracefulStopTimeout` for
-    # their active streams to finish.
+    # their active streams to finish. All the services of the listener are detached.
     #
     # + return - An `error` if an error occurred during the listener stopping process
     public isolated function gracefulStop() returns error? = @java:Method {
@@ -68,7 +68,7 @@ public isolated class Listener {
 
     # Stops the service listener immediately. It stops accepting new connections and closes all the connections
     # without waiting for `gracefulStopTimeout`. HTTP/2 connections are closed gracefully, so they can still wait up
-    # to `gracefulStopTimeout` for their active streams to finish.
+    # to `gracefulStopTimeout` for their active streams to finish. All the services of the listener are detached.
     #
     # + return - An `error` if an error occurred during the listener stop process
     public isolated function immediateStop() returns error? = @java:Method {
@@ -157,7 +157,7 @@ public type Local record {|
 #                            HTTP/2. All streams on a connection share the connection window, so with many concurrent
 #                            streams the default of 65535 bytes limits how fast request bodies arrive. Raise it, for
 #                            example to 4194304, when clients send many requests over one connection. The value must
-#                            be between 1 and 2147483647, the largest window HTTP/2 allows (RFC 9113, section 6.5.2).
+#                            be between 0 and 2147483647, the largest window HTTP/2 allows (RFC 9113, section 6.5.2).
 #                            A value below 65535 shrinks only the stream windows, as the connection window starts at
 #                            65535 (RFC 9113, section 6.9.2)
 # + http2MaxActiveStreams - Maximum concurrent HTTP/2 streams per connection advertised to clients.

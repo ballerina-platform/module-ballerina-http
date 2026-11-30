@@ -146,7 +146,10 @@ function testListenerPortRange() {
 @test:Config {groups: ["listenerConfig"]}
 function testInvalidHttp2SettingsAreRejected() {
     test:assertTrue(new http:Listener(21110, http2InitialWindowSize = -5) is error);
-    test:assertTrue(new http:Listener(21114, http2InitialWindowSize = 0) is error);
+    // RFC 9113 (section 6.5.2) allows an initial window size of 0, so it is accepted; only values outside
+    // 0..2147483647 are rejected.
+    test:assertTrue(new http:Listener(21114, http2InitialWindowSize = 0) is http:Listener);
+    test:assertTrue(new http:Listener(21115, http2InitialWindowSize = 2147483648) is error);
     test:assertTrue(new http:Listener(21111, http2MaxActiveStreams = 0) is error);
     test:assertTrue(new http:Listener(21112, http2MaxActiveStreams = -1) is error);
     test:assertTrue(new http:Listener(21113, http2InitialWindowSize = 1000000, http2MaxActiveStreams = 7)
