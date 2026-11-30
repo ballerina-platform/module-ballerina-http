@@ -39,6 +39,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - [Return an error from `getByteStream(arraySize)` for a non-positive `arraySize`, instead of an endless stream of empty arrays or a failure on the first read](https://github.com/ballerina-platform/ballerina-library/issues/9267)
 - [Fail a request sent by `submit` with the error when no connection can be taken from the pool, such as after `poolConfig.waitTime` on an exhausted pool, instead of never completing it](https://github.com/ballerina-platform/ballerina-library/issues/9438)
 - [Document which phase of a call the `timeout`, `socketConfig.connectTimeOut`, `poolConfig.waitTime` and `callTimeout` cover, and state that `timeout` is an inactivity timeout that every read and write restarts](https://github.com/ballerina-platform/ballerina-library/issues/9438)
+- [Rewrite the HTTP specification as a normative contract, following the library specification guide. The previous statements that path parameter conversion failures return `500`, that `@http:Payload` media types are validated at runtime, and that the client `timeout` defaults to `60` and caching is opt-in, are corrected](https://github.com/ballerina-platform/module-ballerina-http/pull/2768)
+- [Document the retry behaviour of the HTTP client in the specification and the `RetryConfig` API docs](https://github.com/ballerina-platform/module-ballerina-http/pull/2766)
 
 ## [2.18.1] - 2026-10-16
 
