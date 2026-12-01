@@ -130,10 +130,27 @@ public class StateUtil {
      * @param errorMessage       the failure reason
      */
     public static void handleIncompleteInboundResponse(HttpCarbonMessage inboundResponseMsg, String errorMessage) {
-        if (inboundResponseMsg != null && !inboundResponseMsg.isLastHttpContentArrived()) {
-            inboundResponseMsg.releaseQueuedEntities();
-        }
+        releaseUnreadContent(inboundResponseMsg);
         handleIncompleteInboundMessage(inboundResponseMsg, errorMessage);
+    }
+
+    /**
+     * Reports an inbound request that failed part-way (the client went away or went idle) and releases the body
+     * chunks already queued for it, for the same reason as {@link #handleIncompleteInboundResponse}. When the
+     * application returns an error without ever draining the request, nothing else gives those buffers back.
+     *
+     * @param inboundRequestMsg the request that failed
+     * @param errorMessage      the failure reason
+     */
+    public static void handleIncompleteInboundRequest(HttpCarbonMessage inboundRequestMsg, String errorMessage) {
+        releaseUnreadContent(inboundRequestMsg);
+        handleIncompleteInboundMessage(inboundRequestMsg, errorMessage);
+    }
+
+    private static void releaseUnreadContent(HttpCarbonMessage inboundMsg) {
+        if (inboundMsg != null && !inboundMsg.isLastHttpContentArrived()) {
+            inboundMsg.releaseQueuedEntities();
+        }
     }
 
     /**

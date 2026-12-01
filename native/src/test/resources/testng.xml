@@ -69,6 +69,7 @@
             <class name="io.ballerina.stdlib.http.transport.BackPressureStallLimitTestCase" />
             <class name="io.ballerina.stdlib.http.transport.ServerCloseWhileReadingBodyTestCase" />
             <class name="io.ballerina.stdlib.http.transport.ClientResponseBufferReleaseOnFailureTestCase" />
+            <class name="io.ballerina.stdlib.http.transport.ServerRequestBufferReleaseOnFailureTestCase" />
             <class name="io.ballerina.stdlib.http.transport.ServerCloseWhileWritingBodyTestCase" />
             <class name="io.ballerina.stdlib.http.transport.ClientConnectorConnectionRefusedTestCase" />
             <class name="io.ballerina.stdlib.http.transport.ClientConnectorClosureAfterRequestReadTestCase" />
