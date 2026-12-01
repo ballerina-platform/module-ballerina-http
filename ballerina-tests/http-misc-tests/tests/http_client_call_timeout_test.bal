@@ -318,7 +318,8 @@ function callTimeoutCircuitBreakerIgnoresTheTimeOfAView() returns error? {
         statusCodes: [500]
     }));
     foreach int _ in 0 ..< 3 {
-        string|error result = cl.withDeadline(0.3)->get("/callTimeoutBackend/slow");
+        http:Client view = cl.withDeadline(0.3);
+        string|error result = view->get("/callTimeoutBackend/slow");
         test:assertTrue(result is http:CallTimeoutError, "Expected an http:CallTimeoutError but got " + callTimeoutDescribe(result));
     }
     string|error healthy = cl->get("/callTimeoutBackend/fast");
