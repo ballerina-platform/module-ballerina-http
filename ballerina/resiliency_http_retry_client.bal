@@ -299,6 +299,8 @@ isolated function performRetryAction(string path, Request request, HttpOperation
 
     AllRetryAttemptsFailed retryFailedError = error AllRetryAttemptsFailed("All the retry attempts failed.");
     ClientError httpConnectorErr = retryFailedError;
+    // The outcome of the last attempt when it was a response that is retried, to return it when no time is left
+    HttpResponse? lastRetriedResponse = ();
     Request inRequest = request;
     // Read the payload into memory before the first attempt so it can be resent. A byte stream is read only when a
     // retry can happen, so that it is streamed otherwise.
@@ -311,6 +313,7 @@ isolated function performRetryAction(string path, Request request, HttpOperation
         if backendResponse is Response {
             int responseStatusCode = backendResponse.statusCode;
             if (statusCodes.indexOf(responseStatusCode) is int) && currentRetryCount < (retryCount) {
+                lastRetriedResponse = backendResponse;
                 [interval, currentRetryCount] =
                                 calculateEffectiveIntervalAndRetryCount(currentRetryCount, interval,
                                 backOffFactor, maxWaitInterval);
@@ -322,6 +325,7 @@ isolated function performRetryAction(string path, Request request, HttpOperation
             if response is Response {
                 int responseStatusCode = response.statusCode;
                 if (statusCodes.indexOf(responseStatusCode) is int) && currentRetryCount < (retryCount) {
+                    lastRetriedResponse = backendResponse;
                     [interval, currentRetryCount] =
                                     calculateEffectiveIntervalAndRetryCount(currentRetryCount, interval,
                                     backOffFactor, maxWaitInterval);
@@ -336,6 +340,7 @@ isolated function performRetryAction(string path, Request request, HttpOperation
                 [interval, currentRetryCount] =
                                 calculateEffectiveIntervalAndRetryCount(currentRetryCount, interval,
                                 backOffFactor, maxWaitInterval);
+                lastRetriedResponse = ();
                 httpConnectorErr = response;
             }
         } else if backendResponse is ClientError {
@@ -346,25 +351,32 @@ isolated function performRetryAction(string path, Request request, HttpOperation
             [interval, currentRetryCount] =
                             calculateEffectiveIntervalAndRetryCount(currentRetryCount, interval,
                             backOffFactor, maxWaitInterval);
+            lastRetriedResponse = ();
             httpConnectorErr = backendResponse;
         } else {
             panic error ClientError("invalid response type received");
         }
         // Wait only if another attempt remains.
         if currentRetryCount <= retryCount {
-            runtime:sleep(boundByCallDeadline(inRequest, interval));
+            // Another attempt cannot finish when less time is left than the wait, so the outcome of the last attempt
+            // is returned at once, instead of waiting for the end of the call to fail with a timeout
+            if isCallTimeShorterThan(interval) {
+                HttpResponse? retriedResponse = lastRetriedResponse;
+                if retriedResponse is HttpResponse {
+                    return retriedResponse;
+                }
+                return httpConnectorErr;
+            }
+            runtime:sleep(interval);
         }
     }
     return httpConnectorErr;
 }
 
-// The wait between the attempts is part of the call, so it never goes past the total time of the call
-isolated function boundByCallDeadline(Request request, decimal interval) returns decimal {
-    decimal remaining = externRemainingCallTime(request);
-    if remaining >= 0d && remaining < interval {
-        return remaining;
-    }
-    return interval;
+// Whether the call has a total time and less of it is left than the given wait
+isolated function isCallTimeShorterThan(decimal interval) returns boolean {
+    decimal remaining = externRemainingCallTime();
+    return remaining >= 0d && remaining < interval;
 }
 
 isolated function calculateEffectiveIntervalAndRetryCount(int currentRetryCount, decimal currentDelay,

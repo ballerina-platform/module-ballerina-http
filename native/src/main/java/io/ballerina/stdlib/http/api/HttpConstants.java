@@ -232,8 +232,12 @@ public final class HttpConstants {
     public static final String TRANSPORT_MESSAGE = "transport_message";
     public static final String QUERY_PARAM_MAP = "queryParamMap";
     public static final String TRANSPORT_HANDLE = "transport_handle";
-    // Native data of a request object: the total time budget of the call it is sent for
+    // Strand local: the total time budget of the call being made
     public static final String CALL_DEADLINE = "call_deadline";
+    // Strand local: whether that budget is the one of a view made by `withDeadline`, not of the client itself
+    public static final String CALL_DEADLINE_FROM_VIEW = "call_deadline_from_view";
+    // Strand local: what a view made by `withDeadline` takes over from its client, while the view is made
+    public static final String CLIENT_VIEW_SOURCE = "client_view_source";
     public static final String TRANSPORT_PUSH_PROMISE = "transport_push_promise";
     public static final String MESSAGE_OUTPUT_STREAM = "message_output_stream";
     public static final String HTTP_SESSION = "http_session";

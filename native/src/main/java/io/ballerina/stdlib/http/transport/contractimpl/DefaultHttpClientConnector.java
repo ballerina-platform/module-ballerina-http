@@ -278,8 +278,9 @@ public class DefaultHttpClientConnector implements HttpClientConnector {
                 }
 
                 private void startExecutingOutboundRequest(String protocol, ChannelFuture channelFuture) {
-                    // The call was aborted while the connection was being made. The connection is still good for
-                    // the requests that come after it, so it joins the pool without the request being sent on it.
+                    // The call was aborted while the connection was being made. An HTTP/1.1 connection is closed, never
+                    // pooled, as nothing has used it. An HTTP/2 connection joins the pool, as the requests that wait
+                    // for it are to use it.
                     boolean abandoned = callExchange != null && callExchange.isAborted();
                     if (protocol.equalsIgnoreCase(Constants.HTTP2_CLEARTEXT_PROTOCOL)
                             || protocol.equalsIgnoreCase(Constants.HTTP2_TLS_PROTOCOL)) {
@@ -294,7 +295,14 @@ public class DefaultHttpClientConnector implements HttpClientConnector {
                         if (abandoned) {
                             targetChannel.abandonConnectionAttempt();
                             targetChannel.setChannel(channelFuture.channel());
-                            connectionManager.returnChannel(targetChannel);
+                            // Invalidating the connection closes it and frees its place in the pool
+                            try {
+                                connectionManager.invalidateTargetChannel(targetChannel);
+                            } catch (Exception e) {
+                                LOG.warn("Failed to close a connection made after its caller gave up: {}",
+                                         e.getMessage());
+                                channelFuture.channel().close();
+                            }
                             return;
                         }
                         if (!prepareTargetChannelForHttp(channelFuture)) {

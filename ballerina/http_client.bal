@@ -226,16 +226,34 @@ isolated function externExecuteClientAction(HttpClient caller, string path, Requ
     name: "executeClientAction"
 } external;
 
-isolated function externSetCallDeadline(Request req, decimal seconds) =
+isolated function externSetCallDeadline(decimal seconds, boolean fromView) =
 @java:Method {
     'class: "io.ballerina.stdlib.http.api.client.actions.CallControls",
     name: "setCallDeadline"
 } external;
 
-isolated function externRemainingCallTime(Request req) returns decimal =
+isolated function externRemainingCallTime() returns decimal =
 @java:Method {
     'class: "io.ballerina.stdlib.http.api.client.actions.CallControls",
     name: "remainingCallTime"
+} external;
+
+isolated function externIsCallDeadlineFromView() returns boolean =
+@java:Method {
+    'class: "io.ballerina.stdlib.http.api.client.actions.CallControls",
+    name: "isCallDeadlineFromView"
+} external;
+
+isolated function externStashClientViewSource(ClientViewSource viewSource) =
+@java:Method {
+    'class: "io.ballerina.stdlib.http.api.client.actions.CallControls",
+    name: "stashClientViewSource"
+} external;
+
+isolated function externTakeClientViewSource() returns ClientViewSource? =
+@java:Method {
+    'class: "io.ballerina.stdlib.http.api.client.actions.CallControls",
+    name: "takeClientViewSource"
 } external;
 
 isolated function externCancelCall(HttpFuture httpFuture) returns ClientError? =

@@ -38,6 +38,8 @@ public client isolated class Client {
     private final boolean requireValidation;
     private final boolean requireLaxDataBinding;
     private final decimal callTimeout;
+    // Whether this is a view made by `withDeadline()`, whose time is its caller's own and not the client's
+    private final boolean isView;
 
     # Gets invoked to initialize the `client`. During initialization, the configurations provided through the `config`
     # record is used to determine which type of additional behaviours are added to the endpoint (e.g., caching,
@@ -51,7 +53,8 @@ public client isolated class Client {
             return error GenericClientError("'callTimeout' must not be negative");
         }
         self.callTimeout = config.callTimeout;
-        ClientViewSource? viewSource = takeClientViewSource(url);
+        ClientViewSource? viewSource = externTakeClientViewSource();
+        self.isView = viewSource is ClientViewSource;
         if viewSource is ClientViewSource {
             // A view made by `withDeadline()`, which shares everything with the client it was made from
             self.url = viewSource.url;
@@ -77,7 +80,7 @@ public client isolated class Client {
     # Creates a view of this client in which every call has the given total time, instead of the `callTimeout` of the
     # client. The view shares the connection pool, the cookies and the resiliency behaviour (retry, redirect and
     # circuit breaker state) of this client, so it costs nothing to create one per call, for example
-    # `http:Client view = client.withDeadline(5); Order[] orders = check view->/orders;`. It covers the resource and the
+    # `http:Client view = orderClient.withDeadline(5); Order[] orders = check view->/orders;`. It covers the resource and the
     # remote methods alike.
     #
     # All the attempts of a call, that is its retries and its redirects, share the time. When it runs out, the HTTP/1.1
@@ -91,15 +94,13 @@ public client isolated class Client {
         if deadline < 0d {
             panic error GenericClientError("the deadline of a call must not be negative");
         }
-        string viewKey = CLIENT_VIEW_KEY_PREFIX + nextClientViewId().toString();
-        ClientViewSource viewSource = new (self.url, self.getCookieStore(), self.httpClient, self.requireValidation,
-            self.requireLaxDataBinding);
-        lock {
-            clientViewSources[viewKey] = viewSource;
-        }
-        Client|ClientError view = new (viewKey, callTimeout = deadline);
+        // The view is made by `init`, which takes what it shares from the strand it is made on. The strand is the
+        // caller's own, so no other client can take it, and it is taken back if `init` did not.
+        externStashClientViewSource(new ClientViewSource(self.url, self.getCookieStore(), self.httpClient,
+            self.requireValidation, self.requireLaxDataBinding));
+        Client|ClientError view = new (self.url, callTimeout = deadline);
         if view is ClientError {
-            discardClientViewSource(viewKey);
+            _ = externTakeClientViewSource();
             panic view;
         }
         return view;
@@ -144,7 +145,7 @@ public client isolated class Client {
     private isolated function processGet(string path, map<string|string[]>? headers, TargetType targetType)
             returns Response|stream<SseEvent, error?>|anydata|ClientError {
         Request req = buildRequestWithHeaders(headers);
-        applyCallDeadline(req, self.callTimeout);
+        applyCallDeadline(self.callTimeout, self.isView);
         Response|ClientError response = self.httpClient->get(path, message = req);
         if observabilityEnabled && response is Response {
             addObservabilityInformation(path, HTTP_GET, response.statusCode, self.url);
@@ -196,7 +197,7 @@ public client isolated class Client {
     private isolated function processPost(string path, RequestMessage message, TargetType targetType,
             string? mediaType, map<string|string[]>? headers) returns Response|stream<SseEvent, error?>|anydata|ClientError {
         Request req = check buildRequest(message, mediaType);
-        applyCallDeadline(req, self.callTimeout);
+        applyCallDeadline(self.callTimeout, self.isView);
         populateOptions(req, mediaType, headers);
         Response|ClientError response = self.httpClient->post(path, req);
         if observabilityEnabled && response is Response {
@@ -249,7 +250,7 @@ public client isolated class Client {
     private isolated function processPut(string path, RequestMessage message, TargetType targetType,
             string? mediaType, map<string|string[]>? headers) returns Response|stream<SseEvent, error?>|anydata|ClientError {
         Request req = check buildRequest(message, mediaType);
-        applyCallDeadline(req, self.callTimeout);
+        applyCallDeadline(self.callTimeout, self.isView);
         populateOptions(req, mediaType, headers);
         Response|ClientError response = self.httpClient->put(path, req);
         if observabilityEnabled && response is Response {
@@ -302,7 +303,7 @@ public client isolated class Client {
     private isolated function processDelete(string path, RequestMessage message, TargetType targetType,
             string? mediaType, map<string|string[]>? headers) returns Response|stream<SseEvent, error?>|anydata|ClientError {
         Request req = check buildRequest(message, mediaType);
-        applyCallDeadline(req, self.callTimeout);
+        applyCallDeadline(self.callTimeout, self.isView);
         populateOptions(req, mediaType, headers);
         Response|ClientError response = self.httpClient->delete(path, req);
         if observabilityEnabled && response is Response {
@@ -355,7 +356,7 @@ public client isolated class Client {
     private isolated function processPatch(string path, RequestMessage message, TargetType targetType,
             string? mediaType, map<string|string[]>? headers) returns Response|stream<SseEvent, error?>|anydata|ClientError {
         Request req = check buildRequest(message, mediaType);
-        applyCallDeadline(req, self.callTimeout);
+        applyCallDeadline(self.callTimeout, self.isView);
         populateOptions(req, mediaType, headers);
         Response|ClientError response = self.httpClient->patch(path, req);
         if observabilityEnabled && response is Response {
@@ -383,7 +384,7 @@ public client isolated class Client {
     # + return - The response or an `http:ClientError` if failed to establish the communication with the upstream server
     remote isolated function head(string path, map<string|string[]>? headers = ()) returns Response|ClientError {
         Request req = buildRequestWithHeaders(headers);
-        applyCallDeadline(req, self.callTimeout);
+        applyCallDeadline(self.callTimeout, self.isView);
         Response|ClientError response = self.httpClient->head(path, message = req);
         if observabilityEnabled && response is Response {
             addObservabilityInformation(path, HTTP_HEAD, response.statusCode, self.url);
@@ -430,7 +431,7 @@ public client isolated class Client {
     private isolated function processOptions(string path, map<string|string[]>? headers, TargetType targetType)
             returns Response|stream<SseEvent, error?>|anydata|ClientError {
         Request req = buildRequestWithHeaders(headers);
-        applyCallDeadline(req, self.callTimeout);
+        applyCallDeadline(self.callTimeout, self.isView);
         Response|ClientError response = self.httpClient->options(path, message = req);
         if observabilityEnabled && response is Response {
             addObservabilityInformation(path, HTTP_OPTIONS, response.statusCode, self.url);
@@ -463,7 +464,7 @@ public client isolated class Client {
             TargetType targetType, string? mediaType, map<string|string[]>? headers)
             returns Response|stream<SseEvent, error?>|anydata|ClientError {
         Request req = check buildRequest(message, mediaType);
-        applyCallDeadline(req, self.callTimeout);
+        applyCallDeadline(self.callTimeout, self.isView);
         populateOptions(req, mediaType, headers);
         Response|ClientError response = self.httpClient->execute(httpVerb, path, req);
         if observabilityEnabled && response is Response {
@@ -491,7 +492,7 @@ public client isolated class Client {
 
     private isolated function processForward(string path, Request request, TargetType targetType)
             returns Response|stream<SseEvent, error?>|anydata|ClientError {
-        applyCallDeadline(request, self.callTimeout);
+        applyCallDeadline(self.callTimeout, self.isView);
         Response|ClientError response = self.httpClient->forward(path, request);
         if observabilityEnabled && response is Response {
             addObservabilityInformation(path, request.method, response.statusCode, self.url);
@@ -508,7 +509,7 @@ public client isolated class Client {
     # + return - An `http:HttpFuture` that represents an asynchronous service invocation or else an `http:ClientError` if the submission fails
     remote isolated function submit(string httpVerb, string path, RequestMessage message) returns HttpFuture|ClientError {
         Request req = check buildRequest(message, ());
-        applyCallDeadline(req, self.callTimeout);
+        applyCallDeadline(self.callTimeout, self.isView);
         return self.httpClient->submit(httpVerb, path, req);
     }
 
@@ -974,8 +975,6 @@ isolated function hasHttpResponseType(typedesc targetTypeDesc) returns boolean =
     'class: "io.ballerina.stdlib.http.api.service.signature.builder.AbstractPayloadBuilder"
 } external;
 
-const CLIENT_VIEW_KEY_PREFIX = "\u{0}client-view:";
-
 // What a view made by `Client.withDeadline()` takes over from the client it was made from
 isolated class ClientViewSource {
     final string url;
@@ -994,32 +993,8 @@ isolated class ClientViewSource {
     }
 }
 
-isolated map<ClientViewSource> clientViewSources = {};
-isolated int clientViewCounter = 0;
-
-isolated function nextClientViewId() returns int {
-    lock {
-        clientViewCounter += 1;
-        return clientViewCounter;
-    }
-}
-
-isolated function takeClientViewSource(string url) returns ClientViewSource? {
-    if !url.startsWith(CLIENT_VIEW_KEY_PREFIX) {
-        return;
-    }
-    lock {
-        return clientViewSources.removeIfHasKey(url);
-    }
-}
-
-isolated function discardClientViewSource(string viewKey) {
-    lock {
-        _ = clientViewSources.removeIfHasKey(viewKey);
-    }
-}
-
-// Starts the total time of the call the request is sent for, which every attempt of the call shares
-isolated function applyCallDeadline(Request req, decimal callTimeout) {
-    externSetCallDeadline(req, callTimeout);
+// Starts the total time of the call being made, which every attempt of the call shares. It belongs to the invocation,
+// not to the request, so calls that send the same request object at once do not affect each other's time.
+isolated function applyCallDeadline(decimal callTimeout, boolean fromView = false) {
+    externSetCallDeadline(callTimeout, fromView);
 }

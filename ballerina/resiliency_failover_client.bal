@@ -505,7 +505,7 @@ public client isolated class FailoverClient {
             string verb = "") returns HttpResponse|ClientError {
 
         // A request object that an `http:Client` has sent before still carries the time of that call
-        applyCallDeadline(request, 0);
+        applyCallDeadline(0);
         Client foClient = self.getLastSuceededClientEP();
         FailoverInferredConfig failoverInferredConfig = self.failoverInferredConfig;
         int[] failoverCodes = failoverInferredConfig.failoverCodes;

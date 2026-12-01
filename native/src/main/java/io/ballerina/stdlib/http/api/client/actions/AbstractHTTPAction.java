@@ -298,12 +298,11 @@ public abstract class AbstractHTTPAction {
         sendOutboundRequest(dataContext, outboundRequestMsg, async);
     }
 
-    // Ties the request to the call it is sent for: its total time budget, which the retries and the redirects of the
-    // call share, and whether the caller can cancel it by the future it gets
+    // Ties the request to the call it is sent for: the total time budget of the invocation, which the retries and the
+    // redirects of the call share, and whether the caller can cancel it by the future it gets
     private static void applyCallControls(DataContext dataContext, HttpCarbonMessage outboundRequestMsg,
                                           boolean async) {
-        BObject requestObj = dataContext.getRequestObj();
-        Object callDeadline = requestObj == null ? null : requestObj.getNativeData(HttpConstants.CALL_DEADLINE);
+        Object callDeadline = dataContext.getEnvironment().getStrandLocal(HttpConstants.CALL_DEADLINE);
         if (callDeadline instanceof CallDeadline) {
             outboundRequestMsg.setProperty(Constants.CALL_DEADLINE, callDeadline);
         } else {

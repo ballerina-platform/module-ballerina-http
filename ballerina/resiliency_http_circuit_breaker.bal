@@ -470,6 +470,10 @@ client isolated class CircuitBreakerClient {
         } else if serviceResponse is CallCancelledError {
             // The caller gave up on the call, which says nothing about the health of the remote endpoint
             return serviceResponse;
+        } else if serviceResponse is CallTimeoutError && externIsCallDeadlineFromView() {
+            // The time of a view is its caller's own budget, which can be far shorter than the usual latency of the
+            // remote endpoint, so running out of it says nothing about the health of that endpoint
+            return serviceResponse;
         } else {
             self.updateCircuitHealthFailure();
             return serviceResponse;

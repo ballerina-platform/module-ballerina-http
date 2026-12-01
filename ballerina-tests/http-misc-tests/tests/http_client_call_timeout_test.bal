@@ -204,18 +204,40 @@ function callTimeoutDeadlineCoversTheBodyReadAfterTheResponseIsReturned() return
 @test:Config {groups: ["callTimeout"]}
 function callTimeoutRetriesShareOneDeadline() returns error? {
     callTimeoutReset();
-    http:Client cl = check new (callTimeoutUrl, callTimeoutConfig(8, callTimeout = 2,
-        retryConfig = {count: 10, interval: 0.5, statusCodes: [503]}));
+    http:Client cl = check new (callTimeoutUrl, callTimeoutConfig(8, callTimeout = 1,
+        retryConfig = {count: 10, interval: 0.1, statusCodes: [503]}));
     time:Utc startedAt = time:utcNow();
     http:Response|error result = cl->get("/callTimeoutBackend/flaky");
     decimal elapsed = callTimeoutSeconds(startedAt);
     test:assertTrue(result is http:CallTimeoutError, "Expected an http:CallTimeoutError but got " + callTimeoutDescribe(result));
-    test:assertTrue(elapsed >= 1.8d && elapsed < 3.5d, "The call took " + elapsed.toString() + " seconds");
+    test:assertTrue(elapsed >= 0.9d && elapsed < 2.5d, "The call took " + elapsed.toString() + " seconds");
     int hits = 0;
     lock {
         hits = callTimeoutFlakyHits;
     }
-    test:assertTrue(hits >= 2 && hits <= 5, "Unexpected number of attempts: " + hits.toString());
+    test:assertTrue(hits >= 2 && hits <= 4, "Unexpected number of attempts: " + hits.toString());
+}
+
+// When less time is left than the wait before the next attempt, the last response is returned at once, instead of
+// waiting for the time to run out and failing with a timeout.
+@test:Config {groups: ["callTimeout"]}
+function callTimeoutRetryReturnsTheLastResponseWhenNoTimeIsLeftToWait() returns error? {
+    callTimeoutReset();
+    http:Client cl = check new (callTimeoutUrl, callTimeoutConfig(18, callTimeout = 1.5,
+        retryConfig = {count: 3, interval: 2, statusCodes: [503]}));
+    time:Utc startedAt = time:utcNow();
+    http:Response|error result = cl->get("/callTimeoutBackend/flaky");
+    decimal elapsed = callTimeoutSeconds(startedAt);
+    test:assertTrue(result is http:Response, "Expected the last response but got " + callTimeoutDescribe(result));
+    if result is http:Response {
+        test:assertEquals(result.statusCode, 503);
+    }
+    test:assertTrue(elapsed < 1.2d, "The call took " + elapsed.toString() + " seconds");
+    int hits = 0;
+    lock {
+        hits = callTimeoutFlakyHits;
+    }
+    test:assertEquals(hits, 1);
 }
 
 // The redirects of a call spend one time as well.
@@ -283,6 +305,24 @@ function callTimeoutCircuitBreakerCountsTimedOutCalls() returns error? {
     string|error rejected = cl->get("/callTimeoutBackend/fast");
     test:assertTrue(rejected is http:UpstreamServiceUnavailableError,
         "Expected the circuit to be open but got " + callTimeoutDescribe(rejected));
+}
+
+// The time of a view is its caller's own budget, so running out of it does not count as a failure of the endpoint, while
+// the callTimeout of the client does.
+@test:Config {groups: ["callTimeout"]}
+function callTimeoutCircuitBreakerIgnoresTheTimeOfAView() returns error? {
+    http:Client cl = check new (callTimeoutUrl, callTimeoutConfig(19, circuitBreaker = {
+        rollingWindow: {timeWindow: 60, bucketSize: 20, requestVolumeThreshold: 2},
+        failureThreshold: 0.5,
+        resetTime: 60,
+        statusCodes: [500]
+    }));
+    foreach int _ in 0 ..< 3 {
+        string|error result = cl.withDeadline(0.3)->get("/callTimeoutBackend/slow");
+        test:assertTrue(result is http:CallTimeoutError, "Expected an http:CallTimeoutError but got " + callTimeoutDescribe(result));
+    }
+    string|error healthy = cl->get("/callTimeoutBackend/fast");
+    test:assertEquals(healthy, "fast", "The circuit must stay closed but got " + callTimeoutDescribe(healthy));
 }
 
 // Binding the body to a type reads it as well, and fails with the same error.

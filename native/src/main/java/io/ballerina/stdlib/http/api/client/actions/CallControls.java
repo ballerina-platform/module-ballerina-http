@@ -18,6 +18,7 @@
 
 package io.ballerina.stdlib.http.api.client.actions;
 
+import io.ballerina.runtime.api.Environment;
 import io.ballerina.runtime.api.creators.ValueCreator;
 import io.ballerina.runtime.api.values.BDecimal;
 import io.ballerina.runtime.api.values.BObject;
@@ -45,37 +46,76 @@ public final class CallControls {
     }
 
     /**
-     * Starts the total time budget of the call the request is sent for. A budget that is not positive means the
-     * call has none, and removes the one a previous call left on the request.
+     * Starts the total time budget of the call being made. A budget that is not positive means the call has none.
+     * The budget belongs to the invocation: it is kept on the strand that makes the call, so concurrent calls that
+     * send the same request object do not affect each other's budget.
      *
-     * @param request the request of the call
+     * @param env     the environment of the calling strand
      * @param seconds the total time of the call in seconds
+     * @param fromView whether the time is the one of a view made by {@code withDeadline}, not the client's own
      */
-    public static void setCallDeadline(BObject request, BDecimal seconds) {
+    public static void setCallDeadline(Environment env, BDecimal seconds, boolean fromView) {
+        env.setStrandLocal(HttpConstants.CALL_DEADLINE_FROM_VIEW, fromView);
         BigDecimal nanos = seconds.decimalValue().multiply(NANOS_PER_SECOND);
         if (nanos.signum() <= 0) {
-            // Not a null, as the native data of an object may not take one
-            request.addNativeData(HttpConstants.CALL_DEADLINE, Boolean.FALSE);
+            // Not a null, as the strand local of an environment may not take one
+            env.setStrandLocal(HttpConstants.CALL_DEADLINE, Boolean.FALSE);
             return;
         }
         long budget = nanos.compareTo(BigDecimal.valueOf(MAX_BUDGET_NANOS)) >= 0 ? MAX_BUDGET_NANOS :
                 Math.max(nanos.longValue(), 1L);
-        request.addNativeData(HttpConstants.CALL_DEADLINE, CallDeadline.startingNow(budget));
+        env.setStrandLocal(HttpConstants.CALL_DEADLINE, CallDeadline.startingNow(budget));
     }
 
     /**
-     * Gets the time left in the total budget of the call the request is sent for.
+     * Tells whether the time of the call being made is the one of a view made by {@code withDeadline}.
      *
-     * @param request the request of the call
+     * @param env the environment of the calling strand
+     * @return true if the time came from a view, false if it is the client's own or there is none
+     */
+    public static boolean isCallDeadlineFromView(Environment env) {
+        return Boolean.TRUE.equals(env.getStrandLocal(HttpConstants.CALL_DEADLINE_FROM_VIEW));
+    }
+
+    /**
+     * Gets the time left in the total budget of the call being made.
+     *
+     * @param env the environment of the calling strand
      * @return the remaining time in seconds, zero if it has run out, or a negative value if the call has no budget
      */
-    public static BDecimal remainingCallTime(BObject request) {
-        Object callDeadline = request.getNativeData(HttpConstants.CALL_DEADLINE);
+    public static BDecimal remainingCallTime(Environment env) {
+        Object callDeadline = env.getStrandLocal(HttpConstants.CALL_DEADLINE);
         if (!(callDeadline instanceof CallDeadline)) {
             return ValueCreator.createDecimalValue(BigDecimal.valueOf(-1));
         }
         long remaining = Math.max(((CallDeadline) callDeadline).remainingNanos(), 0);
         return ValueCreator.createDecimalValue(BigDecimal.valueOf(remaining, 9));
+    }
+
+    /**
+     * Keeps what a view of a client takes over from the client it is made from, on the strand that makes the view,
+     * until the view's initializer takes it.
+     *
+     * @param env        the environment of the calling strand
+     * @param viewSource what the view shares with its client
+     */
+    public static void stashClientViewSource(Environment env, BObject viewSource) {
+        env.setStrandLocal(HttpConstants.CLIENT_VIEW_SOURCE, viewSource);
+    }
+
+    /**
+     * Takes what a view of a client takes over from the client it is made from, if the strand is making a view.
+     *
+     * @param env the environment of the calling strand
+     * @return the shared state, or null if the strand is not making a view
+     */
+    public static Object takeClientViewSource(Environment env) {
+        Object viewSource = env.getStrandLocal(HttpConstants.CLIENT_VIEW_SOURCE);
+        if (viewSource != null) {
+            // Not a null, as the strand local of an environment may not take one
+            env.setStrandLocal(HttpConstants.CLIENT_VIEW_SOURCE, Boolean.FALSE);
+        }
+        return viewSource instanceof BObject ? viewSource : null;
     }
 
     /**
