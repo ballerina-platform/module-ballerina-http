@@ -18,6 +18,7 @@
 
 package io.ballerina.stdlib.http.transport.contractimpl.common.states;
 
+import io.ballerina.stdlib.http.api.HttpConstants;
 import io.ballerina.stdlib.http.transport.contract.Constants;
 import io.ballerina.stdlib.http.transport.contract.HttpResponseFuture;
 import io.ballerina.stdlib.http.transport.contract.config.ChunkConfig;
@@ -121,36 +122,20 @@ public class StateUtil {
     }
 
     /**
-     * Reports an inbound response that failed part-way and releases the body chunks already queued for it. The
-     * chunks are pooled buffers, and nothing else returns them when the application never reads (or only partly
-     * reads) the failed response, which would otherwise drain the direct memory over time. A response whose body
-     * had already arrived in full is left as it is, since its content is complete and still waiting to be read.
-     *
-     * @param inboundResponseMsg the response that failed
-     * @param errorMessage       the failure reason
-     */
-    public static void handleIncompleteInboundResponse(HttpCarbonMessage inboundResponseMsg, String errorMessage) {
-        releaseUnreadContent(inboundResponseMsg);
-        handleIncompleteInboundMessage(inboundResponseMsg, errorMessage);
-    }
-
-    /**
-     * Reports an inbound request that failed part-way (the client went away or went idle) and releases the body
-     * chunks already queued for it, for the same reason as {@link #handleIncompleteInboundResponse}. When the
-     * application returns an error without ever draining the request, nothing else gives those buffers back.
+     * Reports an inbound request that failed part-way (the client went away or went idle). A request whose service
+     * waits for the full payload has not been handed to the application yet, so nobody will ever read the chunks
+     * queued for it, and they are released here. A request already handed over may be read as a stream, so what
+     * arrived before the failure stays readable.
      *
      * @param inboundRequestMsg the request that failed
      * @param errorMessage      the failure reason
      */
     public static void handleIncompleteInboundRequest(HttpCarbonMessage inboundRequestMsg, String errorMessage) {
-        releaseUnreadContent(inboundRequestMsg);
-        handleIncompleteInboundMessage(inboundRequestMsg, errorMessage);
-    }
-
-    private static void releaseUnreadContent(HttpCarbonMessage inboundMsg) {
-        if (inboundMsg != null && !inboundMsg.isLastHttpContentArrived()) {
-            inboundMsg.releaseQueuedEntities();
+        if (inboundRequestMsg != null && inboundRequestMsg.getProperty(HttpConstants.WAIT_FOR_FULL_REQUEST) != null
+                && !inboundRequestMsg.isLastHttpContentArrived()) {
+            inboundRequestMsg.releaseQueuedEntities();
         }
+        handleIncompleteInboundMessage(inboundRequestMsg, errorMessage);
     }
 
     /**

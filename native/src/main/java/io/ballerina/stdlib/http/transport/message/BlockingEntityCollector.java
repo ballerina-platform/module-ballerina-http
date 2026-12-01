@@ -220,10 +220,18 @@ public class BlockingEntityCollector implements EntityCollector {
     public void releaseQueuedEntities() {
         try {
             readWriteLock.lock();
+            // The last content carries no data, and a failed one is the marker that tells a later reader why the
+            // body stopped, so it is kept.
+            List<HttpContent> kept = new ArrayList<>();
             HttpContent httpContent;
             while ((httpContent = httpContentQueue.poll()) != null) {
-                ReferenceCountUtil.safeRelease(httpContent);
+                if (httpContent instanceof LastHttpContent) {
+                    kept.add(httpContent);
+                } else {
+                    ReferenceCountUtil.safeRelease(httpContent);
+                }
             }
+            httpContentQueue.addAll(kept);
         } finally {
             readWriteLock.unlock();
         }

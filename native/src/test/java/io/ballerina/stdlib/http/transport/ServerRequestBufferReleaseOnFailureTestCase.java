@@ -18,6 +18,7 @@
 
 package io.ballerina.stdlib.http.transport;
 
+import io.ballerina.stdlib.http.api.HttpConstants;
 import io.ballerina.stdlib.http.transport.contract.HttpConnectorListener;
 import io.ballerina.stdlib.http.transport.contract.HttpWsConnectorFactory;
 import io.ballerina.stdlib.http.transport.contract.ServerConnector;
@@ -61,7 +62,8 @@ public class ServerRequestBufferReleaseOnFailureTestCase {
     private ServerConnector serverConnector;
     private HttpWsConnectorFactory httpWsConnectorFactory;
     private final AtomicReference<HttpCarbonMessage> receivedRequest = new AtomicReference<>();
-    private final CountDownLatch requestReceived = new CountDownLatch(1);
+    private volatile CountDownLatch requestReceived = new CountDownLatch(1);
+    private volatile boolean waitForFullRequest;
 
     @BeforeClass
     public void setUp() throws InterruptedException {
@@ -78,6 +80,10 @@ public class ServerRequestBufferReleaseOnFailureTestCase {
         serverConnectorFuture.setHttpConnectorListener(new HttpConnectorListener() {
             @Override
             public void onMessage(HttpCarbonMessage httpRequest) {
+                if (waitForFullRequest) {
+                    // As the dispatcher marks a service that binds the whole payload
+                    httpRequest.setProperty(HttpConstants.WAIT_FOR_FULL_REQUEST, true);
+                }
                 receivedRequest.set(httpRequest);
                 requestReceived.countDown();
             }
@@ -134,6 +140,30 @@ public class ServerRequestBufferReleaseOnFailureTestCase {
 
         // Releasing must not be reported to the application as "content already released".
         assertFalse(request.isContentReleased());
+    }
+
+    @Test(description = "A request the application is still waiting to receive in full is released when it fails",
+            dependsOnMethods = "testQueuedContentReleasedWhenRequestBodyFails")
+    public void testQueuedContentReleasedForRequestNotYetHandedOver() throws Exception {
+        waitForFullRequest = true;
+        requestReceived = new CountDownLatch(1);
+        Socket socket = new Socket(TestUtil.TEST_HOST, TestUtil.SERVER_CONNECTOR_PORT);
+        OutputStream out = socket.getOutputStream();
+        out.write(("POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 16980\r\n\r\n"
+                + TestUtil.smallEntity).getBytes(StandardCharsets.UTF_8));
+        out.flush();
+        assertTrue(requestReceived.await(6, TimeUnit.SECONDS), "The request should have reached the listener");
+        HttpCarbonMessage request = receivedRequest.get();
+        Thread.sleep(500);
+        socket.close();
+        // Nothing reads or waits on this request, as it is never handed to the application until it is complete.
+        Thread.sleep(1500);
+
+        HttpContent first = request.getHttpContent();
+        assertNotNull(first);
+        assertTrue(first.decoderResult().isFailure(), "The queued body chunk should have been released");
+        assertEquals(first.content().readableBytes(), 0);
+        waitForFullRequest = false;
     }
 
     @AfterClass
