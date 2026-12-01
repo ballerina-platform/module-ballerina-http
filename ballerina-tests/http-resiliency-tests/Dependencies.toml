@@ -76,7 +76,7 @@ dependencies = [
 [[package]]
 org = "ballerina"
 name = "http"
-version = "2.18.3"
+version = "2.19.0"
 scope = "testOnly"
 dependencies = [
 	{org = "ballerina", name = "auth"},
