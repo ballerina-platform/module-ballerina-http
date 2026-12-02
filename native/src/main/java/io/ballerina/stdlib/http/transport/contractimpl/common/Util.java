@@ -84,6 +84,7 @@ import io.netty.handler.ssl.util.InsecureTrustManagerFactory;
 import io.netty.handler.timeout.IdleStateHandler;
 import io.netty.util.AsciiString;
 import io.netty.util.CharsetUtil;
+import io.netty.util.concurrent.Ticker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -111,6 +112,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -400,7 +402,7 @@ public class Util {
             if (referenceCountedOpenSslContext != null) {
                 sslHandler = referenceCountedOpenSslContext.newHandler(socketChannel.alloc());
                 sslEngine = sslHandler.engine();
-                setSslHandshakeTimeOut(sslConfig, sslHandler);
+                configureSslHandler(sslConfig, sslHandler);
                 socketChannel.pipeline().addLast(sslHandler);
                 socketChannel.pipeline().addLast(new OCSPStaplingHandler((ReferenceCountedOpenSslEngine) sslEngine));
             }
@@ -417,7 +419,7 @@ public class Util {
                 }
             }
             sslHandler = new SslHandler(sslEngine);
-            setSslHandshakeTimeOut(sslConfig, sslHandler);
+            configureSslHandler(sslConfig, sslHandler);
             pipeline.addLast(Constants.SSL_HANDLER, sslHandler);
             if (sslConfig.isValidateCertEnabled()) {
                 pipeline.addLast(Constants.HTTP_CERT_VALIDATION_HANDLER, new CertificateValidationHandler(
@@ -1116,15 +1118,59 @@ public class Util {
         }
     }
 
-    public static void setSslHandshakeTimeOut(SSLConfig sslConfig, SslHandler sslHandler) {
+    /**
+     * Applies the per-connection settings of the SSL config (handshake timeout, session reuse and named groups) to
+     * the SSL handler before the handshake starts.
+     *
+     * @param sslConfig  the SSL config
+     * @param sslHandler the SSL handler of the connection
+     */
+    public static void configureSslHandler(SSLConfig sslConfig, SslHandler sslHandler) {
+        applyNamedGroups(sslConfig, sslHandler.engine());
         long handshakeTimeout = sslConfig.getHandshakeTimeOut();
         if (handshakeTimeout > 0) {
             sslHandler.setHandshakeTimeout(handshakeTimeout, TimeUnit.SECONDS);
+        }
+        if (!sslConfig.isShareSession()) {
+            // shareSession=false: invalidate the session after the handshake (best-effort, tickets can still resume).
+            sslHandler.handshakeFuture().addListener(future -> {
+                if (future.isSuccess()) {
+                    sslHandler.engine().getSession().invalidate();
+                }
+            });
+        }
+    }
+
+    private static final AtomicBoolean NAMED_GROUPS_FAILURE_LOGGED = new AtomicBoolean();
+
+    private static void applyNamedGroups(SSLConfig sslConfig, SSLEngine engine) {
+        String[] namedGroups = sslConfig.getNamedGroups();
+        if (namedGroups == null || namedGroups.length == 0 || engine instanceof ReferenceCountedOpenSslEngine) {
+            return;
+        }
+        try {
+            SSLParameters parameters = engine.getSSLParameters();
+            parameters.setNamedGroups(namedGroups);
+            engine.setSSLParameters(parameters);
+        } catch (RuntimeException e) {
+            if (NAMED_GROUPS_FAILURE_LOGGED.compareAndSet(false, true)) {
+                LOG.warn("Could not set the TLS named groups {}: {}", String.join(",", namedGroups), e.getMessage());
+            } else {
+                LOG.debug("Could not set the TLS named groups: {}", e.getMessage());
+            }
         }
     }
 
     public static long ticksInNanos() {
         return System.nanoTime();
+    }
+
+    // The current time according to the ticker of the event loop the channel is registered to. That is the clock
+    // Netty's own timeout handlers (e.g. IdleStateHandler) use, so code reasoning alongside them stays on the same
+    // time base, and a test can drive both with a mock ticker. Falls back to Netty's system ticker, whose origin
+    // differs from that of System.nanoTime(), for a channel that is not registered to an event loop yet.
+    public static long ticksInNanos(Channel channel) {
+        return channel.isRegistered() ? channel.eventLoop().ticker().nanoTime() : Ticker.systemTicker().nanoTime();
     }
 
     public static ScheduledFuture<?> schedule(ChannelHandlerContext ctx, Runnable task, long delay) {
@@ -1302,6 +1348,11 @@ public class Util {
     // True if a back-pressure stall that began at stallStartTimeNanos (from ticksInNanos()) is still within
     // its maxBackPressureStallTime allowance.
     public static boolean isWithinBackPressureStallLimit(long stallStartTimeNanos) {
+        return isWithinBackPressureStallLimit(stallStartTimeNanos, ticksInNanos());
+    }
+
+    // Same as above, with the current time, on the same time base as stallStartTimeNanos, given by the caller.
+    public static boolean isWithinBackPressureStallLimit(long stallStartTimeNanos, long nowNanos) {
         long limitNanos = maxBackPressureStallTimeNanos;
         if (limitNanos < 0) {
             return true;
@@ -1309,17 +1360,22 @@ public class Util {
         if (limitNanos == 0) {
             return false;
         }
-        return ticksInNanos() - stallStartTimeNanos < limitNanos;
+        return nowNanos - stallStartTimeNanos < limitNanos;
     }
 
     // Remaining maxBackPressureStallTime allowance in nanoseconds for a stall that began at stallStartTimeNanos,
     // or negative if the allowance is unlimited. Lets a caller reschedule its own recheck for exactly when the
     // allowance runs out instead of waiting for the next fixed idle period.
     public static long remainingBackPressureStallNanos(long stallStartTimeNanos) {
+        return remainingBackPressureStallNanos(stallStartTimeNanos, ticksInNanos());
+    }
+
+    // Same as above, with the current time, on the same time base as stallStartTimeNanos, given by the caller.
+    public static long remainingBackPressureStallNanos(long stallStartTimeNanos, long nowNanos) {
         long limitNanos = maxBackPressureStallTimeNanos;
         if (limitNanos < 0) {
             return -1L;
         }
-        return Math.max(0L, limitNanos - (ticksInNanos() - stallStartTimeNanos));
+        return Math.max(0L, limitNanos - (nowNanos - stallStartTimeNanos));
     }
 }
