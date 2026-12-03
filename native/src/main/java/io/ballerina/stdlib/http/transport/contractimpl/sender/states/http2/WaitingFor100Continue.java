@@ -59,6 +59,8 @@ public class WaitingFor100Continue implements SenderState {
     private final HttpContent httpContent;
     private List<HttpContent> cachedContent = new ArrayList<>();
     private boolean aborted;
+    // Whether this state still holds the chunks, as opposed to having written or released them
+    private boolean holdingContent = true;
 
     WaitingFor100Continue(Http2TargetHandler http2TargetHandler,
             Http2TargetHandler.Http2RequestWriter http2RequestWriter, HttpContent httpContent,
@@ -93,7 +95,7 @@ public class WaitingFor100Continue implements SenderState {
      * releases any chunk that arrives afterwards. Must run on the event loop of the connection.
      */
     public final void releaseHeldContent() {
-        if (aborted) {
+        if (aborted || !holdingContent) {
             return;
         }
         aborted = true;
@@ -114,6 +116,7 @@ public class WaitingFor100Continue implements SenderState {
         configTimeOut(ctx, http2HeadersFrame.getStreamId(), false);
         Http2Headers http2Headers = http2HeadersFrame.getHeaders();
 
+        relinquishContent();
         if (HttpResponseStatus.CONTINUE.codeAsText().contentEquals(http2Headers.status())) {
             http2MessageStateContext.setSenderState(new SendingEntityBody(http2TargetHandler, http2RequestWriter));
             http2MessageStateContext.getSenderState()
@@ -131,6 +134,12 @@ public class WaitingFor100Continue implements SenderState {
                     .readInboundResponseHeaders(ctx, http2HeadersFrame, outboundMsgHolder, serverPush,
                             http2MessageStateContext);
         }
+    }
+
+    // The chunks are written or released by now, so an abort has nothing left to release
+    private void relinquishContent() {
+        holdingContent = false;
+        http2RequestWriter.getOutboundMsgHolder().setHeldContentReleaser(null);
     }
 
     private void configTimeOut(ChannelHandlerContext ctx, int streamId, boolean expectContinue) {
@@ -169,6 +178,7 @@ public class WaitingFor100Continue implements SenderState {
             return;
         }
         configTimeOut(context, streamId, false);
+        relinquishContent();
         http2MessageStateContext.setSenderState(new SendingEntityBody(http2TargetHandler, http2RequestWriter));
         http2MessageStateContext.getSenderState()
                 .writeOutboundRequestBody(context, httpContent, http2MessageStateContext);

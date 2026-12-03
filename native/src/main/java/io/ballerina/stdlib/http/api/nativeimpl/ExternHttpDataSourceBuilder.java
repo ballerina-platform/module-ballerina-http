@@ -25,6 +25,7 @@ import io.ballerina.runtime.api.utils.StringUtils;
 import io.ballerina.runtime.api.values.BError;
 import io.ballerina.runtime.api.values.BObject;
 import io.ballerina.stdlib.http.api.HttpUtil;
+import io.ballerina.stdlib.http.api.client.actions.CallControls;
 import io.ballerina.stdlib.http.transport.message.FullHttpMessageListener;
 import io.ballerina.stdlib.http.transport.message.HttpCarbonMessage;
 import io.ballerina.stdlib.http.transport.message.HttpMessageDataStreamer;
@@ -223,17 +224,21 @@ public class ExternHttpDataSourceBuilder extends MimeDataSourceBuilder {
                 if (byteChannel != null) {
                     closeByteStreamEntry(entityObj, byteChannel);
                 }
-                return createReadError(e);
+                return createReadError(e, entityObj);
             }
         });
     }
 
-    private static BError createReadError(Exception cause) {
+    private static BError createReadError(Exception cause, BObject entityObj) {
+        // A body that failed because its call was aborted, by its total time running out or by the caller, has that as
+        // the cause, which the caller finds by its type. The error stays an io:Error, as the stream declares.
+        BError abortError = CallControls.callAbortError(entityObj.getNativeData(TRANSPORT_MESSAGE));
+        BError causeError = abortError != null ? abortError : ErrorCreator.createError(cause);
         // Built like IOUtils.createError, which has no variant that keeps a cause
         return ErrorCreator.createError(IOUtils.getIOPackage(), IOConstants.ErrorCode.GenericError.errorCode(),
                                         StringUtils.fromString("Error occurred while reading stream: "
                                                                        + cause.getMessage()),
-                                        ErrorCreator.createError(cause), null);
+                                        causeError, null);
     }
 
     // Reused across reads, as most reads of a streamed body return fewer bytes than the array size.

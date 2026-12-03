@@ -21,6 +21,7 @@ package io.ballerina.stdlib.http.api.client.actions;
 import io.ballerina.runtime.api.Environment;
 import io.ballerina.runtime.api.creators.ValueCreator;
 import io.ballerina.runtime.api.values.BDecimal;
+import io.ballerina.runtime.api.values.BError;
 import io.ballerina.runtime.api.values.BHandle;
 import io.ballerina.runtime.api.values.BObject;
 import io.ballerina.stdlib.http.api.HttpConstants;
@@ -154,7 +155,16 @@ public final class CallControls {
      * @return the {@code CallTimeoutError} or {@code CallCancelledError}, or null if the call was not aborted
      */
     public static Object callAbortOf(BObject response) {
-        Object message = response.getNativeData(HttpConstants.TRANSPORT_MESSAGE);
+        return callAbortError(response.getNativeData(HttpConstants.TRANSPORT_MESSAGE));
+    }
+
+    /**
+     * Gets the error of a message whose call was aborted while the message was arriving.
+     *
+     * @param message the transport message of a response, or anything else
+     * @return the {@code CallTimeoutError} or {@code CallCancelledError}, or null if the call was not aborted
+     */
+    public static BError callAbortError(Object message) {
         if (!(message instanceof HttpCarbonMessage)) {
             return null;
         }

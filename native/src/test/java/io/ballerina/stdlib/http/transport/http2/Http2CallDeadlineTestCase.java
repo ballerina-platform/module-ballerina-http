@@ -212,7 +212,7 @@ public class Http2CallDeadlineTestCase {
         // it, so it is looked for after that call, not just after the wait
         DefaultHttpConnectorListener second = send(newRequest());
         assertNotNull(second.getHttpResponseMessage(), "The next call failed: " + second.getHttpErrorMessage());
-        readBodyFailure(second.getHttpResponseMessage());
+        assertNull(readBodyFailure(second.getHttpResponseMessage()), "The next response body failed");
         assertTrue(resetErrorCodes.isEmpty(), "The deadline of a call that had ended reset a stream");
     }
 

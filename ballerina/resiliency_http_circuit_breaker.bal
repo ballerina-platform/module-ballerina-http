@@ -490,8 +490,17 @@ client isolated class CircuitBreakerClient {
     // failure that opened the circuit as its outcome, so the circuit is opened again without a new failure, and the
     // next request, as the reset time has passed, is the next trial.
     isolated function ignoreViewTimeout() {
-        if self.getCurrentState() == CB_HALF_OPEN_STATE {
-            self.setCurrentState(CB_OPEN_STATE);
+        lock {
+            // The call was counted when it started, but it says nothing about the endpoint, so it is taken out of
+            // the window again, or the failure ratio would be diluted by calls that are not observations of it
+            int currentBucketId = self.getCurrentBucketId(self.circuitHealth);
+            Bucket? bucket = self.circuitHealth.totalBuckets[currentBucketId];
+            if bucket is Bucket && bucket.totalCount > 0 {
+                bucket.totalCount -= 1;
+            }
+            if self.currentCircuitState == CB_HALF_OPEN_STATE {
+                self.currentCircuitState = CB_OPEN_STATE;
+            }
         }
     }
 
