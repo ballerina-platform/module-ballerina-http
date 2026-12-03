@@ -22,6 +22,7 @@ module io.ballerina.stdlib.http.testutils {
     requires io.netty.codec.http;
     requires io.netty.codec.http2;
     requires io.netty.common;
+    requires io.netty.handler;
     requires org.slf4j;
     requires io.ballerina.runtime;
     requires io.netty.transport;
