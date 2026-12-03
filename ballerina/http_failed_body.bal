@@ -32,8 +32,12 @@ import ballerina/jballerina.java;
 # failure instead of the data that had arrived before it. A proxy that relays a response whose body fails before
 # the proxy starts writing it sends a response without a body and with the status `500`, and not a broken stream.
 # - A positive value releases it that many seconds after the failure. A reader that reads within that time still sees
-# all the data, and one that comes later gets the failure instead. A value that is too short has the effects of `0`
-# for slow readers, and a long one holds the memory for that long, which can matter when many messages fail at once.
+# all the data, and one that comes later gets the failure instead. The memory is held for that long, so it does not
+# protect a process whose failing calls arrive faster than the value: they pile up until the direct memory is used up,
+# and are released only once the burst ends. A value that is too short has the effects of `0` for slow readers.
+#
+# For a service or client that ignores responses on error paths, or that sees bursts of failing calls, `0` is the
+# setting that keeps the memory flat under load.
 #
 # Set it under `[ballerina.http]` in `Config.toml`, or with `-Cballerina.http.failedBodyReleaseDelay=<seconds>`.
 configurable decimal failedBodyReleaseDelay = -1;
