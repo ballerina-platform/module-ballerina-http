@@ -52,7 +52,7 @@ import java.util.List;
  * the root element, where each child element is bound to one member of the array. For a union type, the member types
  * are tried in the order of their declaration and the first successful binding is returned.
  *
- * @since 2.18.3
+ * @since 2.19.0
  */
 public final class XmlToRecordConverter {
 

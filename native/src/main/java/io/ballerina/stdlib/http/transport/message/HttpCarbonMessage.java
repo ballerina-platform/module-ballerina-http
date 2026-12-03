@@ -76,6 +76,7 @@ public class HttpCarbonMessage {
     // Read and written from the event loop while a content writer may be parked inside the
     // synchronized addHttpContent, so these accessors must never contend for that monitor.
     private volatile IOException ioException;
+    private volatile Throwable callAbortFailure;
     public ListenerReqRespStateManager listenerReqRespStateManager;
     private Http2MessageStateContext http2MessageStateContext;
     private FullHttpMessageFuture fullHttpMessageFuture;
@@ -549,6 +550,19 @@ public class HttpCarbonMessage {
      */
     public HttpResponse getNettyHttpResponse() {
         return (HttpResponse) this.httpMessage;
+    }
+
+    /**
+     * Gets what aborted the call this message is the response of, while the message was still arriving.
+     *
+     * @return the failure the call was aborted with, or {@code null} if it was not aborted
+     */
+    public Throwable getCallAbortFailure() {
+        return callAbortFailure;
+    }
+
+    public void setCallAbortFailure(Throwable callAbortFailure) {
+        this.callAbortFailure = callAbortFailure;
     }
 
     public IOException getIoException() {

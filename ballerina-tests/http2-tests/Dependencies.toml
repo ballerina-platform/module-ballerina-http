@@ -74,7 +74,7 @@ dependencies = [
 [[package]]
 org = "ballerina"
 name = "file"
-version = "1.13.1"
+version = "1.14.0"
 scope = "testOnly"
 dependencies = [
 	{org = "ballerina", name = "io"},
@@ -89,7 +89,7 @@ modules = [
 [[package]]
 org = "ballerina"
 name = "http"
-version = "2.18.3"
+version = "2.19.0"
 scope = "testOnly"
 dependencies = [
 	{org = "ballerina", name = "auth"},
@@ -125,7 +125,7 @@ modules = [
 [[package]]
 org = "ballerina"
 name = "http2_tests"
-version = "2.18.3"
+version = "2.19.0"
 dependencies = [
 	{org = "ballerina", name = "file"},
 	{org = "ballerina", name = "http"},
@@ -146,7 +146,7 @@ modules = [
 [[package]]
 org = "ballerina"
 name = "http_test_common"
-version = "2.18.3"
+version = "2.19.0"
 scope = "testOnly"
 dependencies = [
 	{org = "ballerina", name = "http"},

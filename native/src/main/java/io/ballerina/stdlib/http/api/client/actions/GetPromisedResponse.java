@@ -68,7 +68,7 @@ public class GetPromisedResponse extends AbstractHTTPAction {
 
         @Override
         public void onError(Throwable throwable) {
-            BError httpConnectorError = HttpUtil.createHttpError(throwable.getMessage());
+            BError httpConnectorError = HttpUtil.createResponseFailureError(throwable);
             dataContext.notifyInboundResponseStatus(null, httpConnectorError);
         }
     }

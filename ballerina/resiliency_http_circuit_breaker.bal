@@ -324,6 +324,11 @@ client isolated class CircuitBreakerClient {
                 if result is error {
                     log:printDebug("Error receiving response for circuit breaker submit operation: " + result.message());
                 }
+            } else if serviceFuture is CallCancelledError {
+                // The caller gave up on the call, which says nothing about the health of the remote endpoint
+                log:printDebug("Submission cancelled: not counted by the circuit breaker");
+            } else if serviceFuture is CallTimeoutError && externIsCallDeadlineFromView() {
+                self.ignoreViewTimeout();
             } else {
                 self.updateCircuitHealthFailure();
             }
@@ -467,9 +472,35 @@ client isolated class CircuitBreakerClient {
                 self.updateCircuitHealthSuccess();
             }
             return serviceResponse;
+        } else if serviceResponse is CallCancelledError {
+            // The caller gave up on the call, which says nothing about the health of the remote endpoint
+            return serviceResponse;
+        } else if serviceResponse is CallTimeoutError && externIsCallDeadlineFromView() {
+            // The time of a view is its caller's own budget, which can be far shorter than the usual latency of the
+            // remote endpoint, so running out of it says nothing about the health of that endpoint
+            self.ignoreViewTimeout();
+            return serviceResponse;
         } else {
             self.updateCircuitHealthFailure();
             return serviceResponse;
+        }
+    }
+
+    // A half-open circuit waits for the outcome of a trial request. A trial that is not counted must not leave the
+    // failure that opened the circuit as its outcome, so the circuit is opened again without a new failure, and the
+    // next request, as the reset time has passed, is the next trial.
+    isolated function ignoreViewTimeout() {
+        lock {
+            // The call was counted when it started, but it says nothing about the endpoint, so it is taken out of
+            // the window again, or the failure ratio would be diluted by calls that are not observations of it
+            int currentBucketId = self.getCurrentBucketId(self.circuitHealth);
+            Bucket? bucket = self.circuitHealth.totalBuckets[currentBucketId];
+            if bucket is Bucket && bucket.totalCount > 0 {
+                bucket.totalCount -= 1;
+            }
+            if self.currentCircuitState == CB_HALF_OPEN_STATE {
+                self.currentCircuitState = CB_OPEN_STATE;
+            }
         }
     }
 

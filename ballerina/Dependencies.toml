@@ -86,7 +86,7 @@ modules = [
 [[package]]
 org = "ballerina"
 name = "file"
-version = "1.13.1"
+version = "1.14.0"
 dependencies = [
 	{org = "ballerina", name = "io"},
 	{org = "ballerina", name = "jballerina.java"},
@@ -100,7 +100,7 @@ modules = [
 [[package]]
 org = "ballerina"
 name = "http"
-version = "2.18.3"
+version = "2.19.0"
 dependencies = [
 	{org = "ballerina", name = "auth"},
 	{org = "ballerina", name = "cache"},

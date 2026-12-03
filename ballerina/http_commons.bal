@@ -494,6 +494,23 @@ isolated function createErrorForNoPayload(mime:Error err) returns ClientError {
     return error NoContentError("No content", err);
 }
 
+// The error of a body that could not be read. A body that failed because its call ran out of time, or was cancelled,
+// fails with the error of that, which is distinct from the idle timeout, and not with a generic one.
+isolated function createBodyReadError(Response response, string message, error cause) returns ClientError {
+    CallTimeoutError|CallCancelledError? callAbortError = findCallAbortError(response);
+    if callAbortError is error {
+        return callAbortError;
+    }
+    return error GenericClientError(message, cause);
+}
+
+// Gets the failure of a call that ran out of time, or was cancelled, while its response body was still arriving. What
+// aborted the call is kept with the response, so the error of the body is not looked at.
+isolated function findCallAbortError(Response response) returns CallTimeoutError|CallCancelledError? = @java:Method {
+    'class: "io.ballerina.stdlib.http.api.client.actions.CallControls",
+    name: "callAbortOf"
+} external;
+
 isolated function getStatusCodeRange(string statusCode) returns string {
     return statusCode.substring(0, 1) + STATUS_CODE_GROUP_SUFFIX;
 }
