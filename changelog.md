@@ -4,6 +4,12 @@ This file contains all the notable changes done to the Ballerina HTTP package th
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- [Fix the client and the listener not releasing the body buffers already received when a message fails part-way, such as a backend closing the connection mid-response or a client disconnecting mid-request, while the payload is read as a whole (for example by binding to `json`), which could pin the direct memory until a restart, and add the `failedBodyReleaseDelay` configurable to also release the data of a failed body that nobody reads, which is not released by default](https://github.com/ballerina-platform/ballerina-library/issues/9959)
+
 ## [2.18.3] - 2026-11-23
 
 ### Fixed
