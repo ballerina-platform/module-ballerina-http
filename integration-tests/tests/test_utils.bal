@@ -33,10 +33,18 @@ isolated function runService(string configFile, int port) returns Process|error 
 const int SERVICE_START_TIMEOUT_SECONDS = 120;
 
 isolated function startService(string configFile, int port) returns Process|error {
+    check checkPortIsFree(port);
+    return startProcess(check runService(configFile, port), port);
+}
+
+isolated function checkPortIsFree(int port) returns error? {
     if isPortOpen(port) {
         return error(string `port ${port} is already in use, possibly by a service left behind by an earlier run`);
     }
-    Process process = check runService(configFile, port);
+}
+
+// Waits until the process listens on the port.
+isolated function startProcess(Process process, int port) returns Process|error {
     string status = waitForService(process, port, SERVICE_START_TIMEOUT_SECONDS);
     if status == "started" {
         return process;
