@@ -84,4 +84,10 @@ public interface EntityCollector {
      * This is need to release content before GC.
      */
     void waitAndReleaseAllEntities();
+
+    /**
+     * Releases the content queued so far without waiting for the rest, for a message whose body failed midway.
+     * A failed last content, which tells a later reader why the body stopped, is kept.
+     */
+    void releaseQueuedEntities();
 }
