@@ -25,6 +25,7 @@ import io.ballerina.stdlib.http.transport.contract.HttpWsConnectorFactory;
 import io.ballerina.stdlib.http.transport.contract.config.SenderConfiguration;
 import io.ballerina.stdlib.http.transport.contract.exceptions.ServerConnectorException;
 import io.ballerina.stdlib.http.transport.contractimpl.DefaultHttpWsConnectorFactory;
+import io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil;
 import io.ballerina.stdlib.http.transport.message.FullHttpMessageListener;
 import io.ballerina.stdlib.http.transport.message.HttpCarbonMessage;
 import io.ballerina.stdlib.http.transport.message.HttpMessageDataStreamer;
@@ -117,6 +118,51 @@ public class ClientResponseBufferReleaseOnFailureTestCase {
             message = e.getMessage();
         }
         assertEquals(message, Constants.REMOTE_SERVER_CLOSED_WHILE_READING_INBOUND_RESPONSE_BODY);
+    }
+
+    @Test(description = "A failed response that nobody reads has its queued content released after the delay")
+    public void testUnreadFailedResponseIsReleasedAfterDelay() throws Exception {
+        StateUtil.setFailedBodyReleaseDelay(0.3);
+        try {
+            HttpCarbonMessage response = sendAndGetResponse();
+            // Nothing reads the response or waits on it, so only the delayed release can free the chunk.
+            Thread.sleep(1500);
+
+            HttpContent first = response.getHttpContent();
+            assertNotNull(first);
+            assertTrue(first.decoderResult().isFailure(), "The unread chunk should have been released");
+            assertEquals(first.content().readableBytes(), 0);
+        } finally {
+            StateUtil.setFailedBodyReleaseDelay(StateUtil.DEFAULT_FAILED_BODY_RELEASE_DELAY);
+        }
+    }
+
+    @Test(description = "A delay of zero releases the unread content when the failure is reported")
+    public void testUnreadFailedResponseIsReleasedAtOnceWithZeroDelay() throws Exception {
+        StateUtil.setFailedBodyReleaseDelay(0);
+        try {
+            HttpCarbonMessage response = sendAndGetResponse();
+            Thread.sleep(500);
+
+            HttpContent first = response.getHttpContent();
+            assertNotNull(first);
+            assertTrue(first.decoderResult().isFailure(), "The unread chunk should have been released");
+            assertEquals(first.content().readableBytes(), 0);
+        } finally {
+            StateUtil.setFailedBodyReleaseDelay(StateUtil.DEFAULT_FAILED_BODY_RELEASE_DELAY);
+        }
+    }
+
+    @Test(description = "By default what arrived before the failure stays readable, however late it is read")
+    public void testContentBeforeFailureStaysReadableByDefault() throws Exception {
+        HttpCarbonMessage response = sendAndGetResponse();
+        Thread.sleep(1500);
+
+        HttpContent first = response.getHttpContent();
+        assertNotNull(first);
+        assertFalse(first.decoderResult().isFailure(), "The chunk that arrived should still be readable");
+        assertTrue(first.content().readableBytes() > 0);
+        first.release();
     }
 
     private HttpCarbonMessage sendAndGetResponse() throws InterruptedException {

@@ -52,11 +52,52 @@ import java.nio.channels.ClosedChannelException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Utility functions for states.
  */
 public class StateUtil {
+
+    /**
+     * Default of the {@code failedBodyReleaseDelay} configurable: a negative value never releases the chunks of a
+     * failed message that nobody has read.
+     */
+    public static final double DEFAULT_FAILED_BODY_RELEASE_DELAY = -1;
+
+    // In milliseconds. Negative never releases, zero releases when the failure is reported.
+    private static volatile long failedBodyReleaseDelayMillis = toMillis(DEFAULT_FAILED_BODY_RELEASE_DELAY);
+
+    /**
+     * Sets the {@code failedBodyReleaseDelay} in seconds. Called once during module initialisation.
+     *
+     * @param seconds negative to never release, zero to release when the failure is reported, or the number of
+     *                seconds after the failure at which the chunks nobody has read are released
+     */
+    public static void setFailedBodyReleaseDelay(double seconds) {
+        failedBodyReleaseDelayMillis = toMillis(seconds);
+    }
+
+    private static long toMillis(double seconds) {
+        if (seconds < 0) {
+            return -1L;
+        }
+        return (long) Math.min(seconds * 1000, (double) Long.MAX_VALUE / 2);
+    }
+
+    // Shared by every failed message, and a daemon so that it never keeps the process alive.
+    private static final ScheduledThreadPoolExecutor FAILED_BODY_RELEASER = createFailedBodyReleaser();
+
+    private static ScheduledThreadPoolExecutor createFailedBodyReleaser() {
+        ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(1, runnable -> {
+            Thread thread = new Thread(runnable, "http-failed-body-releaser");
+            thread.setDaemon(true);
+            return thread;
+        });
+        executor.setRemoveOnCancelPolicy(true);
+        return executor;
+    }
 
     private static final Logger LOG = LoggerFactory.getLogger(StateUtil.class);
 
@@ -117,8 +158,37 @@ public class StateUtil {
                 LOG.debug("Inbound message already failed: {}", e.getMessage());
             }
             inboundRequestMsg.notifyContentFailure(exception);
+            scheduleReleaseOfUnreadContent(inboundRequestMsg);
         }
         LOG.warn(errorMessage);
+    }
+
+    /**
+     * Frees the chunks of a failed message that nobody read, as the {@code failedBodyReleaseDelay} configurable asks.
+     * By default nothing is released here, since the body may still be read as a stream and what arrived before the
+     * failure stays readable. A response that is ignored, or a stream that is abandoned, then keeps its pooled
+     * buffers. A reader that comes after the delay gets the failure instead of the data.
+     */
+    private static void scheduleReleaseOfUnreadContent(HttpCarbonMessage failedMsg) {
+        long delay = failedBodyReleaseDelayMillis;
+        if (delay < 0) {
+            return;
+        }
+        Runnable release = () -> {
+            if (!failedMsg.isLastHttpContentArrived()) {
+                failedMsg.releaseQueuedEntities();
+            }
+        };
+        if (delay == 0) {
+            release.run();
+            return;
+        }
+        try {
+            FAILED_BODY_RELEASER.schedule(release, delay, TimeUnit.MILLISECONDS);
+        } catch (RuntimeException e) {
+            // Only possible if the scheduler was shut down, and then the buffers are left to the leak detector.
+            LOG.debug("Could not schedule the release of a failed message: {}", e.getMessage());
+        }
     }
 
     /**
