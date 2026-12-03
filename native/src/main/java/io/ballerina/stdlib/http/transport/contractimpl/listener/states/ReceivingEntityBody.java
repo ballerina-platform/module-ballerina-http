@@ -41,7 +41,7 @@ import org.slf4j.LoggerFactory;
 import static io.ballerina.stdlib.http.transport.contract.Constants.IDLE_TIMEOUT_TRIGGERED_WHILE_READING_INBOUND_REQUEST_BODY;
 import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_CLOSED_WHILE_READING_INBOUND_REQUEST_BODY;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.ILLEGAL_STATE_ERROR;
-import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.handleIncompleteInboundMessage;
+import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.handleIncompleteInboundRequest;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.respondToIncompleteRequest;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.sendRequestTimeoutResponse;
 import static io.netty.buffer.Unpooled.copiedBuffer;
@@ -120,7 +120,7 @@ public class ReceivingEntityBody implements ListenerState {
 
     @Override
     public void handleAbruptChannelClosure(ServerConnectorFuture serverConnectorFuture) {
-        handleIncompleteInboundMessage(inboundRequestMsg, REMOTE_CLIENT_CLOSED_WHILE_READING_INBOUND_REQUEST_BODY);
+        handleIncompleteInboundRequest(inboundRequestMsg, REMOTE_CLIENT_CLOSED_WHILE_READING_INBOUND_REQUEST_BODY);
     }
 
     @Override
@@ -138,7 +138,7 @@ public class ReceivingEntityBody implements ListenerState {
                 LOG.warn("Failed to send: {}", cause.getMessage());
             }
             ctx.close();
-            handleIncompleteInboundMessage(inboundRequestMsg,
+            handleIncompleteInboundRequest(inboundRequestMsg,
                                            IDLE_TIMEOUT_TRIGGERED_WHILE_READING_INBOUND_REQUEST_BODY);
         });
         listenerReqRespStateManager.state

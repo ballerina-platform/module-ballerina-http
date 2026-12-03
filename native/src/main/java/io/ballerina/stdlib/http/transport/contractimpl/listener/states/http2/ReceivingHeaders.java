@@ -44,7 +44,7 @@ import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIEN
 import static io.ballerina.stdlib.http.transport.contractimpl.common.Util.is100ContinueRequest;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.Http2StateUtil.notifyRequestListener;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.Http2StateUtil.setupCarbonRequest;
-import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.handleIncompleteInboundMessage;
+import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.handleIncompleteInboundRequest;
 import static io.netty.handler.codec.http.HttpResponseStatus.REQUEST_TIMEOUT;
 
 /**
@@ -147,14 +147,14 @@ public class ReceivingHeaders implements ListenerState {
     @Override
     public void handleAbruptChannelClosure(ServerConnectorFuture serverConnectorFuture, ChannelHandlerContext ctx,
                                            Http2OutboundRespListener http2OutboundRespListener, int streamId) {
-        handleIncompleteInboundMessage(http2OutboundRespListener.getInboundRequestMsg(),
+        handleIncompleteInboundRequest(http2OutboundRespListener.getInboundRequestMsg(),
                                        REMOTE_CLIENT_CLOSED_WHILE_READING_INBOUND_REQUEST_HEADERS);
     }
 
     @Override
     public void handleClientGoAway(ServerConnectorFuture serverConnectorFuture, ChannelHandlerContext
             channelHandlerContext, Http2OutboundRespListener http2OutboundRespListener, Integer streamId) {
-        handleIncompleteInboundMessage(http2OutboundRespListener.getInboundRequestMsg(),
+        handleIncompleteInboundRequest(http2OutboundRespListener.getInboundRequestMsg(),
                 REMOTE_CLIENT_SENT_GOAWAY_WHILE_READING_INBOUND_REQUEST_HEADERS);
     }
 

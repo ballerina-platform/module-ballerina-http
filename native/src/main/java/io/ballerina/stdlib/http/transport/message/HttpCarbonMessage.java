@@ -479,6 +479,15 @@ public class HttpCarbonMessage {
      * Wait till the entire payload is received. This is important to avoid data corruption.
      * Before a set a new set of payload, we need remove the existing ones.
      */
+    /**
+     * Releases the content queued so far without waiting for the rest, for a message whose body failed midway.
+     * Unlike {@link #waitAndReleaseAllEntities()} this does not mark the content as released, so a consumer that
+     * reads the message afterwards still sees the original failure instead of a generic "already released" error.
+     */
+    public void releaseQueuedEntities() {
+        blockingEntityCollector.releaseQueuedEntities();
+    }
+
     public void waitAndReleaseAllEntities() {
         blockingEntityCollector.waitAndReleaseAllEntities();
         setContentReleased(true);
