@@ -1549,7 +1549,7 @@ http:Client clientEP = check new ("http://localhost:9090",
 5. A value of `timeWindow`, `bucketSize`, `requestVolumeThreshold` or `resetTime` outside its range makes the initialization return a `ClientError`.
 6. Requests rejected while the circuit is open count towards `requestVolumeThreshold`. The request being evaluated is not counted.
 7. `submit()` goes through the circuit breaker, which waits for its response, as `getResponse()` would, to record the outcome.
-8. A call that fails with a `CallTimeoutError` before its response is returned counts as a failure when its time is the `callTimeout` of the client. A call whose time is the one of a view made by `withDeadline()` does not count, because that time is its caller's own budget and says nothing about the health of the endpoint. A call whose response was returned and whose body read then ran out of time is recorded as returned, and a call that fails with a `CallCancelledError` is not counted as a failure.
+8. A call that fails with a `CallTimeoutError` before its response is returned counts as a failure when its time is the `callTimeout` of the client. A call whose time is the one of a view made by `withDeadline()` does not count, because that time is its caller's own budget and says nothing about the health of the endpoint. When such a call was the trial request of a half-open circuit, the circuit is opened again without a new failure, and the next request is the next trial. A call whose response was returned and whose body read then ran out of time is recorded as returned, and a call that fails with a `CallCancelledError` is not counted as a failure.
 
 #### 12.2.1. Example: Opening and closing the circuit
 

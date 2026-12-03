@@ -238,6 +238,20 @@ isolated function externRemainingCallTime() returns decimal =
     name: "remainingCallTime"
 } external;
 
+// Keeps the time of the call being made, to be put back after something that makes calls of its own, such as the
+// retrieval of a token, has run on the same strand
+isolated function externSaveCallDeadline() returns handle =
+@java:Method {
+    'class: "io.ballerina.stdlib.http.api.client.actions.CallControls",
+    name: "saveCallDeadline"
+} external;
+
+isolated function externRestoreCallDeadline(handle saved) =
+@java:Method {
+    'class: "io.ballerina.stdlib.http.api.client.actions.CallControls",
+    name: "restoreCallDeadline"
+} external;
+
 isolated function externIsCallDeadlineFromView() returns boolean =
 @java:Method {
     'class: "io.ballerina.stdlib.http.api.client.actions.CallControls",

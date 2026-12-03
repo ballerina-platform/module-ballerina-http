@@ -56,6 +56,7 @@ public class OutboundMsgHolder implements StreamWritability {
     // object: the exchange of this invocation, and the stream it opened
     private volatile CallExchange callExchange;
     private volatile int streamId;
+    private volatile Runnable heldContentReleaser;
     private final AtomicBoolean streamReservationClaimed = new AtomicBoolean(false);
     private AtomicBoolean streamWritable = new AtomicBoolean(true);
     private final AtomicBoolean streamTerminationNotified = new AtomicBoolean(false);
@@ -117,6 +118,20 @@ public class OutboundMsgHolder implements StreamWritability {
 
     void setStreamId(int streamId) {
         this.streamId = streamId;
+    }
+
+    /**
+     * Sets what releases the request chunks the stream of this invocation holds back for the 100 Continue response.
+     * It is kept here, not read from the state of the request, as a request that is sent again replaces that state.
+     *
+     * @param heldContentReleaser the releaser of this invocation's held chunks
+     */
+    public void setHeldContentReleaser(Runnable heldContentReleaser) {
+        this.heldContentReleaser = heldContentReleaser;
+    }
+
+    Runnable getHeldContentReleaser() {
+        return heldContentReleaser;
     }
 
     /**

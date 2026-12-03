@@ -597,6 +597,20 @@ public class HttpUtil {
         return createHttpError(errorMessage, errorType);
     }
 
+    /**
+     * Creates the error of a response that failed. A call that was aborted, by its total time running out or by the
+     * caller, fails with the error of that, which is told by the type of what failed it and not by its message.
+     *
+     * @param throwable what failed the response
+     * @return the error
+     */
+    public static BError createResponseFailureError(Throwable throwable) {
+        if (throwable instanceof CallTimeoutException || throwable instanceof CallCancelledException) {
+            return createHttpError(throwable);
+        }
+        return createHttpError(throwable.getMessage());
+    }
+
     public static BError createHttpError(Throwable throwable) {
         BError cause;
         if (throwable instanceof CallTimeoutException) {
@@ -655,14 +669,6 @@ public class HttpUtil {
 
     // TODO: Find a better way to get the error type than String matching.
     private static HttpErrorType getErrorType(String errorMessage) {
-        // A call that was aborted from the outside, by its total timeout or by the caller, can reach here as the
-        // failure of a response body, which carries only the message
-        if (errorMessage.startsWith(Constants.CALL_TIMEOUT_EXCEEDED)) {
-            return HttpErrorType.CALL_TIMEOUT_EXCEEDED;
-        }
-        if (errorMessage.startsWith(Constants.CALL_CANCELLED)) {
-            return HttpErrorType.CALL_CANCELLED;
-        }
         // Every Idle Timeout triggered error is mapped to IdleTimeoutError
         if (errorMessage.contains("Idle timeout triggered")) {
             return HttpErrorType.IDLE_TIMEOUT_TRIGGERED;

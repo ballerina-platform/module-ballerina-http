@@ -324,7 +324,12 @@ client isolated class CircuitBreakerClient {
                 if result is error {
                     log:printDebug("Error receiving response for circuit breaker submit operation: " + result.message());
                 }
-            } else if !(serviceFuture is CallCancelledError) {
+            } else if serviceFuture is CallCancelledError {
+                // The caller gave up on the call, which says nothing about the health of the remote endpoint
+                log:printDebug("Submission cancelled: not counted by the circuit breaker");
+            } else if serviceFuture is CallTimeoutError && externIsCallDeadlineFromView() {
+                self.ignoreViewTimeout();
+            } else {
                 self.updateCircuitHealthFailure();
             }
             return serviceFuture;
@@ -473,10 +478,20 @@ client isolated class CircuitBreakerClient {
         } else if serviceResponse is CallTimeoutError && externIsCallDeadlineFromView() {
             // The time of a view is its caller's own budget, which can be far shorter than the usual latency of the
             // remote endpoint, so running out of it says nothing about the health of that endpoint
+            self.ignoreViewTimeout();
             return serviceResponse;
         } else {
             self.updateCircuitHealthFailure();
             return serviceResponse;
+        }
+    }
+
+    // A half-open circuit waits for the outcome of a trial request. A trial that is not counted must not leave the
+    // failure that opened the circuit as its outcome, so the circuit is opened again without a new failure, and the
+    // next request, as the reset time has passed, is the next trial.
+    isolated function ignoreViewTimeout() {
+        if self.getCurrentState() == CB_HALF_OPEN_STATE {
+            self.setCurrentState(CB_OPEN_STATE);
         }
     }
 

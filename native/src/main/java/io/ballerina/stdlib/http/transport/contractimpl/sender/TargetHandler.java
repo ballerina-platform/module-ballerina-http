@@ -224,6 +224,10 @@ public class TargetHandler extends ChannelInboundHandlerAdapter {
      */
     public void abortExchange(Throwable failure) {
         this.cause = failure;
+        // Kept on the response, so what reads its body knows the body failed because of the abort
+        if (inboundResponseMsg != null) {
+            inboundResponseMsg.setCallAbortFailure(failure);
+        }
         closeChannel(context);
     }
 

@@ -65,7 +65,7 @@ public isolated class HttpCache {
             byte[]|error binaryPayload = inboundResponse.getBinaryPayload();
             if binaryPayload is error {
                 // A body cut short by the time of the call is neither cached nor handed to the caller as a response
-                CallTimeoutError|CallCancelledError? callAbortError = findCallAbortError(binaryPayload);
+                CallTimeoutError|CallCancelledError? callAbortError = findCallAbortError(inboundResponse);
                 if callAbortError is error {
                     return callAbortError;
                 }

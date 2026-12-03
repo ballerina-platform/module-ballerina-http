@@ -892,7 +892,7 @@ isolated function processResponse(Response|ClientError response, TargetType targ
             if payload is NoContentError {
                 return createResponseError(statusCode, reasonPhrase, headers);
             }
-            CallTimeoutError|CallCancelledError? callAbortError = findCallAbortError(payload);
+            CallTimeoutError|CallCancelledError? callAbortError = findCallAbortError(response);
             if callAbortError is error {
                 return callAbortError;
             }
@@ -906,7 +906,7 @@ isolated function processResponse(Response|ClientError response, TargetType targ
         anydata|ClientError payload = performDataBinding(response, targetType, requireLaxDataBinding);
         if payload is ClientError {
             // A body that failed because its call ran out of time, or was cancelled, fails with that error
-            CallTimeoutError|CallCancelledError? callAbortError = findCallAbortError(payload);
+            CallTimeoutError|CallCancelledError? callAbortError = findCallAbortError(response);
             return callAbortError is error ? callAbortError : payload;
         }
         if requireValidation {
@@ -953,7 +953,7 @@ isolated function processResponseNew(Response|ClientError response, typedesc<Sta
             requireLaxDataBinding);
     if result is ClientError {
         // A body that failed because its call ran out of time fails with that error
-        CallTimeoutError|CallCancelledError? callAbortError = findCallAbortError(result);
+        CallTimeoutError|CallCancelledError? callAbortError = findCallAbortError(response);
         return callAbortError is error ? callAbortError : result;
     }
     return result;

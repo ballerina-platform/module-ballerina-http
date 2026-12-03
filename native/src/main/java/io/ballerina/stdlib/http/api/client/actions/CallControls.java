@@ -21,13 +21,17 @@ package io.ballerina.stdlib.http.api.client.actions;
 import io.ballerina.runtime.api.Environment;
 import io.ballerina.runtime.api.creators.ValueCreator;
 import io.ballerina.runtime.api.values.BDecimal;
+import io.ballerina.runtime.api.values.BHandle;
 import io.ballerina.runtime.api.values.BObject;
 import io.ballerina.stdlib.http.api.HttpConstants;
+import io.ballerina.stdlib.http.api.HttpErrorType;
 import io.ballerina.stdlib.http.api.HttpUtil;
 import io.ballerina.stdlib.http.transport.contract.CallDeadline;
 import io.ballerina.stdlib.http.transport.contract.CallExchange;
 import io.ballerina.stdlib.http.transport.contract.Constants;
 import io.ballerina.stdlib.http.transport.contract.exceptions.CallCancelledException;
+import io.ballerina.stdlib.http.transport.contract.exceptions.CallTimeoutException;
+import io.ballerina.stdlib.http.transport.message.HttpCarbonMessage;
 import io.ballerina.stdlib.http.transport.message.ResponseHandle;
 
 import java.math.BigDecimal;
@@ -65,6 +69,30 @@ public final class CallControls {
         long budget = nanos.compareTo(BigDecimal.valueOf(MAX_BUDGET_NANOS)) >= 0 ? MAX_BUDGET_NANOS :
                 Math.max(nanos.longValue(), 1L);
         env.setStrandLocal(HttpConstants.CALL_DEADLINE, CallDeadline.startingNow(budget));
+    }
+
+    /**
+     * Keeps the time of the call being made on the strand, to be put back by {@link #restoreCallDeadline}.
+     *
+     * @param env the environment of the calling strand
+     * @return what to give to {@link #restoreCallDeadline}
+     */
+    public static BHandle saveCallDeadline(Environment env) {
+        return ValueCreator.createHandleValue(new Object[]{env.getStrandLocal(HttpConstants.CALL_DEADLINE),
+                env.getStrandLocal(HttpConstants.CALL_DEADLINE_FROM_VIEW)});
+    }
+
+    /**
+     * Puts back the time of the call being made, after a call of its own that the strand made, such as the
+     * retrieval of a token, replaced it.
+     *
+     * @param env   the environment of the calling strand
+     * @param saved what {@link #saveCallDeadline} returned
+     */
+    public static void restoreCallDeadline(Environment env, BHandle saved) {
+        Object[] state = (Object[]) saved.getValue();
+        env.setStrandLocal(HttpConstants.CALL_DEADLINE, state[0] != null ? state[0] : Boolean.FALSE);
+        env.setStrandLocal(HttpConstants.CALL_DEADLINE_FROM_VIEW, state[1] != null ? state[1] : Boolean.FALSE);
     }
 
     /**
@@ -116,6 +144,28 @@ public final class CallControls {
             env.setStrandLocal(HttpConstants.CLIENT_VIEW_SOURCE, Boolean.FALSE);
         }
         return viewSource instanceof BObject ? viewSource : null;
+    }
+
+    /**
+     * Gets the error of a response whose body failed because its call was aborted, by its total time running out or by
+     * the caller. What aborted the call is kept on the response, so no message is looked at to tell.
+     *
+     * @param response the response
+     * @return the {@code CallTimeoutError} or {@code CallCancelledError}, or null if the call was not aborted
+     */
+    public static Object callAbortOf(BObject response) {
+        Object message = response.getNativeData(HttpConstants.TRANSPORT_MESSAGE);
+        if (!(message instanceof HttpCarbonMessage)) {
+            return null;
+        }
+        Throwable failure = ((HttpCarbonMessage) message).getCallAbortFailure();
+        if (failure instanceof CallTimeoutException) {
+            return HttpUtil.createHttpError(failure.getMessage(), HttpErrorType.CALL_TIMEOUT_EXCEEDED);
+        }
+        if (failure instanceof CallCancelledException) {
+            return HttpUtil.createHttpError(failure.getMessage(), HttpErrorType.CALL_CANCELLED);
+        }
+        return null;
     }
 
     /**

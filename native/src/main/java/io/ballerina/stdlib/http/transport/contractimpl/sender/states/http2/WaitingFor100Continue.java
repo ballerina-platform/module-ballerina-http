@@ -68,6 +68,7 @@ public class WaitingFor100Continue implements SenderState {
         this.http2ClientChannel = http2TargetHandler.getHttp2ClientChannel();
         this.httpContent = httpContent;
         this.http2MessageStateContext = http2MessageStateContext;
+        http2RequestWriter.getOutboundMsgHolder().setHeldContentReleaser(this::releaseHeldContent);
         configTimeOut(ctx, streamId, true);
     }
 
@@ -91,7 +92,7 @@ public class WaitingFor100Continue implements SenderState {
      * Releases the request chunks held back for the 100 Continue response, as an aborted call never writes them, and
      * releases any chunk that arrives afterwards. Must run on the event loop of the connection.
      */
-    public void releaseHeldContent() {
+    public final void releaseHeldContent() {
         if (aborted) {
             return;
         }

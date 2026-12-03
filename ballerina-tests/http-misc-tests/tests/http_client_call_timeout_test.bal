@@ -326,6 +326,32 @@ function callTimeoutCircuitBreakerIgnoresTheTimeOfAView() returns error? {
     test:assertEquals(healthy, "fast", "The circuit must stay closed but got " + callTimeoutDescribe(healthy));
 }
 
+// A trial request of a half-open circuit that runs out of the time of a view is not counted, and it must not count as
+// the failure that opened the circuit either: the next request is the next trial.
+@test:Config {groups: ["callTimeout"]}
+function callTimeoutCircuitBreakerTrialThatRunsOutOfTheTimeOfAViewIsNotAFailure() returns error? {
+    http:Client cl = check new (callTimeoutUrl, callTimeoutConfig(20, circuitBreaker = {
+        rollingWindow: {timeWindow: 60, bucketSize: 20, requestVolumeThreshold: 2},
+        failureThreshold: 0.5,
+        resetTime: 1,
+        statusCodes: [503]
+    }));
+    foreach int _ in 0 ..< 2 {
+        http:Response|error failed = cl->get("/callTimeoutBackend/flaky");
+        test:assertTrue(failed is http:Response, "Expected the 503 response but got " + callTimeoutDescribe(failed));
+    }
+    // The circuit opens on the next request, and stays open for the reset time
+    http:Response|error rejected = cl->get("/callTimeoutBackend/fast");
+    test:assertTrue(rejected is http:UpstreamServiceUnavailableError, "Expected the circuit to be open but got " + callTimeoutDescribe(rejected));
+    runtime:sleep(1.3);
+
+    http:Client view = cl.withDeadline(0.3);
+    string|error trial = view->get("/callTimeoutBackend/slow");
+    test:assertTrue(trial is http:CallTimeoutError, "Expected an http:CallTimeoutError but got " + callTimeoutDescribe(trial));
+    string|error next = cl->get("/callTimeoutBackend/fast");
+    test:assertEquals(next, "fast", "The next request must be a trial of the circuit but got " + callTimeoutDescribe(next));
+}
+
 // Binding the body to a type reads it as well, and fails with the same error.
 @test:Config {groups: ["callTimeout"]}
 function callTimeoutDataBindingOfTheBodyFailsWithTheCallTimeoutError() returns error? {

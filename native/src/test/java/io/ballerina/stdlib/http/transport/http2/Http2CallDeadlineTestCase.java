@@ -208,9 +208,12 @@ public class Http2CallDeadlineTestCase {
         readBodyFailure(first.getHttpResponseMessage());
         Thread.sleep(DEADLINE_MILLIS + 500);
 
-        assertTrue(resetErrorCodes.isEmpty(), "The deadline of a call that had ended reset a stream");
+        // A reset the deadline queued on the event loop of the connection is run before the next call is written on
+        // it, so it is looked for after that call, not just after the wait
         DefaultHttpConnectorListener second = send(newRequest());
         assertNotNull(second.getHttpResponseMessage(), "The next call failed: " + second.getHttpErrorMessage());
+        readBodyFailure(second.getHttpResponseMessage());
+        assertTrue(resetErrorCodes.isEmpty(), "The deadline of a call that had ended reset a stream");
     }
 
     @Test(timeOut = 60000)

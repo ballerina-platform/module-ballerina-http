@@ -494,39 +494,22 @@ isolated function createErrorForNoPayload(mime:Error err) returns ClientError {
     return error NoContentError("No content", err);
 }
 
-// The messages that the call's total timeout and a cancel by the caller fail a body that is still being read with
-const string CALL_TIMEOUT_EXCEEDED_MESSAGE = "Call timeout exceeded: the call did not complete within ";
-const string CALL_CANCELLED_MESSAGE = "Call cancelled by the caller";
-
 // The error of a body that could not be read. A body that failed because its call ran out of time, or was cancelled,
 // fails with the error of that, which is distinct from the idle timeout, and not with a generic one.
-isolated function createBodyReadError(string message, error cause) returns ClientError {
-    CallTimeoutError|CallCancelledError? callAbortError = findCallAbortError(cause);
+isolated function createBodyReadError(Response response, string message, error cause) returns ClientError {
+    CallTimeoutError|CallCancelledError? callAbortError = findCallAbortError(response);
     if callAbortError is error {
         return callAbortError;
     }
     return error GenericClientError(message, cause);
 }
 
-// Finds the failure of a call that ran out of time, or was cancelled, in the chain of causes of an error.
-isolated function findCallAbortError(error err) returns CallTimeoutError|CallCancelledError? {
-    error? current = err;
-    while current is error {
-        if current is CallTimeoutError|CallCancelledError {
-            return current;
-        }
-        string message = current.message();
-        int? timeoutAt = message.indexOf(CALL_TIMEOUT_EXCEEDED_MESSAGE);
-        if timeoutAt is int {
-            return error CallTimeoutError(message.substring(timeoutAt), err);
-        }
-        if message.endsWith(CALL_CANCELLED_MESSAGE) {
-            return error CallCancelledError(CALL_CANCELLED_MESSAGE, err);
-        }
-        current = current.cause();
-    }
-    return;
-}
+// Gets the failure of a call that ran out of time, or was cancelled, while its response body was still arriving. What
+// aborted the call is kept with the response, so the error of the body is not looked at.
+isolated function findCallAbortError(Response response) returns CallTimeoutError|CallCancelledError? = @java:Method {
+    'class: "io.ballerina.stdlib.http.api.client.actions.CallControls",
+    name: "callAbortOf"
+} external;
 
 isolated function getStatusCodeRange(string statusCode) returns string {
     return statusCode.substring(0, 1) + STATUS_CODE_GROUP_SUFFIX;
