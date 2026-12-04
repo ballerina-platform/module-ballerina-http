@@ -65,7 +65,10 @@ public isolated class HttpCache {
                 log:printDebug("Error building the payload in HTTP caching: " + binaryPayload.message());
             }
             log:printDebug("Adding new cache entry for: " + key);
-            addEntry(self.cache, key, inboundResponse);
+            Response storedResponse = copyResponse(inboundResponse);
+            lock {
+                addEntry(self.cache, key, storedResponse);
+            }
         }
     }
 
@@ -95,65 +98,41 @@ public isolated class HttpCache {
         return allowedByCacheControl || inboundResp.hasHeader(EXPIRES) || isCacheableStatusCode(inboundResp.statusCode);
     }
 
-    isolated function hasKey(string key) returns boolean {
-        return self.cache.hasKey(key);
-    }
-
-    isolated function get(string key) returns any|error {
-        return self.cache.get(key);
-    }
-
-    isolated function getAll(string key) returns Response[]|() {
-        any|cache:Error cacheEntry = self.cache.get(key);
-        if cacheEntry is Response[] {
-            return cacheEntry;
-        }
-        return ();
-    }
-
-    isolated function getAllByETag(string key, string etag) returns Response[] {
-        Response[] cachedResponses = [];
-        Response[] matchingResponses = [];
-        int i = 0;
-
-        var responses = self.getAll(key);
-        if responses is Response[] {
-            cachedResponses = responses;
-        }
-
-        foreach var cachedResp in cachedResponses {
-            string|error headerValue = cachedResp.getHeader(ETAG);
-            if headerValue is string && headerValue == etag && !etag.startsWith(WEAK_VALIDATOR_TAG) {
-                matchingResponses[i] = cachedResp;
-                i = i + 1;
+    // Stored responses are only read or changed under this object's lock; callers get copies they can change freely.
+    isolated function getLatestResponse(string key) returns Response? {
+        lock {
+            Response[] responses = getStoredResponses(self.cache, key);
+            if responses.length() == 0 {
+                return ();
             }
+            Response storedResponse = responses[responses.length() - 1];
+            // A response stored without a Date header gets one at its first hit, from which its age is measured.
+            _ = getDateValue(storedResponse);
+            return copyResponse(storedResponse);
         }
-
-        return matchingResponses;
     }
 
-    isolated function getAllByWeakETag(string key, string etag) returns Response[] {
-        Response[] cachedResponses = [];
-        Response[] matchingResponses = [];
-        int i = 0;
-
-        var responses = self.getAll(key);
-        if responses is Response[] {
-            cachedResponses = responses;
-        }
-
-        foreach var cachedResp in cachedResponses {
-            string|error etagHeader = cachedResp.getHeader(ETAG);
-            if etagHeader is string {
-                if weakValidatorEquals(etag, etagHeader) {
-                    matchingResponses[i] = cachedResp;
-                    i = i + 1;
+    isolated function updateByETag(string key, string etag, boolean weakComparison, Response validationResponse) {
+        lock {
+            foreach Response storedResponse in getStoredResponses(self.cache, key) {
+                if matchesETag(storedResponse, etag, weakComparison) {
+                    updateResponse(storedResponse, validationResponse);
                 }
-
             }
         }
+    }
 
-        return matchingResponses;
+    isolated function updateLatestWithoutValidators(string key, Response validationResponse) {
+        lock {
+            Response[] responses = getStoredResponses(self.cache, key);
+            if responses.length() == 0 {
+                return;
+            }
+            Response storedResponse = responses[responses.length() - 1];
+            if !storedResponse.hasHeader(ETAG) && !storedResponse.hasHeader(LAST_MODIFIED) {
+                updateResponse(storedResponse, validationResponse);
+            }
+        }
     }
 
     isolated function remove(string key) {
@@ -184,6 +163,22 @@ isolated function addEntry(cache:Cache cache, string key, Response inboundRespon
             log:printDebug("Failed to add cached response with the key: " + key + " to the HTTP cache.");
         }
     }
+}
+
+isolated function getStoredResponses(cache:Cache cache, string key) returns Response[] {
+    any|cache:Error cacheEntry = cache.get(key);
+    return cacheEntry is Response[] ? cacheEntry : [];
+}
+
+isolated function matchesETag(Response response, string etag, boolean weakComparison) returns boolean {
+    string|error etagHeader = response.getHeader(ETAG);
+    if etagHeader !is string {
+        return false;
+    }
+    if weakComparison {
+        return weakValidatorEquals(etag, etagHeader);
+    }
+    return etagHeader == etag && !etag.startsWith(WEAK_VALIDATOR_TAG);
 }
 
 isolated function weakValidatorEquals(string etag1, string etag2) returns boolean {

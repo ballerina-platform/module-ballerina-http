@@ -103,23 +103,22 @@ isolated function sendValidationRequest(HttpClient httpClient, string httpMethod
 // Based on https://tools.ietf.org/html/rfc7234#section-4.3.4
 isolated function handle304Response(Response validationResponse, Response cachedResponse, HttpCache cache, string path,
                            string httpMethod) returns Response|ClientError {
+    string key = getCacheKey(httpMethod, path);
     string|error etag = validationResponse.getHeader(ETAG);
     if etag is string {
         if isAStrongValidator(etag) {
             // Assuming ETags are the only strong validators
-            Response[] matchingCachedResponses = cache.getAllByETag(getCacheKey(httpMethod, path), etag);
-
-            foreach var resp in matchingCachedResponses {
-                updateResponse(resp, validationResponse);
+            cache.updateByETag(key, etag, false, validationResponse);
+            if matchesETag(cachedResponse, etag, false) {
+                updateResponse(cachedResponse, validationResponse);
             }
             log:printDebug("304 response received, with a strong validator. Response(s) updated");
             return cachedResponse;
         } else if hasAWeakValidator(validationResponse, etag) {
             // The weak validator should be either an ETag or a last modified date. Precedence given to ETag
-            Response[] matchingCachedResponses = cache.getAllByWeakETag(getCacheKey(httpMethod, path), etag);
-
-            foreach var resp in matchingCachedResponses {
-                updateResponse(resp, validationResponse);
+            cache.updateByETag(key, etag, true, validationResponse);
+            if matchesETag(cachedResponse, etag, true) {
+                updateResponse(cachedResponse, validationResponse);
             }
             log:printDebug("304 response received, with a weak validator. Response(s) updated");
             return cachedResponse;
@@ -131,6 +130,7 @@ isolated function handle304Response(Response validationResponse, Response cached
     if !cachedResponse.hasHeader(ETAG) && !cachedResponse.hasHeader(LAST_MODIFIED) &&
                                                         !validationResponse.hasHeader(LAST_MODIFIED) {
         log:printDebug("304 response received and stored response do not have validators. Updating the stored response.");
+        cache.updateLatestWithoutValidators(key, validationResponse);
         updateResponse(cachedResponse, validationResponse);
     }
 

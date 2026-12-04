@@ -22,6 +22,7 @@ const int cachingTestPort1 = 9541;
 const int cachingTestPort2 = 9542;
 const int cachingTestPort3 = 9543;
 const int cachingTestPort4 = 9544;
+const int cachingTestPort5 = 9545;
 const int cacheAnnotationTestPort1 = 9577;
 const int cacheAnnotationTestPort2 = 9578;
 

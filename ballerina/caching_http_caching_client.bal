@@ -270,28 +270,19 @@ isolated function getCachedResponse(HttpCache cache, HttpClient httpClient, Requ
     time:Utc currentT = time:utcNow();
     req.parseCacheControlHeader();
 
-    any|error cacheEntry = cache.get(getCacheKey(httpMethod, path));
-    if cacheEntry !is error {
-        Response[] cachedValue = <Response[]> cacheEntry;
-        Response cachedResponse = cachedValue[cachedValue.length() - 1];
-
+    Response? cachedResponse = cache.getLatestResponse(getCacheKey(httpMethod, path));
+    if cachedResponse is Response {
         log:printDebug("Cached response found for: '" + httpMethod + " " + path + "'");
 
         // Based on https://tools.ietf.org/html/rfc7234#section-4
 
         updateResponseTimestamps(cachedResponse, currentT, currentT);
-        lock {
-            setAgeHeader(cachedResponse);
-        }
+        setAgeHeader(cachedResponse);
 
         RequestCacheControl? reqCache = req.cacheControl;
         ResponseCacheControl? resCache = cachedResponse.cacheControl;
 
-        boolean freshResponse = false;
-        lock {
-            freshResponse = isFreshResponse(cachedResponse, isShared);
-        }
-        if freshResponse {
+        if isFreshResponse(cachedResponse, isShared) {
             // If the no-cache directive is not set, responses can be served straight from the cache, without
             // validating with the origin server.
             if !isNoCacheSet(reqCache, resCache) && !req.hasHeader(PRAGMA) {

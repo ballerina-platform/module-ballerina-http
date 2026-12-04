@@ -76,3 +76,52 @@ isolated function replaceHeaders(Response cachedResponse, Response validationRes
         }
     }
 }
+
+isolated function copyResponse(Response response) returns Response {
+    Response copy = new;
+    copy.statusCode = response.statusCode;
+    copy.reasonPhrase = response.reasonPhrase;
+    copy.server = response.server;
+    copy.resolvedRequestedURI = response.resolvedRequestedURI;
+    copy.cacheControl = copyResponseCacheControl(response.cacheControl);
+    copy.requestTime = response.requestTime;
+    copy.receivedTime = response.receivedTime;
+    byte[]|ClientError payload = response.getBinaryPayload();
+    if payload is byte[] {
+        copy.setBinaryPayload(payload.clone());
+    }
+    // Copied after the payload, which sets a default Content-Type when the response has none.
+    copyHeaders(response, copy, LEADING);
+    copyHeaders(response, copy, TRAILING);
+    return copy;
+}
+
+isolated function copyHeaders(Response original, Response copy, HeaderPosition position) {
+    copy.removeAllHeaders(position);
+    foreach string headerName in original.getHeaderNames(position) {
+        string[]|HeaderNotFoundError headerValues = original.getHeaders(headerName, position);
+        if headerValues is string[] {
+            foreach string headerValue in headerValues {
+                copy.addHeader(headerName, headerValue, position);
+            }
+        }
+    }
+}
+
+isolated function copyResponseCacheControl(ResponseCacheControl? cacheControl) returns ResponseCacheControl? {
+    if cacheControl is () {
+        return ();
+    }
+    ResponseCacheControl copy = new;
+    copy.mustRevalidate = cacheControl.mustRevalidate;
+    copy.noCache = cacheControl.noCache;
+    copy.noStore = cacheControl.noStore;
+    copy.noTransform = cacheControl.noTransform;
+    copy.isPrivate = cacheControl.isPrivate;
+    copy.proxyRevalidate = cacheControl.proxyRevalidate;
+    copy.maxAge = cacheControl.maxAge;
+    copy.sMaxAge = cacheControl.sMaxAge;
+    copy.noCacheFields = cacheControl.noCacheFields.clone();
+    copy.privateFields = cacheControl.privateFields.clone();
+    return copy;
+}
