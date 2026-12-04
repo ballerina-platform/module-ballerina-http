@@ -45,13 +45,15 @@ isolated function getCacheRevalidationOriginHits(string name) returns int {
 service /cacheRevalidation on cacheIsolationListener {
 
     // The first request gets a full response that is fresh for 1 second. Later requests get a 304 that extends the
-    // freshness to 60 seconds and carries a new x-version header. The `none` resource sends no validators.
+    // freshness to 60 seconds and carries a new x-version header. The `none` resource sends no validators, and the
+    // `nostore` resource sends no-store with its 304.
     isolated resource function get validate/[string name]() returns http:Response {
         int hits = recordCacheRevalidationOriginHit(name);
         http:Response res = new;
         http:ResponseCacheControl resCC = new;
         resCC.isPrivate = false;
         resCC.maxAge = hits == 1 ? 1 : 60;
+        resCC.noStore = name == "nostore" && hits > 1;
         res.cacheControl = resCC;
         if name != "none" {
             res.setHeader("etag", name == "weak" ? "W/\"v1\"" : "\"v1\"");
@@ -132,6 +134,25 @@ function assertRevalidationUpdatesCachedResponse(http:Client cachingClient, stri
     test:assertEquals(getCacheRevalidationOriginHits(name), 2, msg = "Expected a cache hit after the validation");
     test:assertEquals(check hit.getHeader("x-version"), "2");
     test:assertEquals(check hit.getTextPayload(), "revalidated " + name);
+}
+
+@test:Config {}
+function testNoStoreRevalidationRemovesCachedResponse() returns error? {
+    string path = "/cacheRevalidation/validate/nostore";
+    http:Response first = check cacheRevalidationClient->get(path);
+    test:assertEquals(check first.getTextPayload(), "revalidated nostore");
+
+    runtime:sleep(2);
+    http:Response validated = check cacheRevalidationClient->get(path);
+    test:assertEquals(getCacheRevalidationOriginHits("nostore"), 2, msg = "Expected a validation request");
+    test:assertEquals(check validated.getTextPayload(), "revalidated nostore");
+
+    http:Response|error afterNoStore = cacheRevalidationClient->get(path);
+    test:assertEquals(getCacheRevalidationOriginHits("nostore"), 3,
+            msg = "A response the 304 marked no-store was served from the cache");
+    if afterNoStore is http:Response {
+        test:assertFalse(afterNoStore.hasHeader("age"), msg = "A no-store response was served from the cache");
+    }
 }
 
 @test:Config {}

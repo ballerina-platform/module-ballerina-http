@@ -91,34 +91,72 @@ isolated function readPayload(Response response) returns ResponsePayload|ClientE
     return response.getBinaryPayload();
 }
 
-isolated function copyPayload(ResponsePayload payload) returns ResponsePayload {
-    return payload is mime:Entity[] ? copyBodyParts(payload) : (<byte[]>payload).clone();
+// A cached payload kept as plain values, so copying it out never touches the `mime:Entity` objects it came from.
+type StoredPayload byte[]|StoredBodyPart[];
+
+type StoredBodyPart record {|
+    string contentType;
+    [string, string[]][] headers;
+    StoredPayload content;
+|};
+
+isolated function toStoredPayload(ResponsePayload payload) returns StoredPayload {
+    if payload is mime:Entity[] {
+        return toStoredBodyParts(payload);
+    }
+    return (<byte[]>payload).clone();
 }
 
-isolated function copyBodyParts(mime:Entity[] bodyParts) returns mime:Entity[] {
-    mime:Entity[] copies = [];
+isolated function toStoredBodyParts(mime:Entity[] bodyParts) returns StoredBodyPart[] {
+    StoredBodyPart[] storedParts = [];
     foreach mime:Entity bodyPart in bodyParts {
-        mime:Entity copy = new;
         string contentType = bodyPart.getContentType();
+        StoredPayload content;
         if contentType.startsWith(MULTIPART_AS_PRIMARY_TYPE) {
             mime:Entity[]|mime:ParserError nestedParts = bodyPart.getBodyParts();
-            copy.setBodyParts(nestedParts is mime:Entity[] ? copyBodyParts(nestedParts) : [], contentType);
+            content = nestedParts is mime:Entity[] ? toStoredBodyParts(nestedParts) : <StoredBodyPart[]>[];
         } else {
-            byte[]|mime:ParserError content = bodyPart.getByteArray();
-            copy.setByteArray(content is byte[] ? content.clone() : []);
+            byte[]|mime:ParserError bytes = bodyPart.getByteArray();
+            content = bytes is byte[] ? bytes.clone() : <byte[]>[];
         }
-        copy.removeAllHeaders();
+        [string, string[]][] headers = [];
         foreach string headerName in bodyPart.getHeaderNames() {
             string[]|mime:HeaderNotFoundError headerValues = bodyPart.getHeaders(headerName);
             if headerValues is string[] {
-                foreach string headerValue in headerValues {
-                    copy.addHeader(headerName, headerValue);
-                }
+                headers.push([headerName, headerValues]);
             }
         }
-        copies.push(copy);
+        storedParts.push({contentType, headers, content});
     }
-    return copies;
+    return storedParts;
+}
+
+isolated function toResponsePayload(StoredPayload payload) returns ResponsePayload {
+    if payload is StoredBodyPart[] {
+        return toBodyParts(payload);
+    }
+    return (<byte[]>payload).clone();
+}
+
+isolated function toBodyParts(StoredBodyPart[] storedParts) returns mime:Entity[] {
+    mime:Entity[] bodyParts = [];
+    foreach StoredBodyPart storedPart in storedParts {
+        mime:Entity bodyPart = new;
+        StoredPayload content = storedPart.content;
+        if content is StoredBodyPart[] {
+            bodyPart.setBodyParts(toBodyParts(content), storedPart.contentType);
+        } else {
+            bodyPart.setByteArray((<byte[]>content).clone());
+        }
+        bodyPart.removeAllHeaders();
+        foreach [string, string[]] [headerName, headerValues] in storedPart.headers {
+            foreach string headerValue in headerValues {
+                bodyPart.addHeader(headerName, headerValue);
+            }
+        }
+        bodyParts.push(bodyPart);
+    }
+    return bodyParts;
 }
 
 isolated function copyResponseWithoutPayload(Response response) returns Response {

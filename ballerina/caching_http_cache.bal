@@ -16,7 +16,13 @@
 
 import ballerina/cache;
 import ballerina/log;
-import ballerina/mime;
+
+# A stored response: its status, headers and cache metadata, which `HttpCache` changes only under its lock, and its
+# payload, which is never changed after it is stored.
+type CacheEntry record {|
+    Response response;
+    StoredPayload payload;
+|};
 
 # A cache hit: the caller's copy, and the stored response it was copied from, which only `HttpCache` reads or changes.
 type CacheHit record {|
@@ -75,18 +81,18 @@ public isolated class HttpCache {
             }
             log:printDebug("Adding new cache entry for: " + key);
             Response storedResponse = copyResponseWithoutPayload(inboundResponse);
-            setCachedPayload(storedResponse, copyPayload(payload));
             // Based on https://tools.ietf.org/html/rfc7231#section-7.1.1.2, a response cached without a Date header
             // gets the time it was received.
             _ = getDateValue(storedResponse);
+            CacheEntry entry = {response: storedResponse, payload: toStoredPayload(payload)};
             lock {
-                storeResponse(self.cache, key, storedResponse);
+                storeEntry(self.cache, key, entry);
             }
         }
     }
 
     // TODO: Need to consider https://tools.ietf.org/html/rfc7234#section-3.2 as well here
-    private isolated function isNonCacheableResponse(RequestCacheControl? reqCC, ResponseCacheControl? resCC) returns boolean {
+    isolated function isNonCacheableResponse(RequestCacheControl? reqCC, ResponseCacheControl? resCC) returns boolean {
         if resCC is ResponseCacheControl {
             if resCC.noStore || (self.isShared && resCC.isPrivate) {
                 return true;
@@ -115,35 +121,34 @@ public isolated class HttpCache {
     isolated function getLatestResponse(string key) returns CacheHit? {
         Response storedResponse;
         Response copy;
-        ResponsePayload payload;
+        StoredPayload payload;
         lock {
-            Response? stored = getStoredResponse(self.cache, key);
-            if stored is () {
+            CacheEntry? entry = getStoredEntry(self.cache, key);
+            if entry is () {
                 return ();
             }
-            storedResponse = stored;
-            copy = copyResponseWithoutPayload(stored);
-            ResponsePayload|ClientError storedPayload = readPayload(stored);
-            // Stored payload bytes are never changed, so they are cloned after the lock is released.
-            payload = storedPayload is mime:Entity[] ? copyBodyParts(storedPayload)
-                : storedPayload is byte[] ? storedPayload : <byte[]>[];
+            storedResponse = entry.response;
+            copy = copyResponseWithoutPayload(entry.response);
+            payload = entry.payload;
         }
-        setCachedPayload(copy, payload is mime:Entity[] ? payload : (<byte[]>payload).clone());
+        // A stored payload is never changed, so it is copied after the lock is released.
+        setCachedPayload(copy, toResponsePayload(payload));
         return {response: copy, stored: storedResponse};
     }
 
     isolated function updateByETag(string key, string etag, boolean weakComparison, Response validationResponse) {
         lock {
-            Response? storedResponse = getStoredResponse(self.cache, key);
-            if storedResponse is Response && matchesETag(storedResponse, etag, weakComparison) {
-                updateResponse(storedResponse, validationResponse);
+            CacheEntry? entry = getStoredEntry(self.cache, key);
+            if entry is CacheEntry && matchesETag(entry.response, etag, weakComparison) {
+                updateResponse(entry.response, validationResponse);
             }
         }
     }
 
     isolated function updateWithoutValidators(string key, Response storedResponse, Response validationResponse) {
         lock {
-            if getStoredResponse(self.cache, key) === storedResponse && !storedResponse.hasHeader(ETAG) &&
+            CacheEntry? entry = getStoredEntry(self.cache, key);
+            if entry is CacheEntry && entry.response === storedResponse && !storedResponse.hasHeader(ETAG) &&
                     !storedResponse.hasHeader(LAST_MODIFIED) {
                 updateResponse(storedResponse, validationResponse);
             }
@@ -172,16 +177,16 @@ isolated function isCacheableStatusCode(int statusCode) returns boolean {
            statusCode == STATUS_NOT_IMPLEMENTED;
 }
 
-isolated function storeResponse(cache:Cache cache, string key, Response response) {
-    cache:Error? result = cache.put(key, response);
+isolated function storeEntry(cache:Cache cache, string key, CacheEntry entry) {
+    cache:Error? result = cache.put(key, entry);
     if result is cache:Error {
         log:printDebug("Failed to add cached response with the key: " + key + " to the HTTP cache.");
     }
 }
 
-isolated function getStoredResponse(cache:Cache cache, string key) returns Response? {
+isolated function getStoredEntry(cache:Cache cache, string key) returns CacheEntry? {
     any|cache:Error cacheEntry = cache.get(key);
-    return cacheEntry is Response ? cacheEntry : ();
+    return cacheEntry is CacheEntry ? cacheEntry : ();
 }
 
 isolated function matchesETag(Response response, string etag, boolean weakComparison) returns boolean {

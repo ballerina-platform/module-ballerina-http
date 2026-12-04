@@ -49,7 +49,7 @@ isolated function getValidationResponse(HttpClient httpClient, Request req, Cach
 
     // Based on https://tools.ietf.org/html/rfc7234#section-4.3.3
     if validationResponse.statusCode == STATUS_NOT_MODIFIED {
-        return handle304Response(validationResponse, cacheHit, cache, path, httpMethod);
+        return handle304Response(validationResponse, cacheHit, cache, req.cacheControl, path, httpMethod);
     } else if validationResponse.statusCode >= 500 && validationResponse.statusCode < 600 {
         // May forward the response or act as if the origin server failed to respond and serve a
         // stored response
@@ -95,17 +95,26 @@ isolated function sendValidationRequest(HttpClient httpClient, string httpMethod
 }
 
 // Based on https://tools.ietf.org/html/rfc7234#section-4.3.4
-isolated function handle304Response(Response validationResponse, CacheHit cacheHit, HttpCache cache, string path,
-                           string httpMethod) returns Response|ClientError {
+isolated function handle304Response(Response validationResponse, CacheHit cacheHit, HttpCache cache,
+                           RequestCacheControl? requestCacheControl, string path, string httpMethod)
+                           returns Response|ClientError {
     Response cachedResponse = cacheHit.response;
     // The Age set at the cache hit is outdated once the response is validated, so it is computed again afterwards.
     cachedResponse.removeHeader(AGE);
     string key = getCacheKey(httpMethod, path);
+    // A 304 whose directives prohibit storing the response, such as no-store, removes the stored response instead of
+    // updating it, as `put` would not have stored it.
+    boolean storable = !cache.isNonCacheableResponse(requestCacheControl, validationResponse.cacheControl);
+    if !storable {
+        cache.remove(key);
+    }
     string|error etag = validationResponse.getHeader(ETAG);
     if etag is string {
         if isAStrongValidator(etag) {
             // Assuming ETags are the only strong validators
-            cache.updateByETag(key, etag, false, validationResponse);
+            if storable {
+                cache.updateByETag(key, etag, false, validationResponse);
+            }
             if matchesETag(cachedResponse, etag, false) {
                 updateResponse(cachedResponse, validationResponse);
             }
@@ -113,7 +122,9 @@ isolated function handle304Response(Response validationResponse, CacheHit cacheH
             return cachedResponse;
         } else if hasAWeakValidator(validationResponse, etag) {
             // The weak validator should be either an ETag or a last modified date. Precedence given to ETag
-            cache.updateByETag(key, etag, true, validationResponse);
+            if storable {
+                cache.updateByETag(key, etag, true, validationResponse);
+            }
             if matchesETag(cachedResponse, etag, true) {
                 updateResponse(cachedResponse, validationResponse);
             }
@@ -127,7 +138,9 @@ isolated function handle304Response(Response validationResponse, CacheHit cacheH
     if !cachedResponse.hasHeader(ETAG) && !cachedResponse.hasHeader(LAST_MODIFIED) &&
                                                         !validationResponse.hasHeader(LAST_MODIFIED) {
         log:printDebug("304 response received and stored response do not have validators. Updating the stored response.");
-        cache.updateWithoutValidators(key, cacheHit.stored, validationResponse);
+        if storable {
+            cache.updateWithoutValidators(key, cacheHit.stored, validationResponse);
+        }
         updateResponse(cachedResponse, validationResponse);
     }
 
