@@ -18,9 +18,10 @@ import ballerina/log;
 import ballerina/scan;
 import ballerina/time;
 
-isolated function getValidationResponse(HttpClient httpClient, Request req, Response cachedResponse, HttpCache cache,
+isolated function getValidationResponse(HttpClient httpClient, Request req, CacheHit cacheHit, HttpCache cache,
                                time:Utc currentT, string path, string httpMethod, boolean isFreshResponse)
                                                                                 returns Response|ClientError {
+    Response cachedResponse = cacheHit.response;
     // If the no-cache directive is set, always validate the response before serving
     if isFreshResponse {
         log:printDebug("Sending validation request for a fresh response");
@@ -31,31 +32,24 @@ isolated function getValidationResponse(HttpClient httpClient, Request req, Resp
     var validationResponse = sendValidationRequest(httpClient, httpMethod, path, req, cachedResponse);
 
     if validationResponse is ClientError {
-        // Based on https://tools.ietf.org/html/rfc7234#section-4.2.4
-        // This behaviour is based on the fact that currently error structs are returned only
-        // if the connection is refused or the connection times out.
-        // TODO: Verify that this behaviour is valid: returning a fresh response when 'no-cache' is present and
-        // origin server couldn't be reached.
-        updateResponseTimestamps(cachedResponse, currentT, time:utcNow());
-        setAgeHeader(cachedResponse);
-
-        if !isFreshResponse {
-            // If the origin server cannot be reached and a fresh response is unavailable, serve a stale
-            // response (unless it is prohibited through a directive).
-            cachedResponse.setHeader(WARNING, WARNING_111_REVALIDATION_FAILED);
-            log:printDebug("Cannot reach origin server. Serving a stale response");
-        } else {
-            log:printDebug("Cannot reach origin server. Serving a fresh response");
+        // Based on https://tools.ietf.org/html/rfc7234#section-4.2.4, a cache that cannot reach the origin server
+        // may serve a stale response unless a directive prohibits it. A fresh response is validated here only
+        // because of no-cache, which does not allow serving it without a successful validation.
+        if isFreshResponse || req.hasHeader(PRAGMA) || isServingStaleProhibitedInRequestCC(req.cacheControl) ||
+                isServingStaleProhibitedInResponseCC(cachedResponse.cacheControl) {
+            log:printDebug("Cannot reach origin server, and the cached response cannot be served without validation");
+            return validationResponse;
         }
-
-        return validationResponse;
+        cachedResponse.setHeader(WARNING, WARNING_111_REVALIDATION_FAILED);
+        log:printDebug("Cannot reach origin server. Serving a stale response");
+        return cachedResponse;
     }
 
     log:printDebug("Response for validation request received");
 
     // Based on https://tools.ietf.org/html/rfc7234#section-4.3.3
     if validationResponse.statusCode == STATUS_NOT_MODIFIED {
-        return handle304Response(validationResponse, cachedResponse, cache, path, httpMethod);
+        return handle304Response(validationResponse, cacheHit, cache, path, httpMethod);
     } else if validationResponse.statusCode >= 500 && validationResponse.statusCode < 600 {
         // May forward the response or act as if the origin server failed to respond and serve a
         // stored response
@@ -101,8 +95,11 @@ isolated function sendValidationRequest(HttpClient httpClient, string httpMethod
 }
 
 // Based on https://tools.ietf.org/html/rfc7234#section-4.3.4
-isolated function handle304Response(Response validationResponse, Response cachedResponse, HttpCache cache, string path,
+isolated function handle304Response(Response validationResponse, CacheHit cacheHit, HttpCache cache, string path,
                            string httpMethod) returns Response|ClientError {
+    Response cachedResponse = cacheHit.response;
+    // The Age set at the cache hit is outdated once the response is validated, so it is computed again afterwards.
+    cachedResponse.removeHeader(AGE);
     string key = getCacheKey(httpMethod, path);
     string|error etag = validationResponse.getHeader(ETAG);
     if etag is string {
@@ -130,7 +127,7 @@ isolated function handle304Response(Response validationResponse, Response cached
     if !cachedResponse.hasHeader(ETAG) && !cachedResponse.hasHeader(LAST_MODIFIED) &&
                                                         !validationResponse.hasHeader(LAST_MODIFIED) {
         log:printDebug("304 response received and stored response do not have validators. Updating the stored response.");
-        cache.updateLatestWithoutValidators(key, validationResponse);
+        cache.updateWithoutValidators(key, cacheHit.stored, validationResponse);
         updateResponse(cachedResponse, validationResponse);
     }
 

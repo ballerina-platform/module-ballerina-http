@@ -20,9 +20,11 @@ import ballerina/test;
 final http:Client cacheIsolationClient = check new ("http://localhost:" + cachingTestPort5.toString(),
     httpVersion = http:HTTP_1_1);
 
+listener http:Listener cacheIsolationListener = new (cachingTestPort5, httpVersion = http:HTTP_1_1);
+
 isolated int cacheIsolationOriginHits = 0;
 
-service /cacheIsolation on new http:Listener(cachingTestPort5, httpVersion = http:HTTP_1_1) {
+service /cacheIsolation on cacheIsolationListener {
 
     isolated resource function get [string name]() returns http:Response {
         int hits;

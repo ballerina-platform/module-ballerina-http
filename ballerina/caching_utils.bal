@@ -15,6 +15,7 @@
 // under the License.
 
 import ballerina/log;
+import ballerina/mime;
 import ballerina/time;
 
 isolated function isNoCacheSet(RequestCacheControl? reqCC, ResponseCacheControl? resCC) returns boolean {
@@ -43,6 +44,10 @@ isolated function updateResponse(Response cachedResponse, Response validationRes
     // 3 - use other headers in validation response to replace corresponding headers in cached response
     retain2xxWarnings(cachedResponse);
     replaceHeaders(cachedResponse, validationResponse);
+    ResponseCacheControl? validationCacheControl = validationResponse.cacheControl;
+    if validationCacheControl is ResponseCacheControl {
+        cachedResponse.cacheControl = copyResponseCacheControl(validationCacheControl);
+    }
 }
 
 isolated function retain2xxWarnings(Response cachedResponse) {
@@ -77,7 +82,46 @@ isolated function replaceHeaders(Response cachedResponse, Response validationRes
     }
 }
 
-isolated function copyResponse(Response response) returns Response {
+type ResponsePayload byte[]|mime:Entity[];
+
+isolated function readPayload(Response response) returns ResponsePayload|ClientError {
+    if response.getContentType().startsWith(MULTIPART_AS_PRIMARY_TYPE) {
+        return response.getBodyParts();
+    }
+    return response.getBinaryPayload();
+}
+
+isolated function copyPayload(ResponsePayload payload) returns ResponsePayload {
+    return payload is mime:Entity[] ? copyBodyParts(payload) : (<byte[]>payload).clone();
+}
+
+isolated function copyBodyParts(mime:Entity[] bodyParts) returns mime:Entity[] {
+    mime:Entity[] copies = [];
+    foreach mime:Entity bodyPart in bodyParts {
+        mime:Entity copy = new;
+        string contentType = bodyPart.getContentType();
+        if contentType.startsWith(MULTIPART_AS_PRIMARY_TYPE) {
+            mime:Entity[]|mime:ParserError nestedParts = bodyPart.getBodyParts();
+            copy.setBodyParts(nestedParts is mime:Entity[] ? copyBodyParts(nestedParts) : [], contentType);
+        } else {
+            byte[]|mime:ParserError content = bodyPart.getByteArray();
+            copy.setByteArray(content is byte[] ? content.clone() : []);
+        }
+        copy.removeAllHeaders();
+        foreach string headerName in bodyPart.getHeaderNames() {
+            string[]|mime:HeaderNotFoundError headerValues = bodyPart.getHeaders(headerName);
+            if headerValues is string[] {
+                foreach string headerValue in headerValues {
+                    copy.addHeader(headerName, headerValue);
+                }
+            }
+        }
+        copies.push(copy);
+    }
+    return copies;
+}
+
+isolated function copyResponseWithoutPayload(Response response) returns Response {
     Response copy = new;
     copy.statusCode = response.statusCode;
     copy.reasonPhrase = response.reasonPhrase;
@@ -86,14 +130,25 @@ isolated function copyResponse(Response response) returns Response {
     copy.cacheControl = copyResponseCacheControl(response.cacheControl);
     copy.requestTime = response.requestTime;
     copy.receivedTime = response.receivedTime;
-    byte[]|ClientError payload = response.getBinaryPayload();
-    if payload is byte[] {
-        copy.setBinaryPayload(payload.clone());
-    }
-    // Copied after the payload, which sets a default Content-Type when the response has none.
     copyHeaders(response, copy, LEADING);
     copyHeaders(response, copy, TRAILING);
     return copy;
+}
+
+// Setting the payload also sets the Content-Type header, so the copied Content-Type is restored afterwards.
+isolated function setCachedPayload(Response response, ResponsePayload payload) {
+    string[]|HeaderNotFoundError contentType = response.getHeaders(CONTENT_TYPE);
+    if payload is mime:Entity[] {
+        response.setBodyParts(payload, contentType is string[] ? contentType[0] : ());
+    } else {
+        response.setBinaryPayload(<byte[]>payload);
+    }
+    response.removeHeader(CONTENT_TYPE);
+    if contentType is string[] {
+        foreach string value in contentType {
+            response.addHeader(CONTENT_TYPE, value);
+        }
+    }
 }
 
 isolated function copyHeaders(Response original, Response copy, HeaderPosition position) {
