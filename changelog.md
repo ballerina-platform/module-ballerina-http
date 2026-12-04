@@ -4,6 +4,13 @@ This file contains all the notable changes done to the Ballerina HTTP package th
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- [Fix the HTTP caching client sharing its stored responses with callers and updating them from concurrent requests without synchronization; each caller now gets its own copy of a cached response, and the cache entries are read and updated under one lock](https://github.com/ballerina-platform/ballerina-library/issues/9998)
+- [Fix the HTTP caching client caching a response whose body could not be read, losing the body parts of cached multipart responses, ignoring the `Cache-Control` of a `304` response when computing freshness, keeping every superseded response of a resource, and dating a response without a `Date` header at its first cache hit instead of when it was received; a stale response is now served with a `111` warning when the origin server cannot be reached, unless a directive prohibits it](https://github.com/ballerina-platform/ballerina-library/issues/9998)
+
 ## [2.18.3] - 2026-11-23
 
 ### Fixed
