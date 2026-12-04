@@ -24,6 +24,7 @@ import io.netty.handler.codec.http.DefaultHttpContent;
 import io.netty.handler.codec.http.DefaultLastHttpContent;
 import io.netty.handler.codec.http.HttpContent;
 import io.netty.handler.codec.http.LastHttpContent;
+import io.netty.util.ReferenceCountUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -211,6 +212,26 @@ public class BlockingEntityCollector implements EntityCollector {
             LOG.error("Error while getting content from queue", e);
         } catch (Exception e) {
             LOG.error("Error while waiting and releasing the content", e);
+        } finally {
+            readWriteLock.unlock();
+        }
+    }
+
+    public void releaseQueuedEntities() {
+        try {
+            readWriteLock.lock();
+            // The last content carries no data, and a failed one is the marker that tells a later reader why the
+            // body stopped, so it is kept.
+            List<HttpContent> kept = new ArrayList<>();
+            HttpContent httpContent;
+            while ((httpContent = httpContentQueue.poll()) != null) {
+                if (httpContent instanceof LastHttpContent) {
+                    kept.add(httpContent);
+                } else {
+                    ReferenceCountUtil.safeRelease(httpContent);
+                }
+            }
+            httpContentQueue.addAll(kept);
         } finally {
             readWriteLock.unlock();
         }
