@@ -19,13 +19,34 @@ import ballerina/oauth2;
 # Defines the OAuth2 handler for client authentication.
 public isolated client class ClientOAuth2Handler {
 
-    private final oauth2:ClientOAuth2Provider provider;
+    private final OAuth2GrantConfig & readonly grantConfig;
+    // The `oauth2:ClientOAuth2Provider` fetches the first access token (and panics on failure) when it is
+    // initialized. Hence, it is created lazily on first use, so that an unreachable token endpoint results in a
+    // `ClientAuthError` from the call instead of a panic from the client initialization.
+    private oauth2:ClientOAuth2Provider? provider = ();
 
     # Initializes the `http:ClientOAuth2Handler` object.
     #
     # + config - The `http:OAuth2GrantConfig` instance
     public isolated function init(OAuth2GrantConfig config) {
-        self.provider = new(config);
+        self.grantConfig = config.cloneReadOnly();
+    }
+
+    // Generates the access token, creating the OAuth2 provider on first use. A failure while creating the provider
+    // (e.g., an unreachable token endpoint) is returned as an error and retried on the next call.
+    private isolated function generateToken() returns string|error {
+        lock {
+            oauth2:ClientOAuth2Provider? existing = self.provider;
+            if existing is oauth2:ClientOAuth2Provider {
+                return existing.generateToken();
+            }
+            oauth2:ClientOAuth2Provider|error created = trap new(self.grantConfig);
+            if created is error {
+                return created;
+            }
+            self.provider = created;
+            return created.generateToken();
+        }
     }
 
     # Enrich the request with the relevant authentication requirements.
@@ -33,7 +54,7 @@ public isolated client class ClientOAuth2Handler {
     # + req - The `http:Request` instance
     # + return - The updated `http:Request` instance or else an `http:ClientAuthError` in case of an error
     remote isolated function enrich(Request req) returns Request|ClientAuthError {
-        string|oauth2:Error result = self.provider.generateToken();
+        string|error result = self.generateToken();
         if result is string {
             req.setHeader(AUTH_HEADER, AUTH_SCHEME_BEARER + " " + result);
             return req;
@@ -47,7 +68,7 @@ public isolated client class ClientOAuth2Handler {
     # + headers - The headers map
     # + return - The updated headers map or else an `http:ClientAuthError` in case of an error
     public isolated function enrichHeaders(map<string|string[]> headers) returns map<string|string[]>|ClientAuthError {
-        string|oauth2:Error result = self.provider.generateToken();
+        string|error result = self.generateToken();
         if result is string {
             headers[AUTH_HEADER] = AUTH_SCHEME_BEARER + " " + result;
             return headers;
@@ -60,7 +81,7 @@ public isolated client class ClientOAuth2Handler {
     #
     # + return - The updated headers map or else an `http:ClientAuthError` in case of an error
     public isolated function getSecurityHeaders() returns map<string|string[]>|ClientAuthError {
-        string|oauth2:Error result = self.provider.generateToken();
+        string|error result = self.generateToken();
         if result is string {
             map<string|string[]> headers = {};
             headers[AUTH_HEADER] = AUTH_SCHEME_BEARER + " " + result;
