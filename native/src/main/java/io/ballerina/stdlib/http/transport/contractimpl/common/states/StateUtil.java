@@ -83,6 +83,10 @@ public class StateUtil {
         if (seconds < 0) {
             return -1L;
         }
+        if (seconds == 0) {
+            // Zero releases at failure, so it must not be clamped to the minimum of a positive delay.
+            return 0L;
+        }
         // A positive delay never rounds down to zero, which would mean releasing at once.
         return Math.max(1L, (long) Math.min(Math.ceil(seconds * 1000), (double) Long.MAX_VALUE / 2));
     }
