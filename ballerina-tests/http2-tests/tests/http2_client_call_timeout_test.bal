@@ -186,6 +186,8 @@ function http2CallTimeoutWithDeadlineOverridesTheClientDefault() returns error? 
     http:Client shortView = unlimited.withDeadline(1);
     string|error viaRemote = shortView->get("/http2CallTimeoutBackend/delayed");
     test:assertTrue(viaRemote is http:CallTimeoutError, "Expected an http:CallTimeoutError but got " + http2CallTimeoutDescribe(viaRemote));
+    // The listener closes the connection of a reset stream, so let the pool drop it before the next call
+    runtime:sleep(0.5);
     string|error viaResource = shortView->/http2CallTimeoutBackend/delayed;
     test:assertTrue(viaResource is http:CallTimeoutError, "Expected an http:CallTimeoutError but got " + http2CallTimeoutDescribe(viaResource));
 
@@ -320,6 +322,8 @@ function http2CallTimeoutCircuitBreakerCountsTimedOutCalls() returns error? {
     foreach int _ in 0 ..< 2 {
         string|error result = cl->get("/http2CallTimeoutBackend/slow");
         test:assertTrue(result is http:CallTimeoutError, "Expected an http:CallTimeoutError but got " + http2CallTimeoutDescribe(result));
+        // The listener closes the connection of a reset stream, so let the pool drop it before the next call
+        runtime:sleep(0.5);
     }
     string|error rejected = cl->get("/http2CallTimeoutBackend/fast");
     test:assertTrue(rejected is http:UpstreamServiceUnavailableError,
