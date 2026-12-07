@@ -21,6 +21,7 @@ package io.ballerina.stdlib.http.api.logging;
 import io.ballerina.runtime.api.values.BMap;
 import io.ballerina.runtime.api.values.BString;
 import io.ballerina.stdlib.http.api.TestUtils;
+import io.ballerina.stdlib.http.api.logging.accesslog.HttpRollingFileHandler;
 import io.ballerina.stdlib.http.api.logging.formatters.HttpAccessLogFormatter;
 import io.ballerina.stdlib.http.api.logging.formatters.HttpTraceLogFormatter;
 import io.ballerina.stdlib.http.api.logging.formatters.JsonLogFormatter;
@@ -33,7 +34,6 @@ import java.io.File;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.util.logging.ConsoleHandler;
-import java.util.logging.FileHandler;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.SocketHandler;
@@ -52,10 +52,12 @@ import static org.mockito.Mockito.when;
 public class HttpLogManagerTest {
 
     File tempLogTestFile;
+    File tempAccessLogTestFile;
 
     @BeforeClass
     public void setup() throws IOException {
         tempLogTestFile = File.createTempFile("logTestFile", ".txt");
+        tempAccessLogTestFile = File.createTempFile("accessLogTestFile", ".txt");
     }
 
     @Test
@@ -149,7 +151,7 @@ public class HttpLogManagerTest {
         Handler[] handlers = httpLogManager.httpTraceLogger.getHandlers();
         Assert.assertTrue(handlers.length > 0);
         Handler handler = handlers[handlers.length - 1];
-        Assert.assertTrue(handler instanceof FileHandler);
+        Assert.assertTrue(handler instanceof HttpRollingFileHandler);
         Assert.assertTrue(handler.getFormatter() instanceof HttpTraceLogFormatter);
         Assert.assertEquals(Level.FINEST, handler.getLevel());
     }
@@ -211,7 +213,7 @@ public class HttpLogManagerTest {
         when(traceLogAdvancedConfig.getBooleanValue(HTTP_LOG_CONSOLE)).thenReturn(false);
         BString host = mock(BString.class);
         BString accessFilePath = mock(BString.class);
-        String path = tempLogTestFile.getPath();
+        String path = tempAccessLogTestFile.getPath();
         long port = 0;
         when(accessFilePath.getValue()).thenReturn(path);
         when(host.getValue()).thenReturn("");
@@ -228,7 +230,7 @@ public class HttpLogManagerTest {
         Handler[] handlers = httpLogManager.httpAccessLogger.getHandlers();
         Assert.assertTrue(handlers.length > 0);
         Handler handler = handlers[handlers.length - 1];
-        Assert.assertTrue(handler instanceof FileHandler);
+        Assert.assertTrue(handler instanceof HttpRollingFileHandler);
         Assert.assertTrue(handler.getFormatter() instanceof HttpAccessLogFormatter);
         Assert.assertEquals(Level.INFO, handler.getLevel());
     }
@@ -302,6 +304,9 @@ public class HttpLogManagerTest {
     @AfterClass
     public void cleanUp() throws IOException {
         tempLogTestFile.deleteOnExit();
+        tempAccessLogTestFile.deleteOnExit();
+        new File(tempLogTestFile.getPath() + ".lck").deleteOnExit();
+        new File(tempAccessLogTestFile.getPath() + ".lck").deleteOnExit();
     }
 
 }

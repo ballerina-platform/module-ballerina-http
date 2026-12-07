@@ -71,7 +71,7 @@ public class HttpRollingFileHandler extends StreamHandler {
      * Creates a new HttpRollingFileHandler with an explicit encoding.
      *
      * @param filePath       the log file path
-     * @param policy         rotation policy (SIZE_BASED, TIME_BASED, or BOTH)
+     * @param policy         rotation policy (NONE, SIZE_BASED, TIME_BASED, or BOTH)
      * @param maxFileSize    max file size in bytes for rotation
      * @param maxAgeSeconds  max age in seconds for rotation
      * @param maxBackupFiles max number of backup files to keep (0 to keep none)
@@ -204,6 +204,7 @@ public class HttpRollingFileHandler extends StreamHandler {
 
     private boolean shouldRotate() {
         return switch (policy) {
+            case NONE -> false;
             case SIZE_BASED -> isSizeThresholdReached();
             case TIME_BASED -> isTimeThresholdReached();
             case BOTH -> isSizeThresholdReached() || isTimeThresholdReached();
