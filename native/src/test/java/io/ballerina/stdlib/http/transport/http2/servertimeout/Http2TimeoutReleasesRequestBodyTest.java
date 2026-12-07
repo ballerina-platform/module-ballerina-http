@@ -30,6 +30,7 @@ import io.ballerina.stdlib.http.transport.contract.config.TransportsConfiguratio
 import io.ballerina.stdlib.http.transport.contractimpl.DefaultHttpWsConnectorFactory;
 import io.ballerina.stdlib.http.transport.message.HttpCarbonMessage;
 import io.ballerina.stdlib.http.transport.message.HttpConnectorUtil;
+import io.ballerina.stdlib.http.transport.util.BodyQueueProbe;
 import io.ballerina.stdlib.http.transport.util.TestUtil;
 import io.ballerina.stdlib.http.transport.util.client.http2.MessageGenerator;
 import io.ballerina.stdlib.http.transport.util.client.http2.MessageSender;
@@ -116,8 +117,8 @@ public class Http2TimeoutReleasesRequestBodyTest {
 
         assertTrue(requestReceived.await(6, TimeUnit.SECONDS), "The request should have reached the listener");
         HttpCarbonMessage received = receivedRequest.get();
-        // The release runs when the timeout response has been written; allow for it to be observed.
-        Thread.sleep(1000);
+        // The release runs when the timeout response has been written; wait for it without reading the body.
+        assertTrue(BodyQueueProbe.awaitFailedAndReleased(received, 10000), "The data was not released");
 
         HttpContent first = received.getHttpContent();
         assertNotNull(first);
