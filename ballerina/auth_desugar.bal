@@ -48,26 +48,45 @@ isolated function authenticateWithConfig(ListenerAuthConfig[]? authConfig) {
     if authConfig is () {
         return;
     }
+    map<string|string[]> challengeHeaders = getWwwAuthenticateHeaders(authConfig);
     string|HeaderNotFoundError header = getAuthorizationHeader();
     if header is string {
-        Unauthorized|Forbidden? result = tryAuthenticate(<ListenerAuthConfig[]>authConfig, header);
+        Unauthorized|Forbidden? result = tryAuthenticate(authConfig, header);
         if result is Unauthorized {
-            panic error InternalListenerAuthnError("");
+            panic error InternalListenerAuthnError("", headers = challengeHeaders);
         } else if result is Forbidden {
             panic error InternalListenerAuthzError("");
         }
     } else {
-        panic error InternalListenerAuthnError("");
+        panic error InternalListenerAuthnError("", headers = challengeHeaders);
     }
+}
+
+// Builds the `WWW-Authenticate` header of a `401 Unauthorized` response, with one challenge for each authentication
+// scheme of the configurations (RFC 9110, section 15.5.2). The header is omitted when there are no configurations.
+isolated function getWwwAuthenticateHeaders(ListenerAuthConfig[] authConfig) returns map<string|string[]> {
+    string[] challenges = [];
+    foreach ListenerAuthConfig config in authConfig {
+        string challenge = config is FileUserStoreConfigWithScopes|LdapUserStoreConfigWithScopes ?
+            AUTH_SCHEME_BASIC : AUTH_SCHEME_BEARER;
+        if challenges.indexOf(challenge) is () {
+            challenges.push(challenge);
+        }
+    }
+    if challenges.length() == 0 {
+        return {};
+    }
+    return {"WWW-Authenticate": challenges};
 }
 
 isolated map<ListenerAuthHandler> authHandlers = {};
 
 isolated function tryAuthenticate(ListenerAuthConfig[] authConfig, string header) returns Unauthorized|Forbidden? {
-    string scheme = extractScheme(header);
+    // The authentication scheme is case-insensitive (RFC 9110, section 11.1)
+    string scheme = extractScheme(header).toLowerAscii();
     Unauthorized|Forbidden? authResult = <Unauthorized>{};
     foreach ListenerAuthConfig config in authConfig {
-        if scheme is AUTH_SCHEME_BASIC {
+        if scheme == AUTH_SCHEME_BASIC.toLowerAscii() {
             if config is FileUserStoreConfigWithScopes {
                 authResult = authenticateWithFileUserStore(config, header);
             } else if config is LdapUserStoreConfigWithScopes {
@@ -75,7 +94,7 @@ isolated function tryAuthenticate(ListenerAuthConfig[] authConfig, string header
             } else {
                 log:printDebug("Invalid auth configurations for 'Basic' scheme.");
             }
-        } else if scheme is AUTH_SCHEME_BEARER {
+        } else if scheme == AUTH_SCHEME_BEARER.toLowerAscii() {
             if config is JwtValidatorConfigWithScopes {
                 authResult = authenticateWithJwtValidatorConfig(config, header);
             } else if config is OAuth2IntrospectionConfigWithScopes {
