@@ -1624,7 +1624,7 @@ Trace logs record the HTTP messages sent and received by listeners and clients. 
 
 1. Console output is written to the standard error stream.
 2. Each record has the form `[yyyy-MM-dd HH:mm:ss,SSS] LEVEL {logger} - message`, with `LEVEL` padded on the right to five characters. The JSON written to a socket destination is not specified.
-3. An invalid configuration, or a socket destination that cannot be connected to, makes the initialization of the module fail.
+3. An invalid configuration, or a socket destination that cannot be connected to, makes the initialization of the module fail. A `port` of `0` is an invalid configuration.
 
 For example, the following `Config.toml` writes trace logs to the console:
 
@@ -1698,8 +1698,8 @@ The `rotation` field of a file destination is a `log:RotationConfig` of the `bal
 1. When `rotation` is absent, the file is not rotated.
 2. The rotation condition is checked before each record is written. The size is that of the file, including content present before the program started. The age is measured from when the file was opened, at startup or at the last rotation. A file can therefore exceed `maxFileSize` by one record.
 3. A rotated file is renamed to `{basename}-{yyyyMMdd-HHmmssSSS}.{extension}`, using the local time zone, and a new file is created. When there are more than `maxBackupFiles` rotated files, the oldest are deleted.
-4. The parent directories of the file are created when they do not exist. The file is locked with a `{path}.lck` file, and startup fails when another process holds the lock. This applies with and without `rotation`. The `path` is used as written: no character, such as `%`, has a special meaning.
-5. A `maxFileSize` less than or equal to `0` with a `SIZE_BASED` or `BOTH` policy, a `maxAge` less than or equal to `0` with a `TIME_BASED` or `BOTH` policy, a negative `maxBackupFiles`, and an empty or directory `path` make the initialization of the module fail.
+4. The parent directories of the file are created when they do not exist. The file is locked with a `{path}.lck` file, and startup fails when another process holds the lock. This applies with and without `rotation`. The `path` is used as written: no character, such as `%`, has a special meaning, and the `path` is not trimmed, so leading and trailing spaces are part of the file name.
+5. A `maxFileSize` less than or equal to `0` with a `SIZE_BASED` or `BOTH` policy, a `maxAge` less than or equal to `0` with a `TIME_BASED` or `BOTH` policy, a negative `maxBackupFiles`, and an empty, blank (only whitespace) or directory `path` make the initialization of the module fail.
 
 For example, the following `Config.toml` rotates `logs/access.log` when it reaches 1 MB, renaming it to a file such as `logs/access-20261102-101530120.log`, and keeps the five newest rotated files:
 
