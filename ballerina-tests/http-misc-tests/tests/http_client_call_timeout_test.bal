@@ -70,13 +70,17 @@ service /callTimeoutBackend on callTimeoutListener {
         return {body: "unavailable"};
     }
 
-    // Each attempt takes much longer than the margin a slow runner may need, so the time of a call runs out while
-    // an attempt is still in flight
+    // The first attempt fails at once and every later one hangs, so no attempt can end close to the time of the call
+    // running out, however slow the runner is
     resource function get flakySlow() returns http:ServiceUnavailable {
+        int hit = 0;
         lock {
             callTimeoutFlakySlowHits += 1;
+            hit = callTimeoutFlakySlowHits;
         }
-        runtime:sleep(1.5);
+        if hit > 1 {
+            runtime:sleep(10);
+        }
         return {body: "unavailable"};
     }
 
@@ -84,7 +88,10 @@ service /callTimeoutBackend on callTimeoutListener {
         lock {
             callTimeoutRedirectHops += 1;
         }
-        runtime:sleep(1.0);
+        // The first redirect comes at once, the one after it hangs
+        if count > 0 {
+            runtime:sleep(10);
+        }
         http:Response res = new;
         res.statusCode = 302;
         res.setHeader("Location", "/callTimeoutBackend/hop/" + (count + 1).toString());
@@ -225,18 +232,18 @@ function callTimeoutDeadlineCoversTheBodyReadAfterTheResponseIsReturned() return
 @test:Config {groups: ["callTimeout"]}
 function callTimeoutRetriesShareOneDeadline() returns error? {
     callTimeoutResetFlakySlowHits();
-    http:Client cl = check new (callTimeoutUrl, callTimeoutConfig(8, callTimeout = 4,
-        retryConfig = {count: 10, interval: 0.1, statusCodes: [503]}));
+    http:Client cl = check new (callTimeoutUrl, callTimeoutConfig(8, callTimeout = 3,
+        retryConfig = {count: 10, interval: 1, statusCodes: [503]}));
     time:Utc startedAt = time:utcNow();
     http:Response|error result = cl->get("/callTimeoutBackend/flakySlow");
     decimal elapsed = callTimeoutSeconds(startedAt);
     test:assertTrue(result is http:CallTimeoutError, "Expected an http:CallTimeoutError but got " + callTimeoutDescribe(result));
-    test:assertTrue(elapsed >= 3.8d && elapsed < 6.5d, "The call took " + elapsed.toString() + " seconds");
+    test:assertTrue(elapsed >= 2.8d && elapsed < 5d, "The call took " + elapsed.toString() + " seconds");
     int hits = 0;
     lock {
         hits = callTimeoutFlakySlowHits;
     }
-    test:assertTrue(hits >= 2 && hits <= 4, "Unexpected number of attempts: " + hits.toString());
+    test:assertEquals(hits, 2);
 }
 
 // When less time is left than the wait before the next attempt, the last response is returned at once, instead of
@@ -265,18 +272,18 @@ function callTimeoutRetryReturnsTheLastResponseWhenNoTimeIsLeftToWait() returns 
 @test:Config {groups: ["callTimeout"]}
 function callTimeoutRedirectsShareOneDeadline() returns error? {
     callTimeoutResetRedirectHops();
-    http:Client cl = check new (callTimeoutUrl, callTimeoutConfig(9, callTimeout = 4,
+    http:Client cl = check new (callTimeoutUrl, callTimeoutConfig(9, callTimeout = 3,
         followRedirects = {enabled: true, maxCount: 10}));
     time:Utc startedAt = time:utcNow();
     http:Response|error result = cl->get("/callTimeoutBackend/hop/0");
     decimal elapsed = callTimeoutSeconds(startedAt);
     test:assertTrue(result is http:CallTimeoutError, "Expected an http:CallTimeoutError but got " + callTimeoutDescribe(result));
-    test:assertTrue(elapsed >= 3.8d && elapsed < 6.5d, "The call took " + elapsed.toString() + " seconds");
+    test:assertTrue(elapsed >= 2.8d && elapsed < 5d, "The call took " + elapsed.toString() + " seconds");
     int hops = 0;
     lock {
         hops = callTimeoutRedirectHops;
     }
-    test:assertTrue(hops >= 2 && hops <= 5, "Unexpected number of redirects: " + hops.toString());
+    test:assertEquals(hops, 2);
 }
 
 // Cancelling a submitted request aborts it, releases its connection, and fails the response with its own error.
