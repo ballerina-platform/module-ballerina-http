@@ -77,7 +77,7 @@ public class HttpCarbonMessage {
     private boolean keepAlive;
     private boolean pipeliningEnabled;
     private boolean passthrough = false;
-    private boolean lastHttpContentArrived = false;
+    private volatile boolean lastHttpContentArrived = false;
     private Exception contentFailure;
     private String httpVersion;
     private String httpMethod;
@@ -488,6 +488,33 @@ public class HttpCarbonMessage {
         blockingEntityCollector.releaseQueuedEntities();
     }
 
+    /**
+     * Releases the queued content unless a reader has started on it, without waiting if the collector is busy.
+     *
+     * @return false if the collector was busy and the call has to be repeated
+     */
+    public boolean tryReleaseUnreadEntities() {
+        return blockingEntityCollector.tryReleaseQueuedEntities();
+    }
+
+    /**
+     * Whether a reader has started consuming the body, or replaced it.
+     *
+     * @return true once the body is being read
+     */
+    public boolean isBodyEngaged() {
+        return blockingEntityCollector.isEngaged();
+    }
+
+    /**
+     * Registers the scheduled release of a failed body, which is cancelled as soon as a reader engages.
+     *
+     * @param pendingRelease the scheduled release
+     */
+    public void setPendingRelease(java.util.concurrent.Future<?> pendingRelease) {
+        blockingEntityCollector.setPendingRelease(pendingRelease);
+    }
+
     public void waitAndReleaseAllEntities() {
         blockingEntityCollector.waitAndReleaseAllEntities();
         setContentReleased(true);
@@ -675,7 +702,8 @@ public class HttpCarbonMessage {
         }
     }
 
-    public synchronized boolean isLastHttpContentArrived() {
+    // Not synchronized: the delayed release of a failed body reads it and must not wait for a parked writer.
+    public boolean isLastHttpContentArrived() {
         return lastHttpContentArrived;
     }
 

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019, WSO2 Inc. (http://www.wso2.org) All Rights Reserved.
+ * Copyright (c) 2026, WSO2 Inc. (http://www.wso2.org) All Rights Reserved.
  *
  * WSO2 Inc. licenses this file to you under the Apache License,
  * Version 2.0 (the "License"); you may not use this file except
@@ -23,6 +23,7 @@ import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.handler.codec.http.LastHttpContent;
+import io.netty.util.ReferenceCountUtil;
 
 import java.nio.charset.StandardCharsets;
 
@@ -47,10 +48,14 @@ public class MalformedChunkServerInitializer extends HttpServerInitializer {
 
         @Override
         public void channelRead(ChannelHandlerContext ctx, Object msg) {
-            if (msg instanceof LastHttpContent) {
-                ctx.pipeline().firstContext()
-                        .writeAndFlush(Unpooled.copiedBuffer(RESPONSE, StandardCharsets.UTF_8))
-                        .addListener(ChannelFutureListener.CLOSE);
+            try {
+                if (msg instanceof LastHttpContent) {
+                    ctx.pipeline().firstContext()
+                            .writeAndFlush(Unpooled.copiedBuffer(RESPONSE, StandardCharsets.UTF_8))
+                            .addListener(ChannelFutureListener.CLOSE);
+                }
+            } finally {
+                ReferenceCountUtil.release(msg);
             }
         }
     }

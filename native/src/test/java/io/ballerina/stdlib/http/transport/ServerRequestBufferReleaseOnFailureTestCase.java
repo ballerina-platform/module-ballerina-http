@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019, WSO2 Inc. (http://www.wso2.org) All Rights Reserved.
+ * Copyright (c) 2026, WSO2 Inc. (http://www.wso2.org) All Rights Reserved.
  *
  * WSO2 Inc. licenses this file to you under the Apache License,
  * Version 2.0 (the "License"); you may not use this file except
@@ -148,22 +148,27 @@ public class ServerRequestBufferReleaseOnFailureTestCase {
         waitForFullRequest = true;
         requestReceived = new CountDownLatch(1);
         Socket socket = new Socket(TestUtil.TEST_HOST, TestUtil.SERVER_CONNECTOR_PORT);
-        OutputStream out = socket.getOutputStream();
-        out.write(("POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 16980\r\n\r\n"
-                + TestUtil.smallEntity).getBytes(StandardCharsets.UTF_8));
-        out.flush();
-        assertTrue(requestReceived.await(6, TimeUnit.SECONDS), "The request should have reached the listener");
-        HttpCarbonMessage request = receivedRequest.get();
-        Thread.sleep(500);
-        socket.close();
-        // Nothing reads or waits on this request, as it is never handed to the application until it is complete.
-        Thread.sleep(1500);
+        try {
+            OutputStream out = socket.getOutputStream();
+            out.write(("POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 16980\r\n\r\n"
+                    + TestUtil.smallEntity).getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            assertTrue(requestReceived.await(6, TimeUnit.SECONDS), "The request should have reached the listener");
+            HttpCarbonMessage request = receivedRequest.get();
+            Thread.sleep(500);
+            socket.close();
+            // Nothing reads or waits on this request, as it is never handed to the application until it is complete.
+            Thread.sleep(1500);
 
-        HttpContent first = request.getHttpContent();
-        assertNotNull(first);
-        assertTrue(first.decoderResult().isFailure(), "The queued body chunk should have been released");
-        assertEquals(first.content().readableBytes(), 0);
-        waitForFullRequest = false;
+            HttpContent first = request.getHttpContent();
+            assertNotNull(first);
+            assertTrue(first.decoderResult().isFailure(), "The queued body chunk should have been released");
+            assertEquals(first.content().readableBytes(), 0);
+            waitForFullRequest = false;
+        } finally {
+            socket.close();
+            waitForFullRequest = false;
+        }
     }
 
     @AfterClass
