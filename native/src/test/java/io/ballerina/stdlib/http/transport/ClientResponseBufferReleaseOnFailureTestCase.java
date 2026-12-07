@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019, WSO2 Inc. (http://www.wso2.org) All Rights Reserved.
+ * Copyright (c) 2026, WSO2 Inc. (http://www.wso2.org) All Rights Reserved.
  *
  * WSO2 Inc. licenses this file to you under the Apache License,
  * Version 2.0 (the "License"); you may not use this file except
@@ -132,6 +132,26 @@ public class ClientResponseBufferReleaseOnFailureTestCase {
             assertNotNull(first);
             assertTrue(first.decoderResult().isFailure(), "The unread chunk should have been released");
             assertEquals(first.content().readableBytes(), 0);
+        } finally {
+            StateUtil.setFailedBodyReleaseDelay(StateUtil.DEFAULT_FAILED_BODY_RELEASE_DELAY);
+        }
+    }
+
+    @Test(description = "A reader that starts on the body before the delayed release is due keeps its data")
+    public void testReaderThatEngagesCancelsDelayedRelease() throws Exception {
+        StateUtil.setFailedBodyReleaseDelay(1);
+        try {
+            HttpCarbonMessage response = sendAndGetResponse();
+            HttpContent first = response.getHttpContent();
+            assertNotNull(first);
+            assertFalse(first.decoderResult().isFailure());
+            assertTrue(first.content().readableBytes() > 0);
+            first.release();
+            Thread.sleep(2500);
+            // The release was cancelled, so the marker is the only thing left and nothing was released twice.
+            HttpContent second = response.getHttpContent();
+            assertNotNull(second);
+            assertTrue(second.decoderResult().isFailure());
         } finally {
             StateUtil.setFailedBodyReleaseDelay(StateUtil.DEFAULT_FAILED_BODY_RELEASE_DELAY);
         }

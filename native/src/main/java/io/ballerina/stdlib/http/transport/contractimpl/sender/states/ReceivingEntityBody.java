@@ -138,6 +138,9 @@ public class ReceivingEntityBody implements SenderState {
                                    HttpCarbonMessage inboundResponseMsg) {
         Throwable cause = failedEnd.decoderResult().cause();
         ReferenceCountUtil.safeRelease(failedEnd);
+        if (accessLogger != null) {
+            accessLogger.updateAccessLogInfo(targetHandler.getOutboundRequestMsg(), inboundResponseMsg);
+        }
         targetHandler.resetInboundMsg();
         safelyRemoveHandlers(targetHandler.getTargetChannel().getChannel().pipeline(), IDLE_STATE_HANDLER);
         senderReqRespStateManager.state = new EntityBodyReceived(senderReqRespStateManager);
@@ -145,9 +148,11 @@ public class ReceivingEntityBody implements SenderState {
             targetHandler.closeChannel(ctx);
             targetHandler.getConnectionManager().returnChannel(targetHandler.getTargetChannel());
         } finally {
-            handleIncompleteInboundMessage(inboundResponseMsg, cause == null ?
+            String reason = cause == null ? null :
+                    (cause.getMessage() != null ? cause.getMessage() : cause.getClass().getSimpleName());
+            handleIncompleteInboundMessage(inboundResponseMsg, reason == null ?
                     REMOTE_SERVER_SENT_MALFORMED_INBOUND_RESPONSE_BODY :
-                    REMOTE_SERVER_SENT_MALFORMED_INBOUND_RESPONSE_BODY + ": " + cause.getMessage());
+                    REMOTE_SERVER_SENT_MALFORMED_INBOUND_RESPONSE_BODY + ": " + reason);
         }
     }
 
