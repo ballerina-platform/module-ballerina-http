@@ -80,7 +80,8 @@ public class StateUtil {
     }
 
     private static long toMillis(double seconds) {
-        if (seconds < 0) {
+        // Double.compare orders -0.0 below 0.0, so a negative value that underflowed to -0.0 still disables.
+        if (Double.compare(seconds, 0.0) < 0) {
             return -1L;
         }
         if (seconds == 0) {
