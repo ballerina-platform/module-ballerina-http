@@ -83,7 +83,8 @@ public class StateUtil {
         if (seconds < 0) {
             return -1L;
         }
-        return (long) Math.min(seconds * 1000, (double) Long.MAX_VALUE / 2);
+        // A positive delay never rounds down to zero, which would mean releasing at once.
+        return Math.max(1L, (long) Math.min(Math.ceil(seconds * 1000), (double) Long.MAX_VALUE / 2));
     }
 
     // Shared by every failed message, and a daemon so that it never keeps the process alive.
@@ -174,20 +175,34 @@ public class StateUtil {
         if (delay < 0) {
             return;
         }
-        Runnable release = () -> {
+        if (delay == 0) {
             if (!failedMsg.isLastHttpContentArrived()) {
                 failedMsg.releaseQueuedEntities();
             }
-        };
-        if (delay == 0) {
-            release.run();
             return;
         }
         try {
-            FAILED_BODY_RELEASER.schedule(release, delay, TimeUnit.MILLISECONDS);
+            // A reader that starts on the body cancels this, so data being consumed or a replaced payload is never
+            // released, and the message is not kept for the whole delay once it has been taken over.
+            failedMsg.setPendingRelease(FAILED_BODY_RELEASER.schedule(
+                    () -> releaseUnread(failedMsg), delay, TimeUnit.MILLISECONDS));
         } catch (RuntimeException e) {
             // Only possible if the scheduler was shut down, and then the buffers are left to the leak detector.
             LOG.debug("Could not schedule the release of a failed message: {}", e.getMessage());
+        }
+    }
+
+    private static void releaseUnread(HttpCarbonMessage failedMsg) {
+        if (failedMsg.isBodyEngaged() || failedMsg.isLastHttpContentArrived()) {
+            return;
+        }
+        if (!failedMsg.tryReleaseUnreadEntities()) {
+            // The collector is held by a reader or writer; try again rather than block the shared thread.
+            try {
+                FAILED_BODY_RELEASER.schedule(() -> releaseUnread(failedMsg), 100, TimeUnit.MILLISECONDS);
+            } catch (RuntimeException e) {
+                LOG.debug("Could not reschedule the release of a failed message: {}", e.getMessage());
+            }
         }
     }
 

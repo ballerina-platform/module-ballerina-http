@@ -91,4 +91,26 @@ public interface EntityCollector {
      * message is dropped before a consumer reads them.
      */
     void releaseQueuedEntities();
+
+    /**
+     * Like {@link #releaseQueuedEntities()}, but gives up instead of waiting if the collector is busy, and does
+     * nothing once a reader has started on the body.
+     *
+     * @return false if the collector was busy and the release has to be tried again
+     */
+    boolean tryReleaseQueuedEntities();
+
+    /**
+     * Whether a reader has started consuming, or has taken over, the body.
+     *
+     * @return true once the body is being read
+     */
+    boolean isEngaged();
+
+    /**
+     * Registers the task that will release the queued entities later. It is cancelled when a reader engages.
+     *
+     * @param pendingRelease the scheduled release
+     */
+    void setPendingRelease(java.util.concurrent.Future<?> pendingRelease);
 }
