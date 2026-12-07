@@ -50,14 +50,14 @@ public class FailedBodyReleaseRetryTestCase {
 
     @Test(description = "A release due while the collector is busy is retried and happens once it is free")
     public void testBusyCollectorIsRetried() throws Exception {
-        StateUtil.setFailedBodyReleaseDelay(0.5);
+        // Long enough that the holder has the lock well before the release falls due
+        StateUtil.setFailedBodyReleaseDelay(3);
         HttpCarbonMessage message = newMessage();
         ByteBuf chunk = Unpooled.buffer(16).writeBytes(new byte[16]);
         message.addHttpContent(new DefaultHttpContent(chunk));
-        // Registering the failure schedules the release 0.5 s later.
+        // Registering the failure schedules the release 3 s later.
         StateUtil.handleIncompleteInboundMessage(message, "failed");
 
-        // The collector is busy when the release falls due.
         Lock lock = collectorLock(message);
         CountDownLatch locked = new CountDownLatch(1);
         CountDownLatch free = new CountDownLatch(1);
@@ -72,10 +72,11 @@ public class FailedBodyReleaseRetryTestCase {
                 lock.unlock();
             }
         });
-        holder.start();
-        assertTrue(locked.await(5, TimeUnit.SECONDS));
         try {
-            Thread.sleep(1500);
+            holder.start();
+            assertTrue(locked.await(5, TimeUnit.SECONDS));
+            // The release is due while the collector is busy, and must wait.
+            Thread.sleep(4000);
             assertEquals(chunk.refCnt(), 1, "The release must wait while the collector is busy");
         } finally {
             free.countDown();
@@ -107,6 +108,18 @@ public class FailedBodyReleaseRetryTestCase {
         assertFalse(message.isContentReleased());
         first.release();
         second.release();
+    }
+
+    @Test(description = "A negative delay that underflowed to -0.0 still keeps the data, and does not release at once")
+    public void testNegativeZeroDoesNotRelease() throws Exception {
+        StateUtil.setFailedBodyReleaseDelay(-0.0);
+        HttpCarbonMessage message = newMessage();
+        ByteBuf chunk = Unpooled.buffer(16).writeBytes(new byte[16]);
+        message.addHttpContent(new DefaultHttpContent(chunk));
+        StateUtil.handleIncompleteInboundMessage(message, "failed");
+        Thread.sleep(300);
+        assertEquals(chunk.refCnt(), 1, "A negative delay must never release");
+        chunk.release();
     }
 
     private static HttpCarbonMessage newMessage() {
