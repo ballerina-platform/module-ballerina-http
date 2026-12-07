@@ -28,6 +28,7 @@ import io.ballerina.stdlib.http.transport.contract.config.ServerBootstrapConfigu
 import io.ballerina.stdlib.http.transport.contractimpl.DefaultHttpWsConnectorFactory;
 import io.ballerina.stdlib.http.transport.message.FullHttpMessageListener;
 import io.ballerina.stdlib.http.transport.message.HttpCarbonMessage;
+import io.ballerina.stdlib.http.transport.util.BodyQueueProbe;
 import io.ballerina.stdlib.http.transport.util.TestUtil;
 import io.netty.handler.codec.http.HttpContent;
 import org.slf4j.Logger;
@@ -109,7 +110,7 @@ public class ServerRequestBufferReleaseOnFailureTestCase {
         HttpCarbonMessage request = receivedRequest.get();
         assertNotNull(request);
         // Let the body bytes reach the queue before the client goes away.
-        Thread.sleep(500);
+        assertTrue(BodyQueueProbe.awaitQueuedData(request, 10000), "The body should have reached the queue");
         socket.close();
 
         // Waiting for the failure through the full-message future does not consume anything from the queue.
@@ -155,10 +156,10 @@ public class ServerRequestBufferReleaseOnFailureTestCase {
             out.flush();
             assertTrue(requestReceived.await(6, TimeUnit.SECONDS), "The request should have reached the listener");
             HttpCarbonMessage request = receivedRequest.get();
-            Thread.sleep(500);
+            assertTrue(BodyQueueProbe.awaitQueuedData(request, 10000), "The body should have reached the queue");
             socket.close();
             // Nothing reads or waits on this request, as it is never handed to the application until it is complete.
-            Thread.sleep(1500);
+            assertTrue(BodyQueueProbe.awaitFailedAndReleased(request, 10000), "The data was not released");
 
             HttpContent first = request.getHttpContent();
             assertNotNull(first);

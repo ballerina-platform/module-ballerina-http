@@ -28,6 +28,7 @@ import io.ballerina.stdlib.http.transport.contractimpl.DefaultHttpWsConnectorFac
 import io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil;
 import io.ballerina.stdlib.http.transport.message.FullHttpMessageListener;
 import io.ballerina.stdlib.http.transport.message.HttpCarbonMessage;
+import io.ballerina.stdlib.http.transport.util.BodyQueueProbe;
 import io.ballerina.stdlib.http.transport.util.DefaultHttpConnectorListener;
 import io.ballerina.stdlib.http.transport.util.TestUtil;
 import io.ballerina.stdlib.http.transport.util.server.HttpServer;
@@ -103,7 +104,7 @@ public class ClientMalformedResponseBodyTestCase {
         try {
             HttpCarbonMessage response = sendAndGetResponse();
             // Nothing reads or waits on the response, so only the release at the failure can free the data.
-            Thread.sleep(1000);
+            assertTrue(BodyQueueProbe.awaitFailedAndReleased(response, 10000), "The data was not released");
 
             HttpContent first = response.getHttpContent();
             assertNotNull(first);
