@@ -23,9 +23,16 @@ function init() returns error? {
     setModule();
     externSetMaxBackPressureStallTime(maxBackPressureStallTime);
     LogFileConfig? traceFileConfig = traceLogAdvancedConfig.file;
+    check validateTraceSocketConfig(traceLogAdvancedConfig);
     check validateFileOrPath(traceFileConfig, traceLogAdvancedConfig.path);
     check validateFileOrPath(accessLogConfig.file, accessLogConfig.path);
     _ = check getInstance(traceLogConsole, traceLogAdvancedConfig, accessLogConfig);
+}
+
+isolated function validateTraceSocketConfig(TraceLogAdvancedConfiguration config) returns Error? {
+    if config.port == 0 {
+        return error Error("Invalid configuration: the 'port' of 'traceLogAdvancedConfig' must not be 0.");
+    }
 }
 
 isolated function validateFileOrPath(LogFileConfig? fileConfig, string? path) returns Error? {
@@ -67,16 +74,15 @@ isolated function validateRotationConfig(log:RotationConfig config) returns Erro
 }
 
 isolated function validateFilePath(string path) returns Error? {
+    // The path is validated exactly as it is opened (no trimming), as the specification says the path is used as written.
     if path.trim().length() == 0 {
-        return error Error("Invalid configuration: 'rotation' requires a valid 'path' for file logging.");
+        return error Error("Invalid configuration: the log file 'path' must not be empty or blank.");
     }
-    string normalizedPath = path.trim();
-    boolean|file:Error isDirectory = file:test(normalizedPath, file:IS_DIR);
+    boolean|file:Error isDirectory = file:test(path, file:IS_DIR);
     if isDirectory is file:Error {
         return error Error("Invalid path: " + isDirectory.message());
     }
-    string|error fileName = file:basename(normalizedPath);
-    // Ensure the basename is not empty
+    string|error fileName = file:basename(path);
     if fileName is error {
         return error Error("Invalid path: " + fileName.message());
     }
