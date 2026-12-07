@@ -29,6 +29,7 @@ import io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil;
 import io.ballerina.stdlib.http.transport.message.FullHttpMessageListener;
 import io.ballerina.stdlib.http.transport.message.HttpCarbonMessage;
 import io.ballerina.stdlib.http.transport.message.HttpMessageDataStreamer;
+import io.ballerina.stdlib.http.transport.util.BodyQueueProbe;
 import io.ballerina.stdlib.http.transport.util.DefaultHttpConnectorListener;
 import io.ballerina.stdlib.http.transport.util.TestUtil;
 import io.ballerina.stdlib.http.transport.util.server.HttpServer;
@@ -126,7 +127,7 @@ public class ClientResponseBufferReleaseOnFailureTestCase {
         try {
             HttpCarbonMessage response = sendAndGetResponse();
             // Nothing reads the response or waits on it, so only the delayed release can free the chunk.
-            Thread.sleep(1500);
+            assertTrue(BodyQueueProbe.awaitFailedAndReleased(response, 10000), "The data was not released");
 
             HttpContent first = response.getHttpContent();
             assertNotNull(first);
@@ -162,7 +163,7 @@ public class ClientResponseBufferReleaseOnFailureTestCase {
         StateUtil.setFailedBodyReleaseDelay(0);
         try {
             HttpCarbonMessage response = sendAndGetResponse();
-            Thread.sleep(500);
+            assertTrue(BodyQueueProbe.awaitFailedAndReleased(response, 10000), "The data was not released");
 
             HttpContent first = response.getHttpContent();
             assertNotNull(first);
@@ -176,7 +177,9 @@ public class ClientResponseBufferReleaseOnFailureTestCase {
     @Test(description = "By default what arrived before the failure stays readable, however late it is read")
     public void testContentBeforeFailureStaysReadableByDefault() throws Exception {
         HttpCarbonMessage response = sendAndGetResponse();
-        Thread.sleep(1500);
+        // The failure is registered, and the data has to survive it for as long as nobody asks to release it.
+        assertTrue(BodyQueueProbe.awaitFailed(response, 10000), "The failure was not registered");
+        Thread.sleep(500);
 
         HttpContent first = response.getHttpContent();
         assertNotNull(first);
