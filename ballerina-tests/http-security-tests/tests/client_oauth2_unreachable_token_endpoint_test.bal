@@ -30,7 +30,9 @@ function assertUnreachableTokenEndpoint(http:OAuth2GrantConfig grantConfig) {
             test:assertTrue(response.message().includes("Failed to enrich request with OAuth2 token."),
                 "unexpected error message: " + response.message());
         } else {
-            test:assertFail("expected an http:ClientAuthError, found: " + response.toString());
+            string actual = response is error ? response.toString() : "a response with status " +
+                response.statusCode.toString();
+            test:assertFail("expected an http:ClientAuthError, found: " + actual);
         }
     } else if clientResult is http:ClientError {
         // Returning a `ClientError` from the initialization is also acceptable.
@@ -71,7 +73,7 @@ function testOAuth2HandlerUnreachableTokenEndpoint() {
         test:assertFail("handler initialization panicked: " + handler.toString());
     }
     http:Request request = new;
-    http:Request|http:ClientAuthError result1 = handler.enrich(request);
+    http:Request|http:ClientAuthError result1 = handler->enrich(request);
     test:assertTrue(result1 is http:ClientAuthError, "enrich should return a ClientAuthError");
     map<string|string[]>|http:ClientAuthError result2 = handler.enrichHeaders({});
     test:assertTrue(result2 is http:ClientAuthError, "enrichHeaders should return a ClientAuthError");
