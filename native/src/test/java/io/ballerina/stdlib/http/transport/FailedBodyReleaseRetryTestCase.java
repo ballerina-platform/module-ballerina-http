@@ -29,7 +29,6 @@ import org.testng.annotations.AfterMethod;
 import org.testng.annotations.Test;
 
 import java.lang.reflect.Field;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Lock;
 
@@ -50,37 +49,23 @@ public class FailedBodyReleaseRetryTestCase {
 
     @Test(description = "A release due while the collector is busy is retried and happens once it is free")
     public void testBusyCollectorIsRetried() throws Exception {
-        // Long enough that the holder has the lock well before the release falls due
-        StateUtil.setFailedBodyReleaseDelay(3);
+        StateUtil.setFailedBodyReleaseDelay(0.3);
         HttpCarbonMessage message = newMessage();
         ByteBuf chunk = Unpooled.buffer(16).writeBytes(new byte[16]);
         message.addHttpContent(new DefaultHttpContent(chunk));
-        // Registering the failure schedules the release 3 s later.
-        StateUtil.handleIncompleteInboundMessage(message, "failed");
 
+        // The test thread holds the collector lock before the failure is registered, so the collector is busy
+        // whenever the release runs. The lock is reentrant, so registering the failure from this thread still works,
+        // while the release runs on the shared releaser thread and can never get in until the lock is let go.
         Lock lock = collectorLock(message);
-        CountDownLatch locked = new CountDownLatch(1);
-        CountDownLatch free = new CountDownLatch(1);
-        Thread holder = new Thread(() -> {
-            lock.lock();
-            locked.countDown();
-            try {
-                free.await();
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            } finally {
-                lock.unlock();
-            }
-        });
+        lock.lock();
         try {
-            holder.start();
-            assertTrue(locked.await(5, TimeUnit.SECONDS));
-            // The release is due while the collector is busy, and must wait.
-            Thread.sleep(4000);
+            StateUtil.handleIncompleteInboundMessage(message, "failed");
+            // Well past the delay: the release has been due, and has retried, without being able to run.
+            Thread.sleep(1500);
             assertEquals(chunk.refCnt(), 1, "The release must wait while the collector is busy");
         } finally {
-            free.countDown();
-            holder.join();
+            lock.unlock();
         }
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         while (chunk.refCnt() > 0 && System.nanoTime() < deadline) {
