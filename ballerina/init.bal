@@ -21,6 +21,7 @@ import ballerina/io;
 
 function init() returns error? {
     setModule();
+    externSetFailedBodyReleaseDelay(failedBodyReleaseDelay);
     externSetMaxBackPressureStallTime(maxBackPressureStallTime);
     LogFileConfig? traceFileConfig = traceLogAdvancedConfig.file;
     check validateFileOrPath(traceFileConfig, traceLogAdvancedConfig.path);

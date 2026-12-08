@@ -28,12 +28,14 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.handler.codec.http.HttpContent;
 import io.netty.handler.codec.http.HttpResponse;
 import io.netty.handler.codec.http.LastHttpContent;
+import io.netty.util.ReferenceCountUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import static io.ballerina.stdlib.http.transport.contract.Constants.IDLE_STATE_HANDLER;
 import static io.ballerina.stdlib.http.transport.contract.Constants.IDLE_TIMEOUT_TRIGGERED_WHILE_READING_INBOUND_RESPONSE_BODY;
 import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_SERVER_CLOSED_WHILE_READING_INBOUND_RESPONSE_BODY;
+import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_SERVER_SENT_MALFORMED_INBOUND_RESPONSE_BODY;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.Util.isKeepAlive;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.Util.safelyRemoveHandlers;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.ILLEGAL_STATE_ERROR;
@@ -77,6 +79,10 @@ public class ReceivingEntityBody implements SenderState {
     public void readInboundResponseEntityBody(ChannelHandlerContext ctx, HttpContent httpContent,
                                               HttpCarbonMessage inboundResponseMsg) throws Exception {
 
+        if (httpContent instanceof LastHttpContent && httpContent.decoderResult().isFailure()) {
+            failMalformedBody(ctx, httpContent, inboundResponseMsg);
+            return;
+        }
         if (httpContent instanceof LastHttpContent) {
             StateUtil.setInboundTrailersToNewMessage(((LastHttpContent) httpContent).trailingHeaders(),
                                                      inboundResponseMsg);
@@ -112,6 +118,33 @@ public class ReceivingEntityBody implements SenderState {
         senderReqRespStateManager.nettyTargetChannel.close();
         handleIncompleteInboundMessage(targetHandler.getInboundResponseMsg(),
                                        IDLE_TIMEOUT_TRIGGERED_WHILE_READING_INBOUND_RESPONSE_BODY);
+    }
+
+    /**
+     * The decoder ends a body it cannot parse, such as one with a malformed chunk, with a last content that carries
+     * the failure. That is not the end of a complete body, so it is reported as a failed one. The connection is out of
+     * step with the sender and cannot carry another response.
+     */
+    private void failMalformedBody(ChannelHandlerContext ctx, HttpContent failedEnd,
+                                   HttpCarbonMessage inboundResponseMsg) throws Exception {
+        Throwable cause = failedEnd.decoderResult().cause();
+        ReferenceCountUtil.safeRelease(failedEnd);
+        if (accessLogger != null) {
+            accessLogger.updateAccessLogInfo(targetHandler.getOutboundRequestMsg(), inboundResponseMsg);
+        }
+        targetHandler.resetInboundMsg();
+        safelyRemoveHandlers(targetHandler.getTargetChannel().getChannel().pipeline(), IDLE_STATE_HANDLER);
+        senderReqRespStateManager.state = new EntityBodyReceived(senderReqRespStateManager);
+        try {
+            targetHandler.closeChannel(ctx);
+            targetHandler.getConnectionManager().returnChannel(targetHandler.getTargetChannel());
+        } finally {
+            String reason = cause == null ? null :
+                    (cause.getMessage() != null ? cause.getMessage() : cause.getClass().getSimpleName());
+            handleIncompleteInboundMessage(inboundResponseMsg, reason == null ?
+                    REMOTE_SERVER_SENT_MALFORMED_INBOUND_RESPONSE_BODY :
+                    REMOTE_SERVER_SENT_MALFORMED_INBOUND_RESPONSE_BODY + ": " + reason);
+        }
     }
 
     private void addHttpContent(HttpCarbonMessage inboundResponseMsg, HttpContent httpContent) {
