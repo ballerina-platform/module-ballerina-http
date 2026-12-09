@@ -65,6 +65,8 @@ import io.ballerina.stdlib.http.transport.contract.config.Parameter;
 import io.ballerina.stdlib.http.transport.contract.config.ProxyServerConfiguration;
 import io.ballerina.stdlib.http.transport.contract.config.SenderConfiguration;
 import io.ballerina.stdlib.http.transport.contract.config.SslConfiguration;
+import io.ballerina.stdlib.http.transport.contract.exceptions.CallCancelledException;
+import io.ballerina.stdlib.http.transport.contract.exceptions.CallTimeoutException;
 import io.ballerina.stdlib.http.transport.contract.exceptions.ClientConnectorException;
 import io.ballerina.stdlib.http.transport.contract.exceptions.ConnectionTimedOutException;
 import io.ballerina.stdlib.http.transport.contract.exceptions.EndpointTimeOutException;
@@ -595,9 +597,27 @@ public class HttpUtil {
         return createHttpError(errorMessage, errorType);
     }
 
+    /**
+     * Creates the error of a response that failed. A call that was aborted, by its total time running out or by the
+     * caller, fails with the error of that, which is told by the type of what failed it and not by its message.
+     *
+     * @param throwable what failed the response
+     * @return the error
+     */
+    public static BError createResponseFailureError(Throwable throwable) {
+        if (throwable instanceof CallTimeoutException || throwable instanceof CallCancelledException) {
+            return createHttpError(throwable);
+        }
+        return createHttpError(throwable.getMessage());
+    }
+
     public static BError createHttpError(Throwable throwable) {
         BError cause;
-        if (throwable instanceof EndpointTimeOutException) {
+        if (throwable instanceof CallTimeoutException) {
+            return createHttpError(throwable.getMessage(), HttpErrorType.CALL_TIMEOUT_EXCEEDED);
+        } else if (throwable instanceof CallCancelledException) {
+            return createHttpError(throwable.getMessage(), HttpErrorType.CALL_CANCELLED);
+        } else if (throwable instanceof EndpointTimeOutException) {
             return createHttpError(throwable.getMessage(), HttpErrorType.IDLE_TIMEOUT_TRIGGERED);
         } else if (throwable instanceof SslException) {
             return createHttpError(throwable.getMessage(), HttpErrorType.SSL_ERROR);

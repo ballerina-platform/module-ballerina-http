@@ -4,16 +4,49 @@ This file contains all the notable changes done to the Ballerina HTTP package th
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.18.3] - 2026-11-05
+## [Unreleased]
 
 ### Added
 
+- [Add a total timeout for a client call, with the `callTimeout` client configuration and `Client.withDeadline()` to set it per call. It covers waiting for a connection, connecting, writing the request and reading the whole response, including the body read after the `http:Response` is returned, and the retries and redirects of a call share it. When it runs out, the HTTP/1.1 connection is closed and dropped from the pool, or the HTTP/2 stream is reset with `CANCEL`, and the call fails with the new `http:CallTimeoutError`](https://github.com/ballerina-platform/ballerina-library/issues/9438)
+- [Add `Client.cancel()`, which aborts a request started by `submit` by closing its HTTP/1.1 connection or resetting its HTTP/2 stream, and fails the call with the new `http:CallCancelledError`, which the circuit breaker does not count as a failure of the remote endpoint](https://github.com/ballerina-platform/ballerina-library/issues/9438)
 - [Add support for binding XML payloads to record types, arrays of records and unions of records in the services and the clients, and for serializing record payloads as XML when the media type is XML, using the `ballerina/data.xmldata` package](https://github.com/ballerina-platform/ballerina-library/issues/9527)
 - [Add the `failedBodyReleaseDelay` configurable, which releases the data of a failed response or request body that nobody reads; by default (`-1`) it is not released](https://github.com/ballerina-platform/ballerina-library/issues/9959)
+
+### Fixed
+
+- [Fail a request sent by `submit` with the error when no connection can be taken from the pool, such as after `poolConfig.waitTime` on an exhausted pool, instead of never completing it](https://github.com/ballerina-platform/ballerina-library/issues/9438)
+- [Fix the load balance and failover clients accepting an empty `targets` and then failing the first call, and ignoring `proxy`](https://github.com/ballerina-platform/ballerina-library/issues/9605)
+- [Fix the retry client sending an empty body when its request body stream fails, and streamed request bodies and multipart byte-stream parts being sent empty when a request is resent, or sent to another target by the load balance, failover and redirect clients](https://github.com/ballerina-platform/ballerina-library/issues/9603)
+- [Fix a negative retry `count` being accepted, which failed every request without sending it, by returning a `ClientError` when the client is created](https://github.com/ballerina-platform/ballerina-library/issues/9609)
+- [Fix a caller-set `Host` header and the absence of a request body being lost when the load balance or failover client sends a request to the next target](https://github.com/ballerina-platform/ballerina-library/issues/9603)
+- [Fix the retry client waiting once more after the last failed attempt](https://github.com/ballerina-platform/ballerina-library/issues/9609)
+- [Fix a circuit breaker with a `bucketSize` of zero or less panicking instead of returning a `ClientError`](https://github.com/ballerina-platform/ballerina-library/issues/9611)
+- [Fix `http1Settings` being ignored unless the listener's `httpVersion` is `HTTP_1_1`, and TLS listeners skipping the common listener settings](https://github.com/ballerina-platform/ballerina-library/issues/9544)
+- [Fix `secureSocket.certValidation` failing the listener and client initialization with a `ClassCastException`](https://github.com/ballerina-platform/ballerina-library/issues/9546)
+- [Fix a TLS listener with `shareSession: false` failing every handshake](https://github.com/ballerina-platform/ballerina-library/issues/9547)
+- [Fix a listener port outside 1 to 65535 being accepted, and `gracefulStop()` ignoring the configured `gracefulStopTimeout` after an `immediateStop()`](https://github.com/ballerina-platform/ballerina-library/issues/9548)
+- [Fix a second listener that fails to bind a port that is already in use taking over the requests of the listener running on it](https://github.com/ballerina-platform/ballerina-library/issues/9550)
+- [Fix the listener setting the process-wide `jdk.tls.namedGroups` system property; when that property is unset, the default named groups are now applied to every TLS listener and client, per SSL context on OpenSSL and per connection on other engines](https://github.com/ballerina-platform/ballerina-library/issues/9551)
+- [Fix a `gracefulStop()` or `immediateStop()` that runs while the listener is binding its port leaving the port open, and a listener or connector start leaking resources or panicking when the bind fails early](https://github.com/ballerina-platform/ballerina-library/issues/9550)
+- [Fix `maxPipelinedRequests` allowing one request more than configured, and the HTTP/2 listener settings being accepted with values that cannot work](https://github.com/ballerina-platform/ballerina-library/issues/9552)
+- [Fix the client and the listener not releasing the body buffers already received when a message fails part-way, such as a backend closing the connection mid-response or a client disconnecting mid-request, while the payload is read as a whole (for example by binding to `json`), which could pin the direct memory until a restart, report a response body that cannot be decoded, such as one with a malformed chunk, as a failed body and no longer as a complete, truncated one, and release the data of a failed body that nobody reads when `failedBodyReleaseDelay` is set](https://github.com/ballerina-platform/ballerina-library/issues/9959)
 
 ### Changed
 
 - [A `map<anydata>` or a record payload (including the body of an `http:StatusCodeResponse` and of an error relayed from a backend) of a response or a request with an XML media type, such as `application/xml`, is now serialized as XML instead of JSON. A payload which cannot be represented as XML, such as a map with a key that is not a valid XML name, now results in a `500` response](https://github.com/ballerina-platform/ballerina-library/issues/9527)
+- [Fail the listener initialization with a `ListenerError` for a `secureSocket.certValidation` that cannot work: `OCSP_STAPLING` on a listener, and `OCSP_CRL` without `mutualSsl` or on an `HTTP_2_0` listener](https://github.com/ballerina-platform/ballerina-library/issues/9546)
+- [Document which phase of a call the `timeout`, `socketConfig.connectTimeOut`, `poolConfig.waitTime` and `callTimeout` cover, and state that `timeout` is an inactivity timeout that every read and write restarts](https://github.com/ballerina-platform/ballerina-library/issues/9438)
+- [Rewrite the HTTP specification as a normative contract, following the library specification guide. The previous statements that path parameter conversion failures return `500`, that `@http:Payload` media types are validated at runtime, and that the client `timeout` defaults to `60` and caching is opt-in, are corrected](https://github.com/ballerina-platform/module-ballerina-http/pull/2768)
+- [Document the retry behaviour of the HTTP client in the specification and the `RetryConfig` API docs](https://github.com/ballerina-platform/module-ballerina-http/pull/2766)
+
+## [2.18.3] - 2026-11-23
+
+### Fixed
+
+- [Fix the access log writing `-` for the custom header (`http_<header-name>`) attributes of a listener's entry, even when the request has the header, and logging only the first value of a header that is sent more than once](https://github.com/ballerina-platform/ballerina-library/issues/9613)
+
+## [2.18.2] - 2026-11-05
 
 ### Fixed
 
@@ -37,27 +70,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - [Fix the HTTP/2 client and listener never raising the connection-level receive window, so `http2InitialWindowSize` could not lift throughput above one 64 KB window per round trip on a connection](https://github.com/ballerina-platform/ballerina-library/issues/9242)
 - [Fix the SSE client reading events far slower than the same payload as a plain response, by reading the body in chunks instead of one byte at a time and parsing fields without regular expressions, and fix it merging or holding back events that end with a mix of line breaks, such as `\n\r\n`, dropping the line breaks between the `data` lines of an event, and returning an event with no fields for extra blank lines, and fix an SSE response dropping the bytes after its last event and leaking a buffer](https://github.com/ballerina-platform/ballerina-library/issues/9245)
 - [Fix a passthrough service leaking the backend's response buffers when its caller disconnects before the response body has been fully written](https://github.com/ballerina-platform/ballerina-library/issues/9317)
-- [Fix the load balance and failover clients accepting an empty `targets` and then failing the first call, and ignoring `proxy`](https://github.com/ballerina-platform/ballerina-library/issues/9605)
-- [Fix the retry client sending an empty body when its request body stream fails, and streamed request bodies and multipart byte-stream parts being sent empty when a request is resent, or sent to another target by the load balance, failover and redirect clients](https://github.com/ballerina-platform/ballerina-library/issues/9603)
-- [Fix a negative retry `count` being accepted, which failed every request without sending it, by returning a `ClientError` when the client is created](https://github.com/ballerina-platform/ballerina-library/issues/9609)
-- [Fix a caller-set `Host` header and the absence of a request body being lost when the load balance or failover client sends a request to the next target](https://github.com/ballerina-platform/ballerina-library/issues/9603)
-- [Fix the retry client waiting once more after the last failed attempt](https://github.com/ballerina-platform/ballerina-library/issues/9609)
-- [Fix a circuit breaker with a `bucketSize` of zero or less panicking instead of returning a `ClientError`](https://github.com/ballerina-platform/ballerina-library/issues/9611)
 - [Fix the HTTP/1.1 client reusing a connection left in the middle of a request when the backend responds before the request body is fully sent, which failed the next request on that connection](https://github.com/ballerina-platform/ballerina-library/issues/9318)
 - [Fix the HTTP/2 client's payload getters, such as `getBinaryPayload()`, hanging instead of returning the idle-timeout error when the response body stalls for longer than the client's `timeout`](https://github.com/ballerina-platform/ballerina-library/issues/9350)
 - [Fix a service response, or a client request, whose byte stream or byte channel fails part-way never ending, so the peer waited until a timeout; a service response that fails before anything was sent now gets a `500` without the response's own headers, otherwise the HTTP/1.1 connection is closed or the HTTP/2 stream reset, and the failure is logged](https://github.com/ballerina-platform/ballerina-library/issues/9349)
 - [Fix an SSE response ending as complete when the `next()` of its event stream panics, instead of being aborted with the panic logged](https://github.com/ballerina-platform/ballerina-library/issues/9502)
 - [Fix a streamed body read ending at an empty HTTP/2 DATA frame that does not end the stream, as if the body had ended](https://github.com/ballerina-platform/ballerina-library/issues/9267)
-- [Fix the access log writing `-` for the custom header (`http_<header-name>`) attributes of a listener's entry, even when the request has the header, and logging only the first value of a header that is sent more than once](https://github.com/ballerina-platform/ballerina-library/issues/9613)
-- [Fix `http1Settings` being ignored unless the listener's `httpVersion` is `HTTP_1_1`, and TLS listeners skipping the common listener settings](https://github.com/ballerina-platform/ballerina-library/issues/9544)
-- [Fix `secureSocket.certValidation` failing the listener and client initialization with a `ClassCastException`](https://github.com/ballerina-platform/ballerina-library/issues/9546)
-- [Fix a TLS listener with `shareSession: false` failing every handshake](https://github.com/ballerina-platform/ballerina-library/issues/9547)
-- [Fix a listener port outside 1 to 65535 being accepted, and `gracefulStop()` ignoring the configured `gracefulStopTimeout` after an `immediateStop()`](https://github.com/ballerina-platform/ballerina-library/issues/9548)
-- [Fix a second listener that fails to bind a port that is already in use taking over the requests of the listener running on it](https://github.com/ballerina-platform/ballerina-library/issues/9550)
-- [Fix the listener setting the process-wide `jdk.tls.namedGroups` system property; when that property is unset, the default named groups are now applied to every TLS listener and client, per SSL context on OpenSSL and per connection on other engines](https://github.com/ballerina-platform/ballerina-library/issues/9551)
-- [Fix a `gracefulStop()` or `immediateStop()` that runs while the listener is binding its port leaving the port open, and a listener or connector start leaking resources or panicking when the bind fails early](https://github.com/ballerina-platform/ballerina-library/issues/9550)
-- [Fix `maxPipelinedRequests` allowing one request more than configured, and the HTTP/2 listener settings being accepted with values that cannot work](https://github.com/ballerina-platform/ballerina-library/issues/9552)
-- [Fix the client and the listener not releasing the body buffers already received when a message fails part-way, such as a backend closing the connection mid-response or a client disconnecting mid-request, while the payload is read as a whole (for example by binding to `json`), which could pin the direct memory until a restart, report a response body that cannot be decoded, such as one with a malformed chunk, as a failed body and no longer as a complete, truncated one, and release the data of a failed body that nobody reads when `failedBodyReleaseDelay` is set](https://github.com/ballerina-platform/ballerina-library/issues/9959)
 
 ### Changed
 
@@ -65,10 +82,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - [Fail the HTTP/2 client requests waiting for a new connection with that connection attempt's error, instead of each request opening its own connection after the attempt fails](https://github.com/ballerina-platform/ballerina-library/issues/9233)
 - [Reset an HTTP/2 client stream with `CANCEL` instead of `STREAM_CLOSED` when the client gives up on it, that is on an idle timeout or when its request body fails part-way, as RFC 9113 defines `STREAM_CLOSED` for a frame received on a half-closed stream](https://github.com/ballerina-platform/ballerina-library/issues/9244)
 - [Abort a passthrough response whose backend body fails part-way, by closing the HTTP/1.1 connection or resetting the HTTP/2 stream, instead of ending the truncated body as if it were complete](https://github.com/ballerina-platform/ballerina-library/issues/9349)
-- [Fail the listener initialization with a `ListenerError` for a `secureSocket.certValidation` that cannot work: `OCSP_STAPLING` on a listener, and `OCSP_CRL` without `mutualSsl` or on an `HTTP_2_0` listener](https://github.com/ballerina-platform/ballerina-library/issues/9546)
 - [Return an error from `getByteStream(arraySize)` for a non-positive `arraySize`, instead of an endless stream of empty arrays or a failure on the first read](https://github.com/ballerina-platform/ballerina-library/issues/9267)
-- [Rewrite the HTTP specification as a normative contract, following the library specification guide. The previous statements that path parameter conversion failures return `500`, that `@http:Payload` media types are validated at runtime, and that the client `timeout` defaults to `60` and caching is opt-in, are corrected](https://github.com/ballerina-platform/module-ballerina-http/pull/2768)
-- [Document the retry behaviour of the HTTP client in the specification and the `RetryConfig` API docs](https://github.com/ballerina-platform/module-ballerina-http/pull/2766)
 
 ## [2.18.1] - 2026-10-16
 

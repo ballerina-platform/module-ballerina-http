@@ -58,6 +58,9 @@ public class WaitingFor100Continue implements SenderState {
     private final Http2TargetHandler.Http2RequestWriter http2RequestWriter;
     private final HttpContent httpContent;
     private List<HttpContent> cachedContent = new ArrayList<>();
+    private boolean aborted;
+    // Whether this state still holds the chunks, as opposed to having written or released them
+    private boolean holdingContent = true;
 
     WaitingFor100Continue(Http2TargetHandler http2TargetHandler,
             Http2TargetHandler.Http2RequestWriter http2RequestWriter, HttpContent httpContent,
@@ -67,6 +70,7 @@ public class WaitingFor100Continue implements SenderState {
         this.http2ClientChannel = http2TargetHandler.getHttp2ClientChannel();
         this.httpContent = httpContent;
         this.http2MessageStateContext = http2MessageStateContext;
+        http2RequestWriter.getOutboundMsgHolder().setHeldContentReleaser(this::releaseHeldContent);
         configTimeOut(ctx, streamId, true);
     }
 
@@ -79,16 +83,40 @@ public class WaitingFor100Continue implements SenderState {
     @Override
     public void writeOutboundRequestBody(ChannelHandlerContext ctx, HttpContent httpContent,
             Http2MessageStateContext http2MessageStateContext) throws Http2Exception {
+        if (aborted) {
+            httpContent.release();
+            return;
+        }
         cachedContent.add(httpContent);
+    }
+
+    /**
+     * Releases the request chunks held back for the 100 Continue response, as an aborted call never writes them, and
+     * releases any chunk that arrives afterwards. Must run on the event loop of the connection.
+     */
+    public final void releaseHeldContent() {
+        if (aborted || !holdingContent) {
+            return;
+        }
+        aborted = true;
+        httpContent.release();
+        for (HttpContent cachedHttpContent : cachedContent) {
+            cachedHttpContent.release();
+        }
+        cachedContent.clear();
     }
 
     @Override
     public void readInboundResponseHeaders(ChannelHandlerContext ctx, Http2HeadersFrame http2HeadersFrame,
             OutboundMsgHolder outboundMsgHolder, boolean serverPush,
             Http2MessageStateContext http2MessageStateContext) throws Http2Exception {
+        if (aborted) {
+            return;
+        }
         configTimeOut(ctx, http2HeadersFrame.getStreamId(), false);
         Http2Headers http2Headers = http2HeadersFrame.getHeaders();
 
+        relinquishContent();
         if (HttpResponseStatus.CONTINUE.codeAsText().contentEquals(http2Headers.status())) {
             http2MessageStateContext.setSenderState(new SendingEntityBody(http2TargetHandler, http2RequestWriter));
             http2MessageStateContext.getSenderState()
@@ -106,6 +134,12 @@ public class WaitingFor100Continue implements SenderState {
                     .readInboundResponseHeaders(ctx, http2HeadersFrame, outboundMsgHolder, serverPush,
                             http2MessageStateContext);
         }
+    }
+
+    // The chunks are written or released by now, so an abort has nothing left to release
+    private void relinquishContent() {
+        holdingContent = false;
+        http2RequestWriter.getOutboundMsgHolder().setHeldContentReleaser(null);
     }
 
     private void configTimeOut(ChannelHandlerContext ctx, int streamId, boolean expectContinue) {
@@ -140,7 +174,11 @@ public class WaitingFor100Continue implements SenderState {
     @Override
     public void handleStreamTimeout(OutboundMsgHolder outboundMsgHolder, boolean serverPush,
             ChannelHandlerContext context, int streamId) throws Http2Exception {
+        if (aborted) {
+            return;
+        }
         configTimeOut(context, streamId, false);
+        relinquishContent();
         http2MessageStateContext.setSenderState(new SendingEntityBody(http2TargetHandler, http2RequestWriter));
         http2MessageStateContext.getSenderState()
                 .writeOutboundRequestBody(context, httpContent, http2MessageStateContext);

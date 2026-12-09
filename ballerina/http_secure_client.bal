@@ -227,7 +227,11 @@ isolated function enrichRequest(ClientAuthHandler clientAuthHandler, Request req
     } else if clientAuthHandler is ClientSelfSignedJwtAuthHandler {
         return clientAuthHandler.enrich(req);
     } else if clientAuthHandler is ClientOAuth2Handler {
-        return clientAuthHandler->enrich(req);
+        // The token request is a call of its own on this strand, which would replace the time of the call being made
+        handle callDeadline = externSaveCallDeadline();
+        Request|ClientError enriched = clientAuthHandler->enrich(req);
+        externRestoreCallDeadline(callDeadline);
+        return enriched;
     } else {
         string errorMsg = "Invalid client auth-handler found. Expected one of http:ClientBasicAuthHandler|http:ClientBearerTokenAuthHandler|http:ClientSelfSignedJwtAuthHandler|http:ClientOAuth2Handler.";
         panic error ClientError(errorMsg);

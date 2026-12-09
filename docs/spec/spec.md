@@ -97,6 +97,7 @@ Durations are in seconds and sizes are in bytes unless stated otherwise. Status 
     - [11.11. Response data binding](#1111-response-data-binding)
     - [11.12. Status code client](#1112-status-code-client)
     - [11.13. Client errors](#1113-client-errors)
+    - [11.14. Call timeout and cancellation](#1114-call-timeout-and-cancellation)
 - [12. Resiliency](#12-resiliency)
     - [12.1. Retry](#121-retry)
     - [12.2. Circuit breaker](#122-circuit-breaker)
@@ -1208,7 +1209,8 @@ A `Client` sends requests to one remote endpoint, given by a URL, and binds the 
 | `httpVersion`     | `HttpVersion`           | `HTTP_2_0`          | HTTP version of the requests. With `HTTP_2_0`, the client negotiates HTTP/2 with ALPN over TLS, and over cleartext uses an `Upgrade: h2c` request unless `http2PriorKnowledge` is `true`. |
 | `http1Settings`   | `ClientHttp1Settings`   | `{}`                | `keepAlive` (`KEEPALIVE_AUTO`) and `chunking` (`CHUNKING_AUTO`) of HTTP/1.x requests. Its `proxy` field is deprecated since 2.18.0; use the `proxy` field of the configuration. See [Proxy](#118-proxy).                              |
 | `http2Settings`   | `ClientHttp2Settings`   | `{}`                | `http2PriorKnowledge` (`false`) and `http2InitialWindowSize` (`65535`). `http2InitialWindowSize` MUST be between `0` and `2147483647`, and a value below `65535` shrinks only the stream windows. |
-| `timeout`         | `decimal`               | `30`                | Idle timeout. When it elapses, the request fails with an `IdleTimeoutError`. `0` or a negative value means no idle timeout.                                                  |
+| `timeout`         | `decimal`               | `30`                | Idle timeout, which every read and write restarts. When it elapses, the request fails with an `IdleTimeoutError`. `0` or a negative value means no idle timeout.                                                  |
+| `callTimeout`     | `decimal`               | `0`                 | Total time of each call in seconds. `0` means no limit. A negative value is an initialization error. See [Call timeout and cancellation](#1114-call-timeout-and-cancellation). |
 | `forwarded`       | `string`                | `"disable"`         | Handling of the `Forwarded` header when forwarding requests: `"enable"`, `"transition"` or `"disable"`, compared case-insensitively. Any other value is an initialization error. |
 | `followRedirects` | `FollowRedirects?`      | `()`                | Redirect handling. See [Redirects](#116-redirects).                                                                                                                           |
 | `poolConfig`      | `PoolConfiguration?`    | `()`                | Connection pool. `()` means a pool shared by all clients that do not configure one.                                                                                          |
@@ -1447,6 +1449,8 @@ The errors returned by clients are subtypes of `ClientError`:
 | `OutboundRequestError` and its subtypes                                 | The request could not be written.                                                            |
 | `InboundResponseError` and its subtypes                                 | The response could not be read.                                                              |
 | `IdleTimeoutError`, a subtype of `ResiliencyError`                      | The idle timeout elapsed.                                                                    |
+| `CallTimeoutError`, a subtype of `ResiliencyError`                      | The total time of the call ran out.                                                          |
+| `CallCancelledError`                                                    | The caller cancelled the call.                                                               |
 | `ClientConnectorError`                                                  | The connection to the endpoint failed.                                                       |
 | `SslError`                                                              | The TLS handshake or configuration failed.                                                   |
 | `ClientAuthError`                                                       | The authentication headers could not be created.                                             |
@@ -1458,6 +1462,39 @@ The errors returned by clients are subtypes of `ClientError`:
 | `GenericClientError`                                                    | Any other failure, including invalid configuration. Its subtypes are `UnsupportedActionError` for an operation that the client does not support, `MaximumWaitTimeExceededError` when no connection is obtained from the pool within `waitTime`, and `CookieHandlingError` for a cookie that cannot be stored. |
 
 Binding and validation errors are also of the types `PayloadBindingError`, `PayloadValidationError`, `HeaderBindingError` and `MediaTypeBindingError`, which MAY be used to test for them.
+
+### 11.14. Call timeout and cancellation
+
+The time limits of a client cover different phases of a call:
+
+| Setting                                   | Phase it covers                                                                                                                                            | Fails with                |
+|-------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------|
+| `poolConfig.waitTime`                     | Waiting for a free connection when the pool is exhausted, and for HTTP/2, for a connection that another request is opening.                                 | `GenericClientError`      |
+| `socketConfig.connectTimeOut`             | Making the TCP connection.                                                                                                                                 | `ClientConnectorError`    |
+| `timeout`                                 | Inactivity while a connection or stream is in use. Every read and write restarts it, so it never limits the total time.                                    | `IdleTimeoutError`        |
+| `callTimeout` and `Client.withDeadline()` | The whole call, from its start until its response body has been read, including the body that is read after the `Response` has been returned.             | `CallTimeoutError`        |
+
+1. `callTimeout` is the total time in seconds of every call of the client. `0`, the default, means no limit, and a negative value is an initialization error. `StatusCodeClient` has `callTimeout` as well.
+2. `Client.withDeadline(decimal deadline)` returns a view of the client in which every call has the given total time instead. The view shares the connection pool, the cookies and the retry, redirect and circuit breaker state of the client, and its time belongs to the calls made through the view, not to the client or to the request, so calls that send the same `Request` at once do not affect each other's time. A `deadline` of `0` removes the limit, and a negative one panics. `StatusCodeClient` and the failover and load balance clients do not have it.
+3. The time starts when the call starts. The attempts of a call, that is its retries and redirects, and the waits between retries, share it. The call fails with whichever of the time limits runs out first.
+4. The time outlives the returned `Response`: it runs until the whole body has arrived. Reading a body that the time cut short fails with a `CallTimeoutError`, and a body that arrived in time can be read at any later point. A stream of the body, such as the one `getByteStream()` returns, fails with an `io:Error` whose cause is the `CallTimeoutError`, as its error type is `io:Error`.
+5. When the time runs out, an HTTP/1.1 connection is closed and dropped from the pool, and an HTTP/2 stream is reset with `RST_STREAM(CANCEL)`, which leaves the connection and its other streams alone. The call fails with a `CallTimeoutError`, which is not an `IdleTimeoutError`.
+6. A call waiting for a connection from a full pool stops waiting when its time runs out, however long `poolConfig.waitTime` is.
+7. The time is tied to the connection or stream while the call uses it, so a call that has ended cannot abort a connection that another request has since taken from the pool.
+8. A call whose time runs out while its connection is being established fails at once. An HTTP/1.1 connection that completes afterwards is closed and never pooled. An HTTP/2 connection that completes afterwards is kept, because the other requests waiting for it use it. Until the connection completes or is closed, it counts towards `poolConfig.maxActiveConnections`.
+9. Code that produces a request body, such as the `next` method of a byte stream, and the retrieval of a token for `auth` are not interrupted. The time they take counts towards the call.
+10. When the response is cached, its body is read before the call returns. A call whose time runs out then fails with a `CallTimeoutError`, and a response whose body could not be read is not cached.
+11. `Client.cancel(HttpFuture)` cancels a request started by `submit()`. It aborts the exchange as rule 5 describes, and the `getResponse()` of the request, or the reading of its response body, fails with a `CallCancelledError`. It has the signature `remote isolated function cancel(HttpFuture httpFuture) returns ClientError?`, and `Client` only has it.
+12. With `retryConfig` or `circuitBreaker`, `submit()` returns the future only once the response has started, so such a request cannot be cancelled before then.
+
+```ballerina
+http:Client orders = check new ("http://erp.example.com", callTimeout = 30);
+
+Order[] pending = check orders.withDeadline(5)->/orders(status = "pending");
+
+http:HttpFuture future = check orders->submit("GET", "/reports/monthly", new http:Request());
+check orders->cancel(future);
+```
 
 ## 12. Resiliency
 
@@ -1478,7 +1515,7 @@ Binding and validation errors are also of the types `PayloadBindingError`, `Payl
 5. Responses whose status codes are not in `statusCodes`, including `4XX` and `5XX` responses, are not retried. Therefore, when `statusCodes` is empty, only network-level failures are retried.
 6. Requests are retried whatever their method, including non-idempotent methods such as `POST` and `PATCH`.
 7. The payload of the request is read into memory before the first attempt so that it can be resent. This includes streamed payloads. The whole payload is held in memory, without a size limit, and reading it has no time limit. A failure while reading a streamed payload fails the call with a `ClientError`. When `count` is `0`, a `stream<byte[], io:Error?>` payload, and each byte-stream part of a multipart payload, is streamed instead of being read into memory, and the other payloads and parts are still built in memory. A multipart payload that is set as a pre-encoded byte stream is not buffered, so it cannot be resent.
-8. The client `timeout` applies to each attempt separately. The client does not wait after the last attempt.
+8. The client `timeout` is an inactivity timeout and applies to each attempt separately, so it does not bound the duration of an attempt. The client does not wait after the last attempt. Only a positive `callTimeout` bounds the duration of the call as a whole, with all the attempts and the waits between them sharing it. When less time is left than the wait before the next attempt, the client does not wait and returns the outcome of the last attempt, a response or a `ClientError`, as it does after the last attempt. A call that has run out of its time is not retried.
 9. `submit()` is retried as well: the client waits for the response of each attempt, as `getResponse()` would, to decide whether to retry.
 
 #### 12.1.1. Example: Wait times
@@ -1512,6 +1549,7 @@ http:Client clientEP = check new ("http://localhost:9090",
 5. A value of `timeWindow`, `bucketSize`, `requestVolumeThreshold` or `resetTime` outside its range makes the initialization return a `ClientError`.
 6. Requests rejected while the circuit is open count towards `requestVolumeThreshold`. The request being evaluated is not counted.
 7. `submit()` goes through the circuit breaker, which waits for its response, as `getResponse()` would, to record the outcome.
+8. A call that fails with a `CallTimeoutError` before its response is returned counts as a failure when its time is the `callTimeout` of the client. A call whose time is the one of a view made by `withDeadline()` does not count, because that time is its caller's own budget and says nothing about the health of the endpoint. When such a call was the trial request of a half-open circuit, the circuit is opened again without a new failure, and the next request is the next trial. A call whose response was returned and whose body read then ran out of time is recorded as returned, and a call that fails with a `CallCancelledError` is not counted as a failure.
 
 #### 12.2.1. Example: Opening and closing the circuit
 
