@@ -125,6 +125,14 @@ public class HttpCarbonMessage {
      */
     public synchronized void addHttpContent(HttpContent httpContent) {
         contentObservable.notifyAddListener(httpContent);
+        if (contentFailure != null) {
+            // The body already failed and its reader was told; content that still arrives would never be read.
+            if (httpContent != null) {
+                contentObservable.notifyGetListener(httpContent);
+                httpContent.release();
+            }
+            return;
+        }
         if (messageFuture != null) {
             if (ioException != null) {
                 contentObservable.notifyGetListener(httpContent);
