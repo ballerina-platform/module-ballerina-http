@@ -24,6 +24,7 @@ import io.netty.handler.codec.http.DefaultHttpContent;
 import io.netty.handler.codec.http.DefaultLastHttpContent;
 import io.netty.handler.codec.http.HttpContent;
 import io.netty.handler.codec.http.LastHttpContent;
+import io.netty.util.ReferenceCountUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -51,6 +52,8 @@ public class BlockingEntityCollector implements EntityCollector {
     private BlockingQueue<HttpContent> httpContentQueue;
     private Lock readWriteLock;
     private Condition readCondition;
+    private volatile boolean engaged;
+    private volatile java.util.concurrent.Future<?> pendingRelease;
 
     BlockingEntityCollector(int soTimeOut) {
         this.soTimeOut = soTimeOut;
@@ -78,6 +81,7 @@ public class BlockingEntityCollector implements EntityCollector {
     }
 
     public HttpContent getHttpContent() {
+        engage();
         try {
             readWriteLock.lock();
             if (state == EntityBodyState.CONSUMABLE || state == EntityBodyState.EXPECTING) {
@@ -108,6 +112,7 @@ public class BlockingEntityCollector implements EntityCollector {
     }
 
     public long getFullMessageLength() {
+        engage();
         long size = 0;
         try {
             readWriteLock.lock();
@@ -137,6 +142,7 @@ public class BlockingEntityCollector implements EntityCollector {
     }
 
     public long countMessageLengthTill(long maxSize) throws IllegalStateException {
+        engage();
         long size = 0;
         try {
             readWriteLock.lock();
@@ -187,6 +193,7 @@ public class BlockingEntityCollector implements EntityCollector {
     }
 
     public void waitAndReleaseAllEntities() {
+        engage();
         try {
             readWriteLock.lock();
             if (state == EntityBodyState.CONSUMABLE) {
@@ -214,6 +221,66 @@ public class BlockingEntityCollector implements EntityCollector {
         } finally {
             readWriteLock.unlock();
         }
+    }
+
+    private void engage() {
+        engaged = true;
+        java.util.concurrent.Future<?> release = pendingRelease;
+        if (release != null) {
+            release.cancel(false);
+            pendingRelease = null;
+        }
+    }
+
+    public boolean isEngaged() {
+        return engaged;
+    }
+
+    public void setPendingRelease(java.util.concurrent.Future<?> pendingRelease) {
+        this.pendingRelease = pendingRelease;
+        if (engaged) {
+            // A reader got in between scheduling and registering.
+            pendingRelease.cancel(false);
+            this.pendingRelease = null;
+        }
+    }
+
+    public boolean tryReleaseQueuedEntities() {
+        if (!readWriteLock.tryLock()) {
+            return false;
+        }
+        try {
+            if (!engaged) {
+                releaseLocked();
+            }
+            return true;
+        } finally {
+            readWriteLock.unlock();
+        }
+    }
+
+    public void releaseQueuedEntities() {
+        try {
+            readWriteLock.lock();
+            releaseLocked();
+        } finally {
+            readWriteLock.unlock();
+        }
+    }
+
+    private void releaseLocked() {
+        // The last content carries no data, and a failed one is the marker that tells a later reader why the
+        // body stopped, so it is kept.
+        List<HttpContent> kept = new ArrayList<>();
+        HttpContent httpContent;
+        while ((httpContent = httpContentQueue.poll()) != null) {
+            if (httpContent instanceof LastHttpContent) {
+                kept.add(httpContent);
+            } else {
+                ReferenceCountUtil.safeRelease(httpContent);
+            }
+        }
+        httpContentQueue.addAll(kept);
     }
 
     public boolean isEmpty() {
