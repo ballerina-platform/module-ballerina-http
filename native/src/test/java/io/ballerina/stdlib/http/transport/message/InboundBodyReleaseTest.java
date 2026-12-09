@@ -238,6 +238,68 @@ public class InboundBodyReleaseTest {
         return new HttpCarbonMessage(new DefaultHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK));
     }
 
+    @Test(timeOut = 10000)
+    public void testContentAfterFailedWholeBodyReadIsReleased() {
+        HttpCarbonMessage message = newInboundMessage();
+        ByteBuf chunk = queueChunk(message);
+        message.getFullHttpCarbonMessage().addListener(releasingConsumer(message, new AtomicReference<>()));
+        StateUtil.handleIncompleteInboundMessage(message, "client sent GOAWAY");
+
+        // HTTP/2 keeps delivering DATA on a stream that a client GOAWAY failed.
+        ByteBuf late = queueChunk(message);
+
+        assertEquals(chunk.refCnt(), 0);
+        assertEquals(late.refCnt(), 0, "Content that arrives after the failure has no reader");
+        HttpContent end = message.getHttpContent();
+        assertTrue(end instanceof LastHttpContent);
+        assertTrue(end.decoderResult().isFailure());
+    }
+
+    @Test(timeOut = 10000)
+    public void testContentAfterFailureIsReleasedForStreamReader() {
+        HttpCarbonMessage message = newInboundMessage();
+        ByteBuf chunk = queueChunk(message);
+        StateUtil.handleIncompleteInboundMessage(message, "client sent GOAWAY");
+        ByteBuf late = queueChunk(message);
+
+        assertEquals(late.refCnt(), 0);
+        HttpContent first = message.getHttpContent();
+        assertEquals(first.content(), chunk, "What arrived before the failure stays readable");
+        first.release();
+        assertTrue(message.getHttpContent().decoderResult().isFailure());
+    }
+
+    @Test(timeOut = 10000)
+    public void testContentBehindEndIsReleasedWhenEndIsRead() {
+        BlockingEntityCollector collector = new BlockingEntityCollector(1000);
+        ByteBuf body = newChunk();
+        ByteBuf behind = newChunk();
+        collector.addHttpContent(new DefaultHttpContent(body));
+        collector.addHttpContent(new DefaultLastHttpContent());
+        collector.addHttpContent(new DefaultHttpContent(behind));
+
+        collector.getHttpContent().release();
+        assertTrue(collector.getHttpContent() instanceof LastHttpContent);
+
+        assertEquals(body.refCnt(), 0);
+        assertEquals(behind.refCnt(), 0, "Content behind the end of the body was dropped without release");
+    }
+
+    @Test(timeOut = 10000)
+    public void testContentBehindEndIsReleasedByWaitAndRelease() {
+        BlockingEntityCollector collector = new BlockingEntityCollector(1000);
+        ByteBuf body = newChunk();
+        ByteBuf behind = newChunk();
+        collector.addHttpContent(new DefaultHttpContent(body));
+        collector.addHttpContent(new DefaultLastHttpContent());
+        collector.addHttpContent(new DefaultHttpContent(behind));
+
+        collector.waitAndReleaseAllEntities();
+
+        assertEquals(body.refCnt(), 0);
+        assertEquals(behind.refCnt(), 0, "Content behind the end of the body was dropped without release");
+    }
+
     private static UncheckedIOException rejectAfterIoError(HttpCarbonMessage message) {
         message.setIoException(new IOException("connection reset"));
         ByteBuf late = newChunk();
