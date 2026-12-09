@@ -405,7 +405,7 @@ modules = [
 [[package]]
 org = "ballerina"
 name = "url"
-version = "2.6.5"
+version = "2.6.6"
 scope = "testOnly"
 dependencies = [
 	{org = "ballerina", name = "jballerina.java"}
