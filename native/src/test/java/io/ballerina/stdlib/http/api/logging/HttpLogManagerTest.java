@@ -243,7 +243,8 @@ public class HttpLogManagerTest {
         BString traceFilePath = mock(BString.class);
         BString host = mock(BString.class);
         BString accessFilePath = mock(BString.class);
-        String path = "/test/logTestFile.txt";
+        // A path below an existing regular file cannot be created on any OS (a missing parent directory would be created)
+        String path = tempLogTestFile.getPath() + File.separator + "logTestFile.txt";
         long port = 0;
         when(traceFilePath.getValue()).thenReturn(path);
         when(accessFilePath.getValue()).thenReturn("");
@@ -285,7 +286,8 @@ public class HttpLogManagerTest {
         when(traceLogAdvancedConfig.getBooleanValue(HTTP_LOG_CONSOLE)).thenReturn(false);
         BString host = mock(BString.class);
         BString accessFilePath = mock(BString.class);
-        String path = "/test/logTestFile.txt";
+        // A path below an existing regular file cannot be created on any OS (a missing parent directory would be created)
+        String path = tempLogTestFile.getPath() + File.separator + "logTestFile.txt";
         long port = 0;
         when(accessFilePath.getValue()).thenReturn(path);
         when(host.getValue()).thenReturn("");

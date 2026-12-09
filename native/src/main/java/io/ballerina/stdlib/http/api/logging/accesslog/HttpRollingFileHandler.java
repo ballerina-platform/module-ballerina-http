@@ -235,7 +235,9 @@ public class HttpRollingFileHandler extends StreamHandler {
                 lockChannel = null;
                 throw new IOException("Log file locked by another process: " + filePath);
             }
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
+            // Also for the unchecked OverlappingFileLockException (a lock held in the same JVM): the channel must
+            // be closed, otherwise the lock file cannot be deleted on Windows.
             if (lockChannel != null) {
                 try {
                     lockChannel.close();
