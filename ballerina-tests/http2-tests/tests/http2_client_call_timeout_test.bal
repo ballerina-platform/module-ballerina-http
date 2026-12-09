@@ -135,6 +135,9 @@ function http2CallTimeoutSeconds(time:Utc since) returns decimal {
 }
 
 function http2CallTimeoutDescribe(any|error value) returns string {
+    if value is http:Response {
+        return "a response with the status " + value.statusCode.toString();
+    }
     return value is error ? value.message() + " " + value.detail().toString() : value.toString();
 }
 
@@ -244,13 +247,13 @@ function http2CallTimeoutDeadlineCoversTheBodyReadAfterTheResponseIsReturned() r
 @test:Config {groups: ["callTimeout"]}
 function http2CallTimeoutRetriesShareOneDeadline() returns error? {
     http2CallTimeoutResetFlakySlowHits();
-    http:Client cl = check new (http2CallTimeoutUrl, http2CallTimeoutConfig(8, callTimeout = 3,
+    http:Client cl = check new (http2CallTimeoutUrl, http2CallTimeoutConfig(8, callTimeout = 6,
         retryConfig = {count: 10, interval: 1, statusCodes: [503]}));
     time:Utc startedAt = time:utcNow();
     http:Response|error result = cl->get("/http2CallTimeoutBackend/flakySlow");
     decimal elapsed = http2CallTimeoutSeconds(startedAt);
     test:assertTrue(result is http:CallTimeoutError, "Expected an http:CallTimeoutError but got " + http2CallTimeoutDescribe(result));
-    test:assertTrue(elapsed >= 2.8d && elapsed < 5d, "The call took " + elapsed.toString() + " seconds");
+    test:assertTrue(elapsed >= 5.8d && elapsed < 8d, "The call took " + elapsed.toString() + " seconds");
     int hits = 0;
     lock {
         hits = http2CallTimeoutFlakySlowHits;
