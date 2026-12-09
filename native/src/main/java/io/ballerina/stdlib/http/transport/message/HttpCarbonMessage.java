@@ -98,6 +98,7 @@ public class HttpCarbonMessage {
     private Integer httpStatusCode;
     private final AtomicInteger contentSize = new AtomicInteger(0);
     private volatile boolean contentReleased = false;
+    private volatile boolean bodyDiscarded = false;
 
     public HttpCarbonMessage(HttpMessage httpMessage, Listener contentListener) {
         this.httpMessage = httpMessage;
@@ -165,10 +166,41 @@ public class HttpCarbonMessage {
                 httpContent.release();
                 blockingEntityCollector.addHttpContent(new DefaultLastHttpContent());
                 throw new UncheckedIOException(this.getIoException());
+            } else if (bodyDiscarded && httpContent != null) {
+                dropLateContent(httpContent);
             } else {
                 blockingEntityCollector.addHttpContent(httpContent);
+                if (bodyDiscarded) {
+                    // The reader stopped while this was being queued.
+                    dropQueuedContent();
+                }
             }
         }
+    }
+
+    /**
+     * Gives up the rest of the body for a reader that stopped before its end, such as a stream closed early. What is
+     * queued, and what still arrives, is released. The content listener is told about each, so reading resumes and
+     * the rest of the body is drained.
+     */
+    public void discardBody() {
+        bodyDiscarded = true;
+        dropQueuedContent();
+    }
+
+    private void dropQueuedContent() {
+        blockingEntityCollector.dropQueuedContent(contentObservable::notifyGetListener);
+    }
+
+    private void dropLateContent(HttpContent httpContent) {
+        contentObservable.notifyGetListener(httpContent);
+        if (httpContent instanceof LastHttpContent) {
+            // The end of the body stays observable, so nothing waits for it.
+            LastHttpContent end = new DefaultLastHttpContent();
+            end.setDecoderResult(httpContent.decoderResult());
+            blockingEntityCollector.addHttpContent(end);
+        }
+        httpContent.release();
     }
 
     /**

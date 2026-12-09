@@ -37,6 +37,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Consumer;
 
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
 
@@ -243,6 +244,33 @@ public class BlockingEntityCollector implements EntityCollector {
                 state = EntityBodyState.CONSUMABLE;
             }
             readCondition.signalAll();
+        } finally {
+            readWriteLock.unlock();
+        }
+    }
+
+    @Override
+    public void dropQueuedContent(Consumer<HttpContent> onDrop) {
+        readWriteLock.lock();
+        try {
+            HttpContent end = null;
+            HttpContent httpContent;
+            while ((httpContent = httpContentQueue.poll()) != null) {
+                if (httpContent instanceof LastHttpContent && !httpContent.content().isReadable()) {
+                    end = httpContent;
+                    continue;
+                }
+                onDrop.accept(httpContent);
+                if (httpContent instanceof LastHttpContent) {
+                    end = new DefaultLastHttpContent();
+                    end.setDecoderResult(httpContent.decoderResult());
+                }
+                ReferenceCountUtil.safeRelease(httpContent);
+            }
+            if (end != null) {
+                httpContentQueue.add(end);
+                readCondition.signalAll();
+            }
         } finally {
             readWriteLock.unlock();
         }

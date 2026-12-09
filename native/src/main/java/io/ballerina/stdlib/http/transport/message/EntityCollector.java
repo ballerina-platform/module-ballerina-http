@@ -22,6 +22,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.http.HttpContent;
 
 import java.nio.ByteBuffer;
+import java.util.function.Consumer;
 
 /**
  * Collects entity of the request/response.
@@ -92,4 +93,12 @@ public interface EntityCollector {
      * @param failure why the body failed
      */
     void releaseQueuedContent(Throwable failure);
+
+    /**
+     * Release the queued content of a body whose reader stopped before its end, handing each released content to
+     * {@code onDrop} first. An end marker stays queued, so the end of the body can still be observed.
+     *
+     * @param onDrop told about each content before it is released
+     */
+    void dropQueuedContent(Consumer<HttpContent> onDrop);
 }

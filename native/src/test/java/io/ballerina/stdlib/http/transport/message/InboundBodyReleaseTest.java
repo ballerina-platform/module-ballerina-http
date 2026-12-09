@@ -38,6 +38,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.testng.Assert.assertEquals;
@@ -300,6 +301,59 @@ public class InboundBodyReleaseTest {
         assertEquals(behind.refCnt(), 0, "Content behind the end of the body was dropped without release");
     }
 
+    @Test(timeOut = 10000)
+    public void testClosingStreamEarlyReleasesTheRest() throws IOException {
+        CountingListener listener = new CountingListener();
+        HttpCarbonMessage message = new HttpCarbonMessage(
+                new DefaultHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK), listener);
+        ByteBuf first = queueChunk(message);
+        ByteBuf second = queueChunk(message);
+        ByteBuf third = queueChunk(message);
+
+        InputStream body = new HttpMessageDataStreamer(message).getInputStream();
+        byte[] buffer = new byte[CHUNK_SIZE];
+        for (int read = 0; read < CHUNK_SIZE; ) {
+            read += body.read(buffer, read, CHUNK_SIZE - read);
+        }
+        body.close();
+
+        assertEquals(first.refCnt(), 0);
+        assertEquals(second.refCnt(), 0, "A closed stream must release what it did not read");
+        assertEquals(third.refCnt(), 0, "A closed stream must release what it did not read");
+        assertEquals(listener.queuedBytes.get(), 0, "Dropped content must be reported so reading resumes");
+    }
+
+    @Test(timeOut = 10000)
+    public void testContentAfterStreamCloseIsReleased() throws IOException {
+        CountingListener listener = new CountingListener();
+        HttpCarbonMessage message = new HttpCarbonMessage(
+                new DefaultHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK), listener);
+        queueChunk(message);
+        new HttpMessageDataStreamer(message).getInputStream().close();
+
+        ByteBuf late = queueChunk(message);
+        ByteBuf lastData = newChunk();
+        message.addHttpContent(new DefaultLastHttpContent(lastData));
+        message.waitAndReleaseAllEntities();
+
+        assertEquals(late.refCnt(), 0, "Content arriving after the stream closed has no reader");
+        assertEquals(lastData.refCnt(), 0);
+        assertEquals(listener.queuedBytes.get(), 0, "Dropped content must be reported so reading resumes");
+    }
+
+    @Test(timeOut = 10000)
+    public void testClosingStreamKeepsFailureMarker() throws IOException {
+        HttpCarbonMessage message = newInboundMessage();
+        queueChunk(message);
+        message.releaseQueuedContent(new IllegalStateException("unexpected token"));
+
+        new HttpMessageDataStreamer(message).getInputStream().close();
+
+        HttpContent end = message.getHttpContent();
+        assertTrue(end instanceof LastHttpContent);
+        assertEquals(end.decoderResult().cause().getMessage(), "unexpected token");
+    }
+
     private static UncheckedIOException rejectAfterIoError(HttpCarbonMessage message) {
         message.setIoException(new IOException("connection reset"));
         ByteBuf late = newChunk();
@@ -350,5 +404,23 @@ public class InboundBodyReleaseTest {
                 reported.set(error);
             }
         };
+    }
+    private static final class CountingListener implements Listener {
+
+        private final AtomicInteger queuedBytes = new AtomicInteger();
+
+        @Override
+        public void onAdd(HttpContent httpContent) {
+            queuedBytes.addAndGet(httpContent.content().readableBytes());
+        }
+
+        @Override
+        public void onRemove(HttpContent httpContent) {
+            queuedBytes.addAndGet(-httpContent.content().readableBytes());
+        }
+
+        @Override
+        public void resumeReadInterest() {
+        }
     }
 }
