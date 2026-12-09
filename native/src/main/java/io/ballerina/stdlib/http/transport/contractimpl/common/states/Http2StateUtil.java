@@ -80,7 +80,7 @@ import static io.ballerina.stdlib.http.transport.contract.Constants.POOLED_BYTE_
 import static io.ballerina.stdlib.http.transport.contract.Constants.PROMISED_STREAM_REJECTED_ERROR;
 import static io.ballerina.stdlib.http.transport.contract.Constants.PROTOCOL;
 import static io.ballerina.stdlib.http.transport.contract.Constants.TO;
-import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.handleIncompleteInboundMessage;
+import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.handleIncompleteInboundRequest;
 
 /**
  * HTTP/2 utility functions for states.
@@ -469,10 +469,10 @@ public final class Http2StateUtil {
             }
             if (handleIncompleteRequest) {
                 if (whileReceivingHeader) {
-                    handleIncompleteInboundMessage(inboundRequestMsg,
+                    handleIncompleteInboundRequest(inboundRequestMsg,
                                                    IDLE_TIMEOUT_TRIGGERED_WHILE_READING_INBOUND_REQUEST_HEADERS);
                 } else {
-                    handleIncompleteInboundMessage(inboundRequestMsg,
+                    handleIncompleteInboundRequest(inboundRequestMsg,
                                                    IDLE_TIMEOUT_TRIGGERED_WHILE_READING_INBOUND_REQUEST_BODY);
                 }
             }
