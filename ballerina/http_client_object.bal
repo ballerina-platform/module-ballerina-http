@@ -21,6 +21,7 @@ import ballerina/scan;
 public type ClientObject client object {
 
     # The client resource function to send HTTP POST requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + message - An HTTP outbound request or any allowed payload
@@ -34,6 +35,7 @@ public type ClientObject client object {
             mediaType = (), TargetType targetType = <>, *QueryParams params) returns targetType|ClientError;
 
     # The client resource function to send HTTP PUT requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + message - An HTTP outbound request or any allowed payload
@@ -47,6 +49,7 @@ public type ClientObject client object {
             mediaType = (), TargetType targetType = <>, *QueryParams params) returns targetType|ClientError;
 
     # The client resource function to send HTTP PATCH requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + message - An HTTP outbound request or any allowed payload
@@ -60,6 +63,7 @@ public type ClientObject client object {
             string? mediaType = (), TargetType targetType = <>, *QueryParams params) returns targetType|ClientError;
 
     # The client resource function to send HTTP DELETE requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + message - An optional HTTP outbound request or any allowed payload
@@ -73,6 +77,7 @@ public type ClientObject client object {
             string? mediaType = (), TargetType targetType = <>, *QueryParams params) returns targetType|ClientError;
 
     # The client resource function to send HTTP HEAD requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + headers - The entity headers
@@ -82,6 +87,7 @@ public type ClientObject client object {
             returns Response|ClientError;
 
     # The client resource function to send HTTP GET requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + headers - The entity headers
@@ -93,6 +99,7 @@ public type ClientObject client object {
             *QueryParams params) returns targetType|ClientError;
 
     # The client resource function to send HTTP OPTIONS requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + headers - The entity headers
@@ -104,6 +111,7 @@ public type ClientObject client object {
             *QueryParams params) returns targetType|ClientError;
 
     # The `Client.post()` function can be used to send HTTP POST requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + message - An HTTP outbound request or any allowed payload
@@ -117,6 +125,7 @@ public type ClientObject client object {
             returns targetType|ClientError;
 
     # The `Client.put()` function can be used to send HTTP PUT requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + message - An HTTP outbound request or any allowed payload
@@ -130,6 +139,7 @@ public type ClientObject client object {
             returns targetType|ClientError;
 
     # The `Client.patch()` function can be used to send HTTP PATCH requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + message - An HTTP outbound request or any allowed payload
@@ -143,6 +153,7 @@ public type ClientObject client object {
             returns targetType|ClientError;
 
     # The `Client.delete()` function can be used to send HTTP DELETE requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + message - An optional HTTP outbound request message or any allowed payload
@@ -156,6 +167,7 @@ public type ClientObject client object {
             returns targetType|ClientError;
 
     # The `Client.head()` function can be used to send HTTP HEAD requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + headers - The entity headers
@@ -163,6 +175,7 @@ public type ClientObject client object {
     remote isolated function head(string path, map<string|string[]>? headers = ()) returns Response|ClientError;
     
     # The `Client.get()` function can be used to send HTTP GET requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + headers - The entity headers
@@ -173,6 +186,7 @@ public type ClientObject client object {
             returns  targetType|ClientError;
 
     # The `Client.options()` function can be used to send HTTP OPTIONS requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + headers - The entity headers
@@ -183,6 +197,7 @@ public type ClientObject client object {
             returns  targetType|ClientError;
 
     # Invokes an HTTP call with the specified HTTP verb.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + httpVerb - HTTP verb value
     # + path - Resource path
@@ -197,6 +212,7 @@ public type ClientObject client object {
             returns targetType|ClientError;
 
     # The `Client.forward()` function can be used to invoke an HTTP call with inbound request's HTTP verb
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + request - An HTTP inbound request message
@@ -220,6 +236,7 @@ public type ClientObject client object {
         returns HttpFuture|ClientError;
 
     # This just pass the request to actual network call.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + httpFuture - The `http:HttpFuture` related to a previous asynchronous invocation
     # + return - An `http:Response` message or else an `http: ClientError` if the invocation fails
@@ -238,6 +255,7 @@ public type ClientObject client object {
     remote isolated function  getNextPromise(HttpFuture httpFuture) returns PushPromise|ClientError;
 
     # Passes the request to an actual network call.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + promise - The related `http:PushPromise`
     # + return - A promised `http:Response` message or else an `http:ClientError` if the invocation fails

@@ -3,7 +3,7 @@
 _Owners_: @shafreenAnfar @TharmiganK @ayeshLK @chamil321  
 _Reviewers_: @shafreenAnfar @bhashinee @TharmiganK @ldclakmal  
 _Created_: 2021/12/23  
-_Updated_: 2026/11/30  
+_Updated_: 2026/12/10  
 _Edition_: Swan Lake  
 
 ## Introduction
@@ -95,8 +95,9 @@ Durations are in seconds and sizes are in bytes unless stated otherwise. Status 
     - [11.9. Response limits](#119-response-limits)
     - [11.10. Sending requests](#1110-sending-requests)
     - [11.11. Response data binding](#1111-response-data-binding)
-    - [11.12. Status code client](#1112-status-code-client)
-    - [11.13. Client errors](#1113-client-errors)
+    - [11.12. Reading or discarding a body](#1112-reading-or-discarding-a-body)
+    - [11.13. Status code client](#1113-status-code-client)
+    - [11.14. Client errors](#1114-client-errors)
 - [12. Resiliency](#12-resiliency)
     - [12.1. Retry](#121-retry)
     - [12.2. Circuit breaker](#122-circuit-breaker)
@@ -1408,7 +1409,30 @@ if result is http:ClientRequestError {
 http:Response response = check storeClient->/albums/a9;
 ```
 
-### 11.12. Status code client
+### 11.12. Reading or discarding a body
+
+The body of a received message, that is, of a `Response` returned by a client or of a `Request` received by a listener, MUST be read, bound to a type, or discarded with `discardBody()`.
+
+1. Until a body is read to its end or discarded, the content received for it is held in pooled memory, and so is its connection. An HTTP/1.1 connection is not returned to the client's pool. On HTTP/2, the unread content takes up the receive window of the connection, which the other calls on the connection share, so they stall. The body of a message that is dropped without being read is not released.
+2. A body is read when a method such as `getJsonPayload()`, `getTextPayload()` or `getBinaryPayload()` returns, or when a byte stream or event stream of it is read to its end or closed. Data binding, i.e. a client call whose `targetType` is not `Response` and a payload parameter of a resource, always reads the body, also when it fails, so it needs nothing more.
+3. `discardBody()` of `Response` and `Request` releases the content received so far, and releases the rest of the body as it arrives:
+   - Over HTTP/2, the stream of a response is reset with the error code `CANCEL`, so the server stops sending the body. This also ends a body that never ends, such as an event stream. The reset is not reported as an error, and the connection stays usable for other calls. Closing a byte stream or event stream of a response before its end resets the stream in the same way.
+   - Over HTTP/1.1, the rest of a response body is read and released, after which the connection is returned to the pool.
+   - The rest of a request body is read and released, on HTTP/1.1 and HTTP/2, since the response is still to be sent.
+4. After `discardBody()`, reading the body returns a `ClientError` whose cause has the message `Entity body content is already released`, and a byte stream or event stream already obtained from the message ends.
+5. `discardBody()` does nothing for a message created by the application, when it is called again, after the body was read or bound, or while the body is being forwarded, as by responding with a received `Response` or by `forward()`. A body that is being forwarded is left to complete. A discarded body MUST NOT be forwarded afterwards, since only its headers remain.
+
+For example, a client that needs only the status code of a response:
+
+```ballerina
+http:Response response = check storeClient->delete("/albums/a1");
+response.discardBody();
+if response.statusCode != http:STATUS_NO_CONTENT {
+    return error(string `Delete failed with status ${response.statusCode}`);
+}
+```
+
+### 11.13. Status code client
 
 `StatusCodeClient` has the same configuration and methods as `Client`, but its `targetType` MUST be a status code response type or a union of them.
 
@@ -1417,10 +1441,10 @@ http:Response response = check storeClient->/albums/a9;
 3. The `headers` field is bound from the response headers. When its type is `map<string>`, it has every header with its first value. Each field of a record type is bound to the header named by the `name` of its `@http:Header` annotation, or else by its name: a `string` field takes the first value, a `string[]` field all the values, and a field of another type, such as `int`, is converted from the text of the first value. A field that is not optional MUST have a header.
 4. The `mediaType` field, when present in the type, is bound to the `Content-Type` of the response.
 5. The `body` field is bound as described in [Response data binding](#1111-response-data-binding).
-6. A failure to bind the headers, the media type or the body returns a `StatusCodeResponseDataBindingError`, and a failure to validate them returns a validation error. Each of these errors is a subtype of both `StatusCodeResponseBindingError` and the corresponding binding or validation error type of [Client errors](#1113-client-errors), and its detail has the field `fromDefaultStatusCodeMapping`, which is `true` when the response was bound by the default status.
+6. A failure to bind the headers, the media type or the body returns a `StatusCodeResponseDataBindingError`, and a failure to validate them returns a validation error. Each of these errors is a subtype of both `StatusCodeResponseBindingError` and the corresponding binding or validation error type of [Client errors](#1114-client-errors), and its detail has the field `fromDefaultStatusCodeMapping`, which is `true` when the response was bound by the default status.
 7. `head()`, `getResponse()` and `getPromisedResponse()` return a `Response`, as for `Client`, and are not bound to status code responses.
 
-#### 11.12.1. Example: Binding status code responses
+#### 11.13.1. Example: Binding status code responses
 
 ```ballerina
 type AlbumFound record {|
@@ -1438,7 +1462,7 @@ if response is AlbumFound {
 
 A `404 Not Found` response is bound to `http:NotFound` and is not an error, while a `500 Internal Server Error` response results in a `StatusCodeBindingRemoteServerError` (rules 1 and 2).
 
-### 11.13. Client errors
+### 11.14. Client errors
 
 The errors returned by clients are subtypes of `ClientError`:
 
