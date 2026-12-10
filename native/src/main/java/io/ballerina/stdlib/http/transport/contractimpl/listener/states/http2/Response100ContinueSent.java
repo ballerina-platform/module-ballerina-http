@@ -43,7 +43,9 @@ import java.nio.channels.ClosedChannelException;
 
 import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_CLOSED_WHILE_WRITING_100_CONTINUE_RESPONSE;
 import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_SENT_GOAWAY_WHILE_WRITING_100_CONTINUE_RESPONSE;
+import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_SENT_RST_STREAM_WHILE_READING_INBOUND_REQUEST_BODY;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.ILLEGAL_STATE_ERROR;
+import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.failInboundMessage;
 import static io.netty.handler.codec.http.HttpResponseStatus.CONTINUE;
 import static io.netty.handler.codec.http.HttpResponseStatus.REQUEST_TIMEOUT;
 
@@ -138,5 +140,12 @@ public class Response100ContinueSent implements ListenerState {
                 outboundRespStatusFuture.notifyHttpListener(http2OutboundRespListener.getInboundRequestMsg());
             }
         });
+    }
+
+    @Override
+    public void handleClientRstStream(Http2OutboundRespListener http2OutboundRespListener, int streamId) {
+        failInboundMessage(http2OutboundRespListener.getInboundRequestMsg(),
+                           REMOTE_CLIENT_SENT_RST_STREAM_WHILE_READING_INBOUND_REQUEST_BODY);
+        LOG.debug("{} on stream {}", REMOTE_CLIENT_SENT_RST_STREAM_WHILE_READING_INBOUND_REQUEST_BODY, streamId);
     }
 }

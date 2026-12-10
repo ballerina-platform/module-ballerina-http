@@ -45,6 +45,7 @@ import static io.ballerina.stdlib.http.transport.contract.Constants.HTTP2_SERVER
 import static io.ballerina.stdlib.http.transport.contract.Constants.IDLE_TIMEOUT_TRIGGERED_BEFORE_INITIATING_OUTBOUND_RESPONSE;
 import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_CLOSED_BEFORE_INITIATING_OUTBOUND_RESPONSE;
 import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_SENT_GOAWAY_BEFORE_INITIATING_OUTBOUND_RESPONSE;
+import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_SENT_RST_STREAM_BEFORE_INITIATING_OUTBOUND_RESPONSE;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.Http2StateUtil.writeHttp2Promise;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.CONNECTOR_NOTIFYING_ERROR;
 
@@ -146,5 +147,15 @@ public class EntityBodyReceived implements ListenerState {
         }
         http2OutboundRespListener.getOutboundResponseMsg().setIoException(
                 new IOException(REMOTE_CLIENT_SENT_GOAWAY_BEFORE_INITIATING_OUTBOUND_RESPONSE));
+    }
+
+    @Override
+    public void handleClientRstStream(Http2OutboundRespListener http2OutboundRespListener, int streamId) {
+        HttpCarbonMessage outboundResponseMsg = http2OutboundRespListener.getOutboundResponseMsg();
+        if (outboundResponseMsg != null) {
+            outboundResponseMsg.setIoException(
+                    new IOException(REMOTE_CLIENT_SENT_RST_STREAM_BEFORE_INITIATING_OUTBOUND_RESPONSE));
+        }
+        LOG.debug("{} on stream {}", REMOTE_CLIENT_SENT_RST_STREAM_BEFORE_INITIATING_OUTBOUND_RESPONSE, streamId);
     }
 }
