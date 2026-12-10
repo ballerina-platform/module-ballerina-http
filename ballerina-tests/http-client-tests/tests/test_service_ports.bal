@@ -51,3 +51,6 @@ const int http11_http_passthrough_port = 9627;
 
 const int backend_http11_https_port = 9630;
 const int backend_http11_http_port = 9632;
+
+const int payloadReleaseTestPort = 9655;
+const int truncatedResponseReleaseTestPort = 9657;

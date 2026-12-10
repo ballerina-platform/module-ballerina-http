@@ -84,4 +84,12 @@ public interface EntityCollector {
      * This is need to release content before GC.
      */
     void waitAndReleaseAllEntities();
+
+    /**
+     * Release the content queued so far without waiting for more, for a body that failed part-way. The queue is left
+     * with a single end marker that carries the failure, so a later reader gets the error instead of waiting.
+     *
+     * @param failure why the body failed
+     */
+    void releaseQueuedContent(Throwable failure);
 }

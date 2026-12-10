@@ -288,6 +288,8 @@ public class ExternHttpDataSourceBuilder extends MimeDataSourceBuilder {
                     }
                     updateDataSourceAndNotify(balFuture, entity, dataSource);
                 } catch (Exception e) {
+                    // A parser stops at the first error, so the rest of the body is still queued and nobody reads it.
+                    inboundMessage.releaseQueuedContent(e);
                     notifyError(balFuture, e, sourceType.toString().toLowerCase(Locale.ENGLISH));
                 } finally {
                     try {
@@ -300,6 +302,8 @@ public class ExternHttpDataSourceBuilder extends MimeDataSourceBuilder {
 
             @Override
             public void onError(Exception ex) {
+                // The whole body will never arrive, so nothing else reads what was queued before the failure.
+                inboundMessage.releaseQueuedContent(ex);
                 createErrorAndNotify(balFuture, "Error occurred while extracting content from message : " +
                         ex.getMessage());
             }

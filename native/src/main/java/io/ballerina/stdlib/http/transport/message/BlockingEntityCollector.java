@@ -20,10 +20,12 @@ package io.ballerina.stdlib.http.transport.message;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import io.netty.handler.codec.DecoderResult;
 import io.netty.handler.codec.http.DefaultHttpContent;
 import io.netty.handler.codec.http.DefaultLastHttpContent;
 import io.netty.handler.codec.http.HttpContent;
 import io.netty.handler.codec.http.LastHttpContent;
+import io.netty.util.ReferenceCountUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -211,6 +213,28 @@ public class BlockingEntityCollector implements EntityCollector {
             LOG.error("Error while getting content from queue", e);
         } catch (Exception e) {
             LOG.error("Error while waiting and releasing the content", e);
+        } finally {
+            readWriteLock.unlock();
+        }
+    }
+
+    @Override
+    public void releaseQueuedContent(Throwable failure) {
+        readWriteLock.lock();
+        try {
+            HttpContent httpContent;
+            while ((httpContent = httpContentQueue.poll()) != null) {
+                ReferenceCountUtil.safeRelease(httpContent);
+            }
+            // Also replaces an end marker that does not carry the failure, as the I/O error path queues.
+            LastHttpContent failedEnd = new DefaultLastHttpContent();
+            failedEnd.setDecoderResult(DecoderResult.failure(failure));
+            httpContentQueue.add(failedEnd);
+            if (state == EntityBodyState.CONSUMED) {
+                // A body read to its end, then failed (as a parser at end of input): the marker must still be read.
+                state = EntityBodyState.CONSUMABLE;
+            }
+            readCondition.signalAll();
         } finally {
             readWriteLock.unlock();
         }
