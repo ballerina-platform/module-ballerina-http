@@ -44,6 +44,10 @@ public class ExternResponse {
         return HttpUtil.getEntity(responseObj, false, true, false);
     }
 
+    public static void discardBody(BObject responseObj) {
+        HttpUtil.discardInboundBody(responseObj, false);
+    }
+
     public static void setEntity(BObject responseObj, BObject entityObj) {
         HttpUtil.setEntity(responseObj, entityObj, false, true);
     }

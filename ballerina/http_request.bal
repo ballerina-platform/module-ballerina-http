@@ -416,6 +416,14 @@ public class Request {
         }
     }
 
+    # Discards the body of a received request that is not going to be read, so that its buffers are released and the
+    # connection can be reused. The body of a received request must be read, bound to a type, or discarded. Reading the
+    # body afterwards returns an error, and a byte stream already obtained ends. This does nothing for a request created
+    # by the application, for a body that has already been read, or for a body that is being forwarded.
+    public isolated function discardBody() {
+        externDiscardReqBody(self);
+    }
+
     # Sets a `json` as the payload. If the content-type header is not set then this method set content-type
     # headers with the default content-type, which is `application/json`. Any existing content-type can be
     # overridden by passing the content-type as an optional parameter. If the given payload is a record type with 
@@ -718,6 +726,11 @@ isolated function externGetEntityWithBodyAndWithoutHeaders(Request request) retu
 @java:Method {
     'class: "io.ballerina.stdlib.http.api.nativeimpl.ExternRequest",
     name: "getEntityWithBodyAndWithoutHeaders"
+} external;
+
+isolated function externDiscardReqBody(Request request) = @java:Method {
+    'class: "io.ballerina.stdlib.http.api.nativeimpl.ExternRequest",
+    name: "discardBody"
 } external;
 
 isolated function externCheckReqEntityBodyAvailability(Request request) returns boolean =
