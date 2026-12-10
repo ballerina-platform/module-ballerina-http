@@ -87,8 +87,8 @@ isolated function validateFilePath(string path) returns Error? {
     if fileName is error {
         return error Error("Invalid path: " + fileName.message());
     }
-    // Ensure the basename is not empty
-    if fileName.trim().length() == 0 || isDirectory is true {
+    // Ensure the basename is not empty (a name made of spaces is a valid literal name)
+    if fileName.length() == 0 || isDirectory is true {
         return error Error("Path must include a file name, not just a directory.");
     }
 }

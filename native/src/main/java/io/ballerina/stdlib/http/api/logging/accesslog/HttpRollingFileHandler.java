@@ -26,6 +26,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -35,6 +36,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.logging.ErrorManager;
 import java.util.logging.Level;
@@ -61,7 +64,11 @@ public class HttpRollingFileHandler extends StreamHandler {
     private final long maxFileSize;
     private final long maxAgeSeconds;
     private final int maxBackupFiles;
+    // Lock files held by the handlers of this JVM. Closing a second channel on a lock file can release the OS lock held
+    // through the first one, so an overlapping attempt is rejected before any channel is opened.
+    private static final Set<String> HELD_LOCK_FILES = ConcurrentHashMap.newKeySet();
     private final ReentrantLock lock = new ReentrantLock();
+    private String heldLockKey;
     private volatile long fileOpenTime;
     private FileChannel lockChannel;
     private FileLock fileLock;
@@ -221,30 +228,39 @@ public class HttpRollingFileHandler extends StreamHandler {
 
     private void acquireFileLock() throws IOException {
         File lockFile = new File(filePath + ".lck");
+        String lockKey = lockFile.getAbsoluteFile().toPath().normalize().toString();
+        if (!HELD_LOCK_FILES.add(lockKey)) {
+            throw new OverlappingFileLockException();
+        }
+        heldLockKey = lockKey;
         FileOutputStream lockStream;
         try {
             lockStream = new FileOutputStream(lockFile);
         } catch (IOException e) {
+            releaseHeldLockKey();
             throw new IOException("Failed to open log file. Check the path: " + filePath, e);
         }
         try {
             lockChannel = lockStream.getChannel();
             fileLock = lockChannel.tryLock();
             if (fileLock == null) {
-                lockChannel.close();
-                lockChannel = null;
                 throw new IOException("Log file locked by another process: " + filePath);
             }
         } catch (IOException | RuntimeException e) {
-            // Also for the unchecked OverlappingFileLockException (a lock held in the same JVM): the channel must
-            // be closed, otherwise the lock file cannot be deleted on Windows.
-            if (lockChannel != null) {
-                try {
-                    lockChannel.close();
-                } catch (IOException ignored) { }
-                lockChannel = null;
-            }
+            // The channel must be closed, otherwise the lock file cannot be deleted on Windows.
+            try {
+                lockStream.close();
+            } catch (IOException ignored) { }
+            lockChannel = null;
+            releaseHeldLockKey();
             throw e;
+        }
+    }
+
+    private void releaseHeldLockKey() {
+        if (heldLockKey != null) {
+            HELD_LOCK_FILES.remove(heldLockKey);
+            heldLockKey = null;
         }
     }
 
@@ -260,6 +276,8 @@ public class HttpRollingFileHandler extends StreamHandler {
             }
         } catch (IOException e) {
             reportError("Failed to release file lock", e, ErrorManager.CLOSE_FAILURE);
+        } finally {
+            releaseHeldLockKey();
         }
     }
 
