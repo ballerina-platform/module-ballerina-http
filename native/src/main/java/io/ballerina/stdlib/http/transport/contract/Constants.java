@@ -382,21 +382,6 @@ public final class Constants {
             = "Remote client closed the connection before initiating 100 continue response";
     public static final String REMOTE_CLIENT_CLOSED_WHILE_WRITING_100_CONTINUE_RESPONSE
             = "Remote client closed the connection while writing 100 continue response";
-    // Client GOAWAY error scenarios
-    public static final String REMOTE_CLIENT_SENT_GOAWAY_WHILE_READING_INBOUND_REQUEST_HEADERS
-            = "Remote client sent GOAWAY while reading inbound request headers";
-    public static final String REMOTE_CLIENT_SENT_GOAWAY_WHILE_READING_INBOUND_REQUEST_BODY
-            = "Remote client sent GOAWAY while reading inbound request entity body";
-    public static final String REMOTE_CLIENT_SENT_GOAWAY_BEFORE_INITIATING_OUTBOUND_RESPONSE
-            = "Remote client sent GOAWAY before initiating outbound response";
-    public static final String REMOTE_CLIENT_SENT_GOAWAY_WHILE_WRITING_OUTBOUND_RESPONSE_HEADERS
-            = "Remote client sent GOAWAY while writing outbound response headers";
-    public static final String REMOTE_CLIENT_SENT_GOAWAY_WHILE_WRITING_OUTBOUND_RESPONSE_BODY
-            = "Remote client sent GOAWAY while writing outbound response entity body";
-    public static final String REMOTE_CLIENT_SENT_GOAWAY_BEFORE_INITIATING_100_CONTINUE_RESPONSE
-            = "Remote client sent GOAWAY before initiating 100 continue response";
-    public static final String REMOTE_CLIENT_SENT_GOAWAY_WHILE_WRITING_100_CONTINUE_RESPONSE
-            = "Remote client sent GOAWAY while writing 100 continue response";
 
     // Server connection closure error scenarios
     public static final String REMOTE_SERVER_CLOSED_BEFORE_INITIATING_OUTBOUND_REQUEST

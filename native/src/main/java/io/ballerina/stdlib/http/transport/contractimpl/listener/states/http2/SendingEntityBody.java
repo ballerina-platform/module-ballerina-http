@@ -58,7 +58,6 @@ import java.util.Date;
 import static io.ballerina.stdlib.http.transport.contract.Constants.IDLE_TIMEOUT_TRIGGERED_WHILE_WRITING_OUTBOUND_RESPONSE_BODY;
 import static io.ballerina.stdlib.http.transport.contract.Constants.OUTBOUND_RESPONSE_BODY_FAILED;
 import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_CLOSED_WHILE_WRITING_OUTBOUND_RESPONSE_BODY;
-import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_SENT_GOAWAY_WHILE_WRITING_OUTBOUND_RESPONSE_BODY;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.Http2StateUtil.validatePromisedStreamState;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.isFailedBodyEnd;
 
@@ -156,16 +155,6 @@ public class SendingEntityBody implements ListenerState {
         outboundRespStatusFuture.notifyHttpListener(connectionClose);
 
         LOG.error(REMOTE_CLIENT_CLOSED_WHILE_WRITING_OUTBOUND_RESPONSE_BODY);
-    }
-
-    @Override
-    public void handleClientGoAway(ServerConnectorFuture serverConnectorFuture, ChannelHandlerContext
-            channelHandlerContext, Http2OutboundRespListener http2OutboundRespListener, Integer streamId) {
-        IOException connectionClose = new IOException(REMOTE_CLIENT_SENT_GOAWAY_WHILE_WRITING_OUTBOUND_RESPONSE_BODY);
-        outboundResponseMsg.setIoException(connectionClose);
-        outboundRespStatusFuture.notifyHttpListener(connectionClose);
-
-        LOG.error(REMOTE_CLIENT_SENT_GOAWAY_WHILE_WRITING_OUTBOUND_RESPONSE_BODY);
     }
 
     private void writeContent(Http2OutboundRespListener http2OutboundRespListener,

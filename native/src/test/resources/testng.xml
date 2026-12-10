@@ -197,6 +197,7 @@
             <class name="io.ballerina.stdlib.http.transport.http2.frameleveltests.server.Http2TcpClientGoAwayAfterSendingHeadersScenarioTest"/>
             <class name="io.ballerina.stdlib.http.transport.http2.frameleveltests.server.Http2SuccessfulResponseBeforeConnectionEvictionAfterTcpClientGoAwayScenarioTest"/>
             <class name="io.ballerina.stdlib.http.transport.http2.frameleveltests.server.Http2ChannelCloseWhenConnectionEvictionAfterTcpClientGoAwayScenarioTest"/>
+            <class name="io.ballerina.stdlib.http.transport.http2.frameleveltests.server.Http2TcpClientGracefulGoAwayWhileSendingBodyScenarioTest"/>
         </classes>
     </test>
     <test name="Transport Security Tests" parallel="false">
