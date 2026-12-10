@@ -304,8 +304,9 @@ public final class Http2SourceHandler extends ChannelInboundHandlerAdapter {
 
     public void markAsStale() {
         isStale.set(true);
-        serverChannelInitializer.addToStaleChannels(this);
+        // Set before queueing, so the eviction timer never sees a stale connection with a zero timestamp.
         setTimeSinceMarkedAsStale(System.currentTimeMillis());
+        serverChannelInitializer.addToStaleChannels(this);
     }
 
     public void closeChannelAfterBecomingStale() {
@@ -332,24 +333,13 @@ public final class Http2SourceHandler extends ChannelInboundHandlerAdapter {
 
     private class GoAwayListener extends Http2EventAdapter {
 
+        // A client's lastStreamId bounds server-initiated (push) streams only, so client-initiated streams stay open
+        // until they complete or the connection closes (RFC 9113 section 6.8).
         @Override
         public void onGoAwayReceived(int lastStreamId, long errorCode, ByteBuf debugData) {
-            if (isStale.get()) {
-                return;
+            if (!isStale.get()) {
+                markAsStale();
             }
-            markAsStale();
-            getStreamIdRequestMap().forEach((streamId, inboundMsg) -> {
-                if (streamId > lastStreamId) {
-                    http2ServerChannel.getDataEventListeners().forEach(dataEventListener ->
-                            dataEventListener.onStreamClose(streamId));
-                    Http2MessageStateContext messageStateContext = inboundMsg.getInboundMsg()
-                            .getHttp2MessageStateContext();
-                    if (messageStateContext != null) {
-                        messageStateContext.getListenerState().handleClientGoAway(serverConnectorFuture,
-                                getChannelHandlerContext(), inboundMsg.getHttp2OutboundRespListener(), streamId);
-                    }
-                }
-            });
         }
     }
 }
