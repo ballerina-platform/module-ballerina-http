@@ -66,6 +66,7 @@ public client isolated class LoadBalanceClient {
     }
 
     # The POST resource function implementation of the LoadBalancer Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + message - An HTTP outbound request or any allowed payload
@@ -82,6 +83,7 @@ public client isolated class LoadBalanceClient {
     } external;
 
     # The POST remote function implementation of the LoadBalancer Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + message - An HTTP outbound request or any allowed payload
@@ -105,6 +107,7 @@ public client isolated class LoadBalanceClient {
     }
 
     # The PUT resource function implementation of the LoadBalancer Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + message - An HTTP outbound request or any allowed payload
@@ -121,6 +124,7 @@ public client isolated class LoadBalanceClient {
     } external;
 
     # The PUT remote function implementation of the Load Balance Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + message - An HTTP outbound request or any allowed payload
@@ -144,6 +148,7 @@ public client isolated class LoadBalanceClient {
     }
 
     # The PATCH resource function implementation of the LoadBalancer Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + message - An HTTP outbound request or any allowed payload
@@ -160,6 +165,7 @@ public client isolated class LoadBalanceClient {
     } external;
 
     # The PATCH remote function implementation of the LoadBalancer Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + message - An HTTP outbound request or any allowed payload
@@ -183,6 +189,7 @@ public client isolated class LoadBalanceClient {
     }
 
     # The DELETE resource function implementation of the LoadBalancer Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + message - An optional HTTP outbound request or any allowed payload
@@ -199,6 +206,7 @@ public client isolated class LoadBalanceClient {
     } external;
 
     # The DELETE remote function implementation of the LoadBalancer Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + message - An optional HTTP outbound request message or any allowed payload
@@ -222,6 +230,7 @@ public client isolated class LoadBalanceClient {
     }
 
     # The HEAD resource function implementation of the LoadBalancer Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + headers - The entity headers
@@ -234,6 +243,7 @@ public client isolated class LoadBalanceClient {
     } external;
 
     # The HEAD remote function implementation of the LoadBalancer Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + headers - The entity headers
@@ -244,6 +254,7 @@ public client isolated class LoadBalanceClient {
     }
 
     # The GET resource function implementation of the LoadBalancer Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + headers - The entity headers
@@ -258,6 +269,7 @@ public client isolated class LoadBalanceClient {
     } external;
 
     # The GET remote function implementation of the LoadBalancer Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + headers - The entity headers
@@ -277,6 +289,7 @@ public client isolated class LoadBalanceClient {
     }
 
     # The OPTIONS resource function implementation of the LoadBalancer Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + headers - The entity headers
@@ -291,6 +304,7 @@ public client isolated class LoadBalanceClient {
     } external;
 
     # The OPTIONS remote function implementation of the LoadBalancer Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + headers - The entity headers
@@ -310,6 +324,7 @@ public client isolated class LoadBalanceClient {
     }
 
     # The EXECUTE remote function implementation of the LoadBalancer Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + httpVerb - HTTP verb value
     # + path - Resource path
@@ -335,6 +350,7 @@ public client isolated class LoadBalanceClient {
     }
 
     # The FORWARD remote function implementation of the LoadBalancer Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + request - An HTTP request
@@ -365,6 +381,7 @@ public client isolated class LoadBalanceClient {
     }
 
     # The getResponse implementation of the LoadBalancer Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + httpFuture - The `http:HttpFuture` related to a previous asynchronous invocation
     # + return - An `http:Response` message or else an `http:ClientError` if the invocation fails
@@ -389,6 +406,7 @@ public client isolated class LoadBalanceClient {
     }
 
     # The getPromisedResponse implementation of the LoadBalancer Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + promise - The related `http:PushPromise`
     # + return - A promised `http:Response` message or else an `http:ClientError` if the invocation fails
