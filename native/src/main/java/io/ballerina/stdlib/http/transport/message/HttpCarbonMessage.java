@@ -164,6 +164,17 @@ public class HttpCarbonMessage {
     }
 
     /**
+     * Releases the content queued so far, for a body that failed part-way and that no reader will consume. Unlike
+     * {@link #waitAndReleaseAllEntities()} it neither waits for the rest of the body nor marks the content as released,
+     * so a later read reports the original failure.
+     *
+     * @param failure why the body failed
+     */
+    public void releaseQueuedContent(Throwable failure) {
+        blockingEntityCollector.releaseQueuedContent(failure);
+    }
+
+    /**
      * Get the available content of HttpCarbonMessage.
      *
      * @return HttpContent.
@@ -729,6 +740,10 @@ public class HttpCarbonMessage {
     public synchronized void notifyContentFailure(Exception exception) {
         contentFailure = exception;
         notifyBodyEnded();
+        if (getProperty(HttpConstants.WAIT_FOR_FULL_REQUEST) != null) {
+            // The request was held back until its body completed, so the service will never read it.
+            releaseQueuedContent(exception);
+        }
         if (fullHttpMessageFuture != null) {
             fullHttpMessageFuture.notifyFailure(exception);
         }

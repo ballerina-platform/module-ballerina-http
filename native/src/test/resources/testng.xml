@@ -124,6 +124,7 @@
 
             <class name="io.ballerina.stdlib.http.transport.method.head.HeadRequestTestCase"/>
             <class name="io.ballerina.stdlib.http.transport.message.GetFullMessageTestCase" />
+            <class name="io.ballerina.stdlib.http.transport.ClientTruncatedResponseBodyReleaseTestCase" />
 
             <class name="io.ballerina.stdlib.http.transport.trailer.ListenerResponseTrailerHeaderTestCase"/>
             <class name="io.ballerina.stdlib.http.transport.trailer.NegativeListenerResponseTrailerHeaderTestCase"/>
@@ -239,6 +240,7 @@
             <class name="io.ballerina.stdlib.http.transport.message.HttpCarbonResponseTest"/>
             <class name="io.ballerina.stdlib.http.transport.message.HttpMessageDataStreamerTest"/>
             <class name="io.ballerina.stdlib.http.transport.message.DefaultFullHttpMessageFutureTest"/>
+            <class name="io.ballerina.stdlib.http.transport.message.InboundBodyReleaseTest"/>
             <class name="io.ballerina.stdlib.http.transport.contract.config.ListenerConfigurationTest"/>
             <class name="io.ballerina.stdlib.http.transport.contract.config.SenderConfigurationTest"/>
             <class name="io.ballerina.stdlib.http.transport.contract.config.InboundMsgSizeValidationConfigTest"/>
