@@ -99,6 +99,7 @@ public class HttpCarbonMessage {
     private final AtomicInteger contentSize = new AtomicInteger(0);
     private volatile boolean contentReleased = false;
     private volatile boolean bodyDiscarded = false;
+    private volatile Runnable streamCanceller;
 
     public HttpCarbonMessage(HttpMessage httpMessage, Listener contentListener) {
         this.httpMessage = httpMessage;
@@ -186,6 +187,35 @@ public class HttpCarbonMessage {
     public void discardBody() {
         bodyDiscarded = true;
         dropQueuedContent();
+        Runnable canceller = streamCanceller;
+        if (canceller != null) {
+            canceller.run();
+        }
+    }
+
+    /**
+     * Discards the body of an inbound message that the application does not read, and marks the content as released,
+     * so that a later read fails. Does nothing once the content is released, or while the body is being forwarded.
+     *
+     * @return whether the body was discarded
+     */
+    public boolean discardUnreadBody() {
+        if (contentReleased || passthrough || isBodyOwnedByMessageListener()) {
+            return false;
+        }
+        contentReleased = true;
+        discardBody();
+        return true;
+    }
+
+    /**
+     * Sets how the transport stops the peer from sending the rest of the body once it is discarded. It runs each time
+     * the body is discarded, from any thread, so it must act at most once.
+     *
+     * @param streamCanceller stops the rest of the body
+     */
+    public void setStreamCanceller(Runnable streamCanceller) {
+        this.streamCanceller = streamCanceller;
     }
 
     private void dropQueuedContent() {

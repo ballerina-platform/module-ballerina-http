@@ -232,6 +232,8 @@ public class ReceivingHeaders implements SenderState {
             // Create response carbon message.
             HttpCarbonResponse responseMessage = setupResponseCarbonMessage(ctx, streamId,
                     http2Headers, outboundMsgHolder);
+            responseMessage.setStreamCanceller(
+                    () -> http2TargetHandler.cancelDiscardedResponse(ctx, streamId, outboundMsgHolder));
             outboundMsgHolder.setResponse(responseMessage);
             http2MessageStateContext.setSenderState(new ReceivingEntityBody(http2TargetHandler, http2RequestWriter));
         }
