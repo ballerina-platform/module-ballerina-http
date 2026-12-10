@@ -30,3 +30,6 @@ const int inResponseCachedPayloadTestBEPort = 9574;
 
 const int connectionNativeTestPort = 9014;
 const int responseTestPort = 9094;
+
+const int discardRequestBodyTestPort = 9662;
+const int discardRequestBodyHttp2TestPort = 9663;
