@@ -345,7 +345,10 @@ function testInvalidTraceLogPortZero() returns error? {
 }
 
 // The path is used as written: the file name keeps its trailing space, and no trimmed file is created.
-@test:Config {}
+// Windows does not allow a trailing space in a file name, so the path is rejected there.
+@test:Config {
+    groups: ["disabledOnWindows"]
+}
 function testFilePathWithTrailingSpaceIsUsedAsWritten() returns error? {
     string configFile = "tests/resources/samples/config/trailing-space-path-config.toml";
     _ = check useService(configFile, 9832, isolated function(http:Client 'client) returns int|error {
