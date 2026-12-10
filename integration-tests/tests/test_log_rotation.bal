@@ -316,3 +316,45 @@ function testCombinedPolicyRotationWithTraceLog() returns error? {
 
     test:assertTrue(fileExists(logFile), "Main log file should exist");
 }
+
+@test:Config {
+    groups: ["invalid-config"]
+}
+function testBlankFilePathWithoutRotation() returns error? {
+    string configFile = "tests/resources/samples/config/blank-file-path-config.toml";
+    Process result = check runService(configFile, 9830);
+    int _ = check result.waitForExit();
+    test:assertNotEquals(check result.exitCode(), 0, "The service should fail to start");
+    string outText = check readAll(result.stderr());
+    test:assertTrue(outText.includes("Invalid configuration: the log file 'path' must not be empty or blank."),
+        "Error output should indicate the blank path");
+    test:assertFalse(outText.includes("rotation"), "The error must not mention rotation when none is configured");
+}
+
+@test:Config {
+    groups: ["invalid-config"]
+}
+function testInvalidTraceLogPortZero() returns error? {
+    string configFile = "tests/resources/samples/config/invalid-trace-port-config.toml";
+    Process result = check runService(configFile, 9831);
+    int _ = check result.waitForExit();
+    test:assertNotEquals(check result.exitCode(), 0, "The service should fail to start");
+    string outText = check readAll(result.stderr());
+    test:assertTrue(outText.includes("Invalid configuration: the 'port' of 'traceLogAdvancedConfig' must not be 0."),
+        "Error output should indicate the invalid trace log port");
+}
+
+// The path is used as written: the file name keeps its trailing space, and no trimmed file is created.
+// Windows does not allow a trailing space in a file name, so the path is rejected there.
+@test:Config {
+    groups: ["disabledOnWindows"]
+}
+function testFilePathWithTrailingSpaceIsUsedAsWritten() returns error? {
+    string configFile = "tests/resources/samples/config/trailing-space-path-config.toml";
+    _ = check useService(configFile, 9832, isolated function(http:Client 'client) returns int|error {
+        check sendRequests('client, 1);
+        return 0;
+    });
+    test:assertTrue(fileExists("./build/tmp/output/trailing-space.log "), "The file with the trailing space should exist");
+    test:assertFalse(fileExists("./build/tmp/output/trailing-space.log"), "No trimmed file should be created");
+}

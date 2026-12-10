@@ -609,6 +609,38 @@ function testJwtInformationInRequestContext() returns error? {
     test:assertEquals(jwtValues[1]["scp"], "admin");
 }
 
+// The scheme of the Authorization header is case-insensitive (RFC 9110, section 11.1).
+@test:Config{}
+function testJwtInformationInRequestContextWithLowerCaseScheme() returns error? {
+    lock {
+        reqCtxJwtValues = [];
+    }
+    string token = check jwt:issue({
+        username: "ballerina",
+        issuer: "wso2",
+        audience: ["ballerina"],
+        keyId: "5a0b754-895f-4279-8843-b745e11a57e9",
+        expTime: 3600,
+        signatureConfig: {
+            config: {
+                keyFile: common:KEY_FILE
+            }
+        }
+    });
+    http:Client jwtClient = check new("https://localhost:" + jwtInformationInReqCtxtTestPort.toString(),
+        secureSocket = {
+            cert: common:CERT_FILE
+        });
+    string response = check jwtClient->get("/requestInterceptorJwtInformation", {"authorization": "bearer " + token});
+    test:assertEquals(response, "Hello client");
+    [jwt:Header, jwt:Payload] jwtValues;
+    lock {
+        jwtValues = reqCtxJwtValues.clone();
+    }
+    test:assertEquals(jwtValues[1].iss, "wso2");
+    test:assertEquals(jwtValues[1].sub, "ballerina");
+}
+
 @test:Config{}
 function testEmptyJwtInformationInRequestContext() returns error? {
     http:Client jwtClient = check new("https://localhost:" + jwtInformationInReqCtxtTestPort.toString(),

@@ -152,10 +152,10 @@ public type ListenerAuthnError distinct httpscerr:UnauthorizedError & ListenerAu
 public type ListenerAuthzError distinct httpscerr:ForbiddenError & ListenerAuthError;
 
 # Defined for internal use when panicing from the auth_desugar
-type InternalListenerAuthnError distinct httpscerr:UnauthorizedError & ListenerAuthError;
+type InternalListenerAuthnError ListenerAuthnError & InternalError;
 
 # Defined for internal use when panicing from the auth_desugar
-type InternalListenerAuthzError distinct httpscerr:ForbiddenError & ListenerAuthError;
+type InternalListenerAuthzError ListenerAuthzError & InternalError;
 
 # Defines the client error types that returned while sending outbound request.
 public type OutboundRequestError distinct ClientError;

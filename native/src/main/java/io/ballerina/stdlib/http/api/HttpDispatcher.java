@@ -435,7 +435,8 @@ public class HttpDispatcher {
     static BObject createRequestContext(HttpCarbonMessage httpCarbonMessage, Runtime runtime) {
         BObject requestContext = ValueCreatorUtils.createRequestContextObject();
         String authHeader = httpCarbonMessage.getHeader(AUTHORIZATION_HEADER);
-        if (Objects.nonNull(authHeader) && authHeader.startsWith(BEARER_AUTHORIZATION_HEADER)) {
+        if (Objects.nonNull(authHeader) && authHeader.regionMatches(true, 0, BEARER_AUTHORIZATION_HEADER, 0,
+                BEARER_AUTHORIZATION_HEADER.length())) {
             addJwtValuesToRequestContext(runtime, requestContext, authHeader);
         }
         BArray interceptors = httpCarbonMessage.getProperty(HttpConstants.INTERCEPTORS) instanceof BArray ?

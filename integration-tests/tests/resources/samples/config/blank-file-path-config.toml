@@ -1,0 +1,2 @@
+[ballerina.http.accessLogConfig.file]
+path = "   " # Blank path, no rotation configured

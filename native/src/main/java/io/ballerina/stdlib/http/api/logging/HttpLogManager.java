@@ -35,7 +35,6 @@ import java.io.InputStream;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
 import java.util.logging.ConsoleHandler;
-import java.util.logging.FileHandler;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogManager;
@@ -158,6 +157,19 @@ public class HttpLogManager extends LogManager {
     }
 
     /**
+     * Creates the file handler for a log file. Without a rotation config the file is never rotated, but it still
+     * gets the same behaviour as a rotated one: missing parent directories are created, the file is locked with
+     * a {@code <path>.lck} file, and the path is used literally.
+     */
+    private HttpRollingFileHandler createFileHandler(String path, BMap<BString, Object> rotationConfig)
+            throws IOException {
+        if (rotationConfig != null) {
+            return createRollingHandler(path, rotationConfig);
+        }
+        return new HttpRollingFileHandler(path, RotationPolicy.NONE, 0, 0, 0, true, "UTF-8");
+    }
+
+    /**
      * Creates a HttpRollingFileHandler with config parsed from BMap.
      */
     private HttpRollingFileHandler createRollingHandler(String path, BMap<BString, Object> rotationConfig)
@@ -192,9 +204,7 @@ public class HttpLogManager extends LogManager {
             return false;
         }
         try {
-            Handler handler = (rotationConfig != null)
-                    ? createRollingHandler(filePath.getValue(), rotationConfig)
-                    : new FileHandler(filePath.getValue(), true);
+            Handler handler = createFileHandler(filePath.getValue(), rotationConfig);
 
             configureHandler(handler);
             return true;
@@ -252,9 +262,7 @@ public class HttpLogManager extends LogManager {
             return false;
         }
         try {
-            Handler handler = (rotationConfig != null)
-                    ? createRollingHandler(filePath.getValue(), rotationConfig)
-                    : new FileHandler(filePath.getValue(), true);
+            Handler handler = createFileHandler(filePath.getValue(), rotationConfig);
 
             configureTraceHandler(handler);
             return true;
