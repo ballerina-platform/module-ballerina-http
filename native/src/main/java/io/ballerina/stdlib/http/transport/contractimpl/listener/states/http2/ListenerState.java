@@ -120,4 +120,12 @@ public interface ListenerState {
      */
     void handleClientGoAway(ServerConnectorFuture serverConnectorFuture, ChannelHandlerContext channelHandlerContext, 
                             Http2OutboundRespListener http2OutboundRespListener, Integer streamId);
+
+    /**
+     * Handles a RST_STREAM frame received from the client, which ends only this stream.
+     *
+     * @param http2OutboundRespListener the http/2 outbound response listener
+     * @param streamId                  the stream id
+     */
+    void handleClientRstStream(Http2OutboundRespListener http2OutboundRespListener, int streamId);
 }

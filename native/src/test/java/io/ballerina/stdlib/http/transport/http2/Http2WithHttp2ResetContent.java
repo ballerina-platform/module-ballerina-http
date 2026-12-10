@@ -100,7 +100,7 @@ public class Http2WithHttp2ResetContent {
         assertEquals(resetError.getMessage(), Constants.STREAM_RESET_WHILE_WRITING_OUTBOUND_REQUEST_BODY);
         assertTrue(resetMessage.getHttp2MessageStateContext().getSenderState() instanceof RequestCompleted);
         assertEquals(echoStreamingMessageListener.awaitReceivedException(10, TimeUnit.SECONDS).getMessage(),
-                Constants.REMOTE_CLIENT_CLOSED_WHILE_READING_INBOUND_REQUEST_BODY);
+                Constants.REMOTE_CLIENT_SENT_RST_STREAM_WHILE_READING_INBOUND_REQUEST_BODY);
     }
 
     @Test(description = "Checks the overridden equals method")

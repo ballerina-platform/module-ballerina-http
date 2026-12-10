@@ -25,6 +25,7 @@ import io.ballerina.stdlib.http.transport.contractimpl.listener.HttpServerChanne
 import io.ballerina.stdlib.http.transport.internal.HttpTransportContextHolder;
 import io.ballerina.stdlib.http.transport.message.Http2DataFrame;
 import io.ballerina.stdlib.http.transport.message.Http2HeadersFrame;
+import io.ballerina.stdlib.http.transport.message.Http2Reset;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.group.ChannelGroup;
@@ -190,7 +191,7 @@ public class Http2SourceConnectionHandler extends Http2ConnectionHandler {
                 LOG.debug("RstStreamRead event in server frame listener. Stream id : {} Error code : {}", streamId,
                           errorCode);
             }
-            ctx.fireExceptionCaught(new Http2Exception(Http2Error.valueOf(errorCode), "Stream closed"));
+            ctx.fireChannelRead(new Http2Reset(streamId, Http2Error.valueOf(errorCode)));
         }
     }
 }
