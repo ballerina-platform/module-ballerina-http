@@ -19,6 +19,7 @@
 package io.ballerina.stdlib.http.api.logging.accesslog;
 
 import io.ballerina.stdlib.http.api.logging.util.RotationPolicy;
+import org.testng.SkipException;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -144,6 +145,42 @@ public class HttpNoRotationFileHandlerTest {
         // The lock is released on close, so the file can be opened again.
         HttpRollingFileHandler second = open(logFile);
         second.close();
+    }
+
+    @Test(description = "Two spellings of the same lock file are the same file, so the second handler fails")
+    public void testSecondHandlerOnSameFileWithDifferentSpellingFails() throws IOException {
+        Path logFile = tempDir.resolve("spelling").resolve("access.log");
+        Files.createDirectories(tempDir.resolve("spelling").resolve("sub"));
+
+        HttpRollingFileHandler first = open(logFile);
+        try {
+            Path sameFile = tempDir.resolve("spelling").resolve("sub").resolve("..").resolve("access.log");
+            assertThrows(OverlappingFileLockException.class, () -> open(sameFile));
+        } finally {
+            first.close();
+        }
+    }
+
+    @Test(description = "Different files behind a symbolic link and a '..' segment do not share a lock key")
+    public void testDifferentFilesBehindSymbolicLinkAreNotRejected() throws IOException {
+        Path root = tempDir.resolve("linked");
+        Path other = root.resolve("other").resolve("sub");
+        Files.createDirectories(other);
+        Path link = root.resolve("link");
+        try {
+            Files.createSymbolicLink(link, other);
+        } catch (UnsupportedOperationException | IOException e) {
+            throw new SkipException("Symbolic links cannot be created here: " + e.getMessage());
+        }
+
+        // root/link/../access.log is root/other/access.log, a different file from root/access.log.
+        HttpRollingFileHandler first = open(root.resolve("access.log"));
+        try {
+            HttpRollingFileHandler second = open(link.resolve("..").resolve("access.log"));
+            second.close();
+        } finally {
+            first.close();
+        }
     }
 
     @Test(description = "A file without rotation is never rotated, however much is written")
