@@ -105,6 +105,17 @@ public class StateUtil {
     }
 
     public static void handleIncompleteInboundMessage(HttpCarbonMessage inboundRequestMsg, String errorMessage) {
+        failInboundMessage(inboundRequestMsg, errorMessage);
+        LOG.warn(errorMessage);
+    }
+
+    /**
+     * Ends the body of an inbound message with a failure, so its reader gets the error, without logging it.
+     *
+     * @param inboundRequestMsg the inbound message
+     * @param errorMessage      why the body ended
+     */
+    public static void failInboundMessage(HttpCarbonMessage inboundRequestMsg, String errorMessage) {
         LastHttpContent lastHttpContent = new DefaultLastHttpContent();
         DecoderException exception = new DecoderException(errorMessage);
         lastHttpContent.setDecoderResult(DecoderResult.failure(exception));
@@ -117,7 +128,6 @@ public class StateUtil {
             }
             inboundRequestMsg.notifyContentFailure(exception);
         }
-        LOG.warn(errorMessage);
     }
 
     /**

@@ -59,6 +59,7 @@ import static io.ballerina.stdlib.http.transport.contract.Constants.IDLE_TIMEOUT
 import static io.ballerina.stdlib.http.transport.contract.Constants.OUTBOUND_RESPONSE_BODY_FAILED;
 import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_CLOSED_WHILE_WRITING_OUTBOUND_RESPONSE_BODY;
 import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_SENT_GOAWAY_WHILE_WRITING_OUTBOUND_RESPONSE_BODY;
+import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_SENT_RST_STREAM_WHILE_WRITING_OUTBOUND_RESPONSE_BODY;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.Http2StateUtil.validatePromisedStreamState;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.isFailedBodyEnd;
 
@@ -259,5 +260,13 @@ public class SendingEntityBody implements ListenerState {
         } else {
             Util.addResponseWriteFailureListener(outboundRespStatusFuture, channelFuture, http2OutboundRespListener);
         }
+    }
+
+    @Override
+    public void handleClientRstStream(Http2OutboundRespListener http2OutboundRespListener, int streamId) {
+        IOException reset = new IOException(REMOTE_CLIENT_SENT_RST_STREAM_WHILE_WRITING_OUTBOUND_RESPONSE_BODY);
+        outboundResponseMsg.setIoException(reset);
+        outboundRespStatusFuture.notifyHttpListener(reset);
+        LOG.debug("{} on stream {}", REMOTE_CLIENT_SENT_RST_STREAM_WHILE_WRITING_OUTBOUND_RESPONSE_BODY, streamId);
     }
 }

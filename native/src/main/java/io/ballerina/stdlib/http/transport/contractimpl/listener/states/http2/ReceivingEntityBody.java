@@ -42,7 +42,9 @@ import org.slf4j.LoggerFactory;
 
 import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_CLOSED_WHILE_READING_INBOUND_REQUEST_BODY;
 import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_SENT_GOAWAY_WHILE_READING_INBOUND_REQUEST_BODY;
+import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_SENT_RST_STREAM_WHILE_READING_INBOUND_REQUEST_BODY;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.Http2StateUtil.writeHttp2Promise;
+import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.failInboundMessage;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.handleIncompleteInboundMessage;
 import static io.netty.handler.codec.http.HttpResponseStatus.REQUEST_TIMEOUT;
 
@@ -154,5 +156,12 @@ public class ReceivingEntityBody implements ListenerState {
     private boolean isDiffered(HttpCarbonMessage sourceReqCmsg) {
         //Http resource stored in the HTTPCarbonMessage means execution waits till payload.
         return sourceReqCmsg.getProperty(HttpConstants.WAIT_FOR_FULL_REQUEST) != null;
+    }
+
+    @Override
+    public void handleClientRstStream(Http2OutboundRespListener http2OutboundRespListener, int streamId) {
+        failInboundMessage(http2OutboundRespListener.getInboundRequestMsg(),
+                           REMOTE_CLIENT_SENT_RST_STREAM_WHILE_READING_INBOUND_REQUEST_BODY);
+        LOG.debug("{} on stream {}", REMOTE_CLIENT_SENT_RST_STREAM_WHILE_READING_INBOUND_REQUEST_BODY, streamId);
     }
 }

@@ -21,6 +21,7 @@ package io.ballerina.stdlib.http.transport.contractimpl.listener.http2;
 import io.ballerina.stdlib.http.transport.contract.Constants;
 import io.ballerina.stdlib.http.transport.contract.ServerConnectorFuture;
 import io.ballerina.stdlib.http.transport.contract.exceptions.ServerConnectorException;
+import io.ballerina.stdlib.http.transport.contractimpl.Http2OutboundRespListener;
 import io.ballerina.stdlib.http.transport.contractimpl.common.states.Http2MessageStateContext;
 import io.ballerina.stdlib.http.transport.contractimpl.listener.HttpServerChannelInitializer;
 import io.ballerina.stdlib.http.transport.contractimpl.listener.states.http2.EntityBodyReceived;
@@ -28,6 +29,7 @@ import io.ballerina.stdlib.http.transport.contractimpl.listener.states.http2.Rec
 import io.ballerina.stdlib.http.transport.contractimpl.sender.http2.Http2DataEventListener;
 import io.ballerina.stdlib.http.transport.message.Http2DataFrame;
 import io.ballerina.stdlib.http.transport.message.Http2HeadersFrame;
+import io.ballerina.stdlib.http.transport.message.Http2Reset;
 import io.ballerina.stdlib.http.transport.message.HttpCarbonMessage;
 import io.ballerina.stdlib.http.transport.message.HttpCarbonRequest;
 import io.ballerina.stdlib.http.transport.message.ServerRemoteFlowControlListener;
@@ -194,9 +196,28 @@ public final class Http2SourceHandler extends ChannelInboundHandlerAdapter {
             } else {
                 sourceReqCMsg.getHttp2MessageStateContext().getListenerState().readInboundRequestBody(this, dataFrame);
             }
+        } else if (msg instanceof Http2Reset reset) {
+            onResetRead(reset.getStreamId());
         } else {
             ctx.fireChannelRead(msg);
         }
+    }
+
+    // A client's RST_STREAM ends only that stream; the other streams of the connection carry on.
+    private void onResetRead(int streamId) {
+        http2ServerChannel.getDataEventListeners().forEach(listener -> listener.onStreamReset(streamId));
+        InboundMessageHolder inboundMessageHolder = http2ServerChannel.getStreamIdRequestMap().remove(streamId);
+        if (inboundMessageHolder == null) {
+            return;
+        }
+        Http2OutboundRespListener respListener = inboundMessageHolder.getHttp2OutboundRespListener();
+        Http2MessageStateContext messageStateContext = inboundMessageHolder.getInboundMsg()
+                .getHttp2MessageStateContext();
+        if (messageStateContext != null) {
+            messageStateContext.getListenerState().handleClientRstStream(respListener, streamId);
+        }
+        respListener.removeDefaultResponseWriter();
+        respListener.removeBackPressureListener();
     }
 
     @Override

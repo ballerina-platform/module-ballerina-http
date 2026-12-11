@@ -50,6 +50,7 @@ import static io.ballerina.stdlib.http.transport.contract.Constants.HTTP_SCHEME;
 import static io.ballerina.stdlib.http.transport.contract.Constants.IDLE_TIMEOUT_TRIGGERED_WHILE_WRITING_OUTBOUND_RESPONSE_HEADERS;
 import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_CLOSED_WHILE_WRITING_OUTBOUND_RESPONSE_HEADERS;
 import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_SENT_GOAWAY_WHILE_WRITING_OUTBOUND_RESPONSE_HEADERS;
+import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_SENT_RST_STREAM_WHILE_WRITING_OUTBOUND_RESPONSE_HEADERS;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.Http2StateUtil.validatePromisedStreamState;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.isFailedBodyEnd;
 
@@ -173,5 +174,13 @@ public class SendingHeaders implements ListenerState {
         Http2StateUtil.writeHttp2ResponseHeaders(ctx, encoder, outboundRespStatusFuture, streamId, http2Headers, false,
                                                  http2OutboundRespListener, inboundRequestMsg);
         http2MessageStateContext.setHeadersSent(true);
+    }
+
+    @Override
+    public void handleClientRstStream(Http2OutboundRespListener http2OutboundRespListener, int streamId) {
+        IOException reset = new IOException(REMOTE_CLIENT_SENT_RST_STREAM_WHILE_WRITING_OUTBOUND_RESPONSE_HEADERS);
+        http2OutboundRespListener.getOutboundResponseMsg().setIoException(reset);
+        outboundRespStatusFuture.notifyHttpListener(reset);
+        LOG.debug("{} on stream {}", REMOTE_CLIENT_SENT_RST_STREAM_WHILE_WRITING_OUTBOUND_RESPONSE_HEADERS, streamId);
     }
 }

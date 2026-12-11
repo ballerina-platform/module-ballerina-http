@@ -59,6 +59,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - [Fix the pooled buffers of an inbound body never being released when the body fails part-way while it is read as a whole (`json`, `xml`, `string`, `byte[]` and `@http:Payload`), or when parsing a complete body fails before its end](https://github.com/ballerina-platform/ballerina-library/issues/9959)
 - [Fix the content that arrives for an inbound body after the body failed, or that is queued behind the end of the body, never being released](https://github.com/ballerina-platform/ballerina-library/issues/10079)
 - [Fix a byte stream or event stream closed before the end of the body keeping the rest of the body and leaving its connection stalled; the rest of the body is now read and released](https://github.com/ballerina-platform/ballerina-library/issues/10080)
+- [Fix the HTTP/2 listener closing the whole connection when a client resets one stream; only that stream is closed now](https://github.com/ballerina-platform/ballerina-library/issues/10083)
 
 ### Changed
 

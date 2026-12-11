@@ -41,9 +41,11 @@ import org.slf4j.LoggerFactory;
 import static io.ballerina.stdlib.http.transport.contract.Constants.HTTP2_METHOD;
 import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_CLOSED_WHILE_READING_INBOUND_REQUEST_HEADERS;
 import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_SENT_GOAWAY_WHILE_READING_INBOUND_REQUEST_HEADERS;
+import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_CLIENT_SENT_RST_STREAM_WHILE_READING_INBOUND_REQUEST_HEADERS;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.Util.is100ContinueRequest;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.Http2StateUtil.notifyRequestListener;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.Http2StateUtil.setupCarbonRequest;
+import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.failInboundMessage;
 import static io.ballerina.stdlib.http.transport.contractimpl.common.states.StateUtil.handleIncompleteInboundMessage;
 import static io.netty.handler.codec.http.HttpResponseStatus.REQUEST_TIMEOUT;
 
@@ -161,5 +163,12 @@ public class ReceivingHeaders implements ListenerState {
     private HttpCarbonMessage setupHttp2CarbonMsg(Http2Headers http2Headers, int streamId) throws Http2Exception {
         return setupCarbonRequest(Util.createHttpRequestFromHttp2Headers(http2Headers, streamId), http2SourceHandler,
                                   streamId);
+    }
+
+    @Override
+    public void handleClientRstStream(Http2OutboundRespListener http2OutboundRespListener, int streamId) {
+        failInboundMessage(http2OutboundRespListener.getInboundRequestMsg(),
+                           REMOTE_CLIENT_SENT_RST_STREAM_WHILE_READING_INBOUND_REQUEST_HEADERS);
+        LOG.debug("{} on stream {}", REMOTE_CLIENT_SENT_RST_STREAM_WHILE_READING_INBOUND_REQUEST_HEADERS, streamId);
     }
 }
