@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Added
 
 - [Add support for binding XML payloads to record types, arrays of records and unions of records in the services and the clients, and for serializing record payloads as XML when the media type is XML, using the `ballerina/data.xmldata` package](https://github.com/ballerina-platform/ballerina-library/issues/9527)
+- [Add `discardBody()` to `http:Response` and `http:Request` to release the body of a received message that is not read; the body of a received message must be read, bound to a type, or discarded, and over HTTP/2 discarding a response body resets its stream](https://github.com/ballerina-platform/ballerina-library/issues/10081)
 
 ### Changed
 

@@ -77,6 +77,7 @@ import io.ballerina.stdlib.http.transport.message.Http2PushPromise;
 import io.ballerina.stdlib.http.transport.message.HttpCarbonMessage;
 import io.ballerina.stdlib.http.transport.message.HttpMessageDataStreamer;
 import io.ballerina.stdlib.http.uri.URIUtil;
+import io.ballerina.stdlib.io.channels.base.Channel;
 import io.ballerina.stdlib.io.utils.IOConstants;
 import io.ballerina.stdlib.io.utils.IOUtils;
 import io.ballerina.stdlib.mime.util.EntityBodyChannel;
@@ -332,6 +333,40 @@ public class HttpUtil {
         }
         messageObj.set(request ? REQUEST_ENTITY_FIELD : RESPONSE_ENTITY_FIELD, entityObj);
         messageObj.addNativeData(IS_BODY_BYTE_CHANNEL_ALREADY_SET, true);
+    }
+
+    /**
+     * Discards the body of an inbound request or response that the application does not read. A body that was read,
+     * bound or replaced, a body being forwarded, and the body of a message the application created are left as they
+     * are.
+     *
+     * @param messageObj Represent ballerina request/response
+     * @param isRequest  boolean representing whether the message is a request or a response
+     */
+    public static void discardInboundBody(BObject messageObj, boolean isRequest) {
+        if (messageObj.getNativeData(HttpConstants.INBOUND_BODY) == null) {
+            return;
+        }
+        HttpCarbonMessage httpCarbonMessage = (HttpCarbonMessage) messageObj.getNativeData(
+                HttpConstants.TRANSPORT_MESSAGE);
+        BObject entity = (BObject) messageObj.get(isRequest ? REQUEST_ENTITY_FIELD : RESPONSE_ENTITY_FIELD);
+        if (httpCarbonMessage == null || isEntityBodyBuilt(entity) || !httpCarbonMessage.discardUnreadBody()) {
+            return;
+        }
+        Channel byteChannel = EntityBodyHandler.getByteChannel(entity);
+        if (byteChannel != null) {
+            // Ends a byte stream that was already obtained.
+            EntityBodyHandler.closeByteChannel(byteChannel);
+            entity.addNativeData(ENTITY_BYTE_CHANNEL, null);
+        }
+        // A later read goes to the released message, even for a body without a length, which would read as empty.
+        entity.addNativeData(HttpConstants.TRANSPORT_MESSAGE, httpCarbonMessage);
+        messageObj.addNativeData(IS_BODY_BYTE_CHANNEL_ALREADY_SET, true);
+    }
+
+    private static boolean isEntityBodyBuilt(BObject entity) {
+        return EntityBodyHandler.getMessageDataSource(entity) != null
+                || EntityBodyHandler.getBodyPartArray(entity).size() > 0;
     }
 
     private static void populateEntityHeaders(BObject messageObj, BObject entity) {
@@ -760,6 +795,7 @@ public class HttpUtil {
                                               HttpCarbonMessage inboundRequestMsg) {
         inboundRequest.addNativeData(HttpConstants.TRANSPORT_MESSAGE, inboundRequestMsg);
         inboundRequest.addNativeData(HttpConstants.REQUEST, true);
+        inboundRequest.addNativeData(HttpConstants.INBOUND_BODY, true);
 
         BMap<BString, Object> mutualSslRecord = ValueCreatorUtils.createHTTPRecordValue(
                 HttpConstants.MUTUAL_SSL_HANDSHAKE_RECORD);
@@ -851,6 +887,7 @@ public class HttpUtil {
     public static void populateInboundResponse(BObject inboundResponse, BObject entity,
                                                HttpCarbonMessage inboundResponseMsg) {
         inboundResponse.addNativeData(HttpConstants.TRANSPORT_MESSAGE, inboundResponseMsg);
+        inboundResponse.addNativeData(HttpConstants.INBOUND_BODY, true);
         int statusCode = inboundResponseMsg.getHttpStatusCode();
         inboundResponse.set(HttpConstants.RESPONSE_STATUS_CODE_FIELD, (long) statusCode);
         String reasonPhrase = inboundResponseMsg.getReasonPhrase();

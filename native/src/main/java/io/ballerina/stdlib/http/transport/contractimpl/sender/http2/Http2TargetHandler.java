@@ -101,6 +101,28 @@ public class Http2TargetHandler extends ChannelDuplexHandler {
     }
 
     /**
+     * Resets the stream of a response whose body is discarded, so that the server stops sending it. The termination is
+     * claimed first, so the closed stream is not reported as a failure. A stream that has ended, or whose request is
+     * still being sent, is left as it is and its body is drained instead.
+     *
+     * @param ctx               the channel handler context
+     * @param streamId          the stream of the response
+     * @param outboundMsgHolder the message the response belongs to
+     */
+    public void cancelDiscardedResponse(ChannelHandlerContext ctx, int streamId, OutboundMsgHolder outboundMsgHolder) {
+        ctx.executor().execute(() -> {
+            if (http2ClientChannel.getInFlightMessage(streamId) != outboundMsgHolder
+                    || http2ClientChannel.isRequestStillSending(streamId)
+                    || !outboundMsgHolder.claimStreamTermination()) {
+                return;
+            }
+            resetStream(ctx, streamId, Http2Error.CANCEL);
+            // Ends the discarded body, as its end will not arrive.
+            outboundMsgHolder.getResponse().addHttpContent(new DefaultLastHttpContent());
+        });
+    }
+
+    /**
      * Gets the associated {@code Http2Connection}.
      *
      * @return the associated Http2Connection

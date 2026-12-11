@@ -100,6 +100,10 @@ public class ExternRequest {
         return HttpUtil.getEntity(requestObj, true, true, false);
     }
 
+    public static void discardBody(BObject requestObj) {
+        HttpUtil.discardInboundBody(requestObj, true);
+    }
+
     public static boolean checkEntityBodyAvailability(BObject requestObj) {
         BObject entityObj = (BObject) requestObj.get(REQUEST_ENTITY_FIELD);
         return lengthHeaderCheck(requestObj) || EntityBodyHandler.checkEntityBodyAvailability(entityObj);

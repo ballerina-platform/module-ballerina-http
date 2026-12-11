@@ -73,6 +73,7 @@ public client isolated class FailoverClient {
     }
 
     # The POST resource function implementation of the Failover Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + message - An HTTP outbound request or any allowed payload
@@ -89,6 +90,7 @@ public client isolated class FailoverClient {
     } external;
 
     # The POST remote function implementation of the Failover Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + message - An HTTP outbound request or any allowed payload
@@ -118,6 +120,7 @@ public client isolated class FailoverClient {
     }
 
     # The PUT resource function implementation of the Failover Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + message - An HTTP outbound request or any allowed payload
@@ -134,6 +137,7 @@ public client isolated class FailoverClient {
     } external;
 
     # The PUT remote function  implementation of the Failover Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + message - An HTTP outbound request or any allowed payload
@@ -163,6 +167,7 @@ public client isolated class FailoverClient {
     }
 
     # The PATCH resource function implementation of the Failover Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + message - An HTTP outbound request or any allowed payload
@@ -179,6 +184,7 @@ public client isolated class FailoverClient {
     } external;
 
     # The PATCH remote function implementation of the Failover Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + message - An HTTP outbound request or any allowed payload
@@ -208,6 +214,7 @@ public client isolated class FailoverClient {
     }
 
     # The DELETE resource function implementation of the Failover Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + message - An optional HTTP outbound request or any allowed payload
@@ -224,6 +231,7 @@ public client isolated class FailoverClient {
     } external;
 
     # The DELETE remote function implementation of the Failover Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + message - An optional HTTP outbound request message or any allowed payload
@@ -253,6 +261,7 @@ public client isolated class FailoverClient {
     }
 
     # The HEAD resource function implementation of the Failover Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + headers - The entity headers
@@ -265,6 +274,7 @@ public client isolated class FailoverClient {
     } external;
 
     # The HEAD remote function implementation of the Failover Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + headers - The entity headers
@@ -282,6 +292,7 @@ public client isolated class FailoverClient {
     }
 
     # The GET resource function implementation of the Failover Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + headers - The entity headers
@@ -296,6 +307,7 @@ public client isolated class FailoverClient {
     } external;
 
     # The GET remote function implementation of the Failover Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + headers - The entity headers
@@ -321,6 +333,7 @@ public client isolated class FailoverClient {
     }
 
     # The OPTIONS resource function implementation of the Failover Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + headers - The entity headers
@@ -335,6 +348,7 @@ public client isolated class FailoverClient {
     } external;
 
     # The OPTIONS remote function implementation of the Failover Connector.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + headers - The entity headers
@@ -360,6 +374,7 @@ public client isolated class FailoverClient {
     }
 
     # Invokes an HTTP call with the specified HTTP method.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + httpVerb - HTTP verb value
     # + path - Resource path
@@ -391,6 +406,7 @@ public client isolated class FailoverClient {
     }
 
     # Invokes an HTTP call using the incoming request's HTTP method.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + request - An HTTP request
@@ -437,6 +453,7 @@ public client isolated class FailoverClient {
     }
 
     # Retrieves the `http:Response` for a previously-submitted request.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + httpFuture - The `http:HttpFuture` related to a previous asynchronous invocation
     # + return - An `http:Response` message or else an `http:ClientError` if the invocation fails
@@ -462,6 +479,7 @@ public client isolated class FailoverClient {
     }
 
     # Retrieves the promised server push `http:Response` message.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + promise - The related `http:PushPromise`
     # + return - A promised `http:Response` message or else an `http:ClientError` if the invocation fails
