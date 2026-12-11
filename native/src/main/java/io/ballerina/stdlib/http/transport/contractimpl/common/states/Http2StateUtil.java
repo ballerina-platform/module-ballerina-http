@@ -218,6 +218,10 @@ public final class Http2StateUtil {
         // Update streamIds
         pushPromise.setPromisedStreamId(promisedStreamId);
         pushPromise.setStreamId(originalStreamId);
+        // Netty fails a PUSH_PROMISE after a received GOAWAY as a connection error, which would close the open streams.
+        if (conn.goAwayReceived()) {
+            throw new Http2Exception(Http2Error.REFUSED_STREAM, PROMISED_STREAM_REJECTED_ERROR);
+        }
         // Construct http request
         HttpRequest httpRequest = pushPromise.getHttpRequest();
         httpRequest.headers().add(HttpConversionUtil.ExtensionHeaderNames.SCHEME.text(), HTTP_SCHEME);

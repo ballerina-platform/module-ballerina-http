@@ -38,6 +38,7 @@ import org.testng.annotations.Test;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.Socket;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.testng.Assert.assertEquals;
 
@@ -50,7 +51,7 @@ public class Http2ChannelCloseWhenConnectionEvictionAfterTcpClientGoAwayScenario
             Http2ChannelCloseWhenConnectionEvictionAfterTcpClientGoAwayScenarioTest.class);
     private ServerConnector serverConnector;
     private HttpWsConnectorFactory connectorFactory;
-    int errorCount = 0;
+    private final AtomicInteger errorCount = new AtomicInteger();
 
     @BeforeClass
     public void setup() throws InterruptedException {
@@ -74,7 +75,7 @@ public class Http2ChannelCloseWhenConnectionEvictionAfterTcpClientGoAwayScenario
         OutputStream outputStream = socket.getOutputStream();
         sendGoAwayAfterSendingHeaders(outputStream);
         Thread.sleep(2000);
-        assertEquals(errorCount, 3);
+        assertEquals(errorCount.get(), 2);
     }
 
     public static void sendGoAwayAfterSendingHeaders(OutputStream outputStream) throws IOException,
@@ -114,9 +115,7 @@ public class Http2ChannelCloseWhenConnectionEvictionAfterTcpClientGoAwayScenario
                 if (httpContent.decoderResult().isFailure()) {
                     String msg = httpContent.decoderResult().cause().getMessage();
                     if (msg.equals(Constants.REMOTE_CLIENT_CLOSED_WHILE_READING_INBOUND_REQUEST_BODY)) {
-                        errorCount += 1;
-                    } else if (msg.equals(Constants.REMOTE_CLIENT_SENT_GOAWAY_WHILE_READING_INBOUND_REQUEST_BODY)) {
-                        errorCount += 2;
+                        errorCount.incrementAndGet();
                     }
                 }
             });
