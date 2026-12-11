@@ -179,6 +179,10 @@ public class HttpMessageDataStreamer {
             chunkFinished = true;
             byteBuffer = null;
             releaseHttpContent();    //fix memory leak issue in error path
+            if (!(httpContent instanceof LastHttpContent)) {
+                // Closed before the end of the body: what is queued, or still to arrive, has no reader.
+                httpCarbonMessage.discardBody();
+            }
             super.close();
         }
 
