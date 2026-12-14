@@ -35,6 +35,19 @@ public type Stock record {|
 
 service /dataBinding on generalListener {
 
+    resource function post unknownType/str(@http:Payload string p) returns string => "[" + p + "]";
+
+    resource function post unknownType/nilableStr(@http:Payload string? p) returns string => "[" + (p ?: "()") + "]";
+
+    resource function post unknownType/char(@http:Payload string:Char p) returns string => "[" + p + "]";
+
+    resource function post unknownType/finite(@http:Payload "left"|"right" p) returns string => "[" + p + "]";
+
+    resource function post unknownType/nilableXml(@http:Payload xml? p) returns string => p is () ? "()" : p.toString();
+
+    resource function post unknownType/nilableBytes(@http:Payload byte[]? p) returns string =>
+        p is () ? "()" : p.length().toString();
+
     resource function 'default body1(http:Caller caller, @http:Payload string person, http:Request req) returns error? {
         json responseJson = {"Person": person};
         check caller->respond(responseJson);
@@ -302,6 +315,42 @@ function testDataBindingWithoutContentType() {
     } else {
         test:assertFail(msg = "Found unexpected output type: " + response.message());
     }
+}
+
+// The payload builder is chosen by the declared type when the media type is unknown: nilable and subtypes of
+// string, xml and byte[] are treated as the type itself.
+@test:Config {}
+function testDataBindingByTypeWhenMediaTypeIsUnknown() returns error? {
+    string unknown = "application/x-unknown";
+    http:Request req = new;
+    req.setBinaryPayload("hello".toBytes(), unknown);
+    common:assertTextPayload((check dataBindingClient->post("/dataBinding/unknownType/str", req)).getTextPayload(),
+        "[hello]");
+
+    req = new;
+    req.setBinaryPayload("hello".toBytes(), unknown);
+    common:assertTextPayload((check dataBindingClient->post("/dataBinding/unknownType/nilableStr", req)).getTextPayload(),
+        "[hello]");
+
+    req = new;
+    req.setBinaryPayload("a".toBytes(), unknown);
+    common:assertTextPayload((check dataBindingClient->post("/dataBinding/unknownType/char", req)).getTextPayload(),
+        "[a]");
+
+    req = new;
+    req.setBinaryPayload("left".toBytes(), unknown);
+    common:assertTextPayload((check dataBindingClient->post("/dataBinding/unknownType/finite", req)).getTextPayload(),
+        "[left]");
+
+    req = new;
+    req.setBinaryPayload("<a>b</a>".toBytes(), unknown);
+    common:assertTextPayload((check dataBindingClient->post("/dataBinding/unknownType/nilableXml", req)).getTextPayload(),
+        "<a>b</a>");
+
+    req = new;
+    req.setBinaryPayload("hello".toBytes(), unknown);
+    common:assertTextPayload((check dataBindingClient->post("/dataBinding/unknownType/nilableBytes", req)).getTextPayload(),
+        "5");
 }
 
 //Test data binding with incompatible content-type leads to an error

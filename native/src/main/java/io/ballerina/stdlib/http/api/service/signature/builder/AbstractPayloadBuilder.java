@@ -19,6 +19,7 @@
 package io.ballerina.stdlib.http.api.service.signature.builder;
 
 import io.ballerina.runtime.api.types.ArrayType;
+import io.ballerina.runtime.api.types.FiniteType;
 import io.ballerina.runtime.api.types.MapType;
 import io.ballerina.runtime.api.types.Type;
 import io.ballerina.runtime.api.types.TypeTags;
@@ -26,6 +27,7 @@ import io.ballerina.runtime.api.types.TypedescType;
 import io.ballerina.runtime.api.types.UnionType;
 import io.ballerina.runtime.api.utils.TypeUtils;
 import io.ballerina.runtime.api.values.BObject;
+import io.ballerina.runtime.api.values.BString;
 import io.ballerina.runtime.api.values.BTypedesc;
 import io.ballerina.stdlib.mime.util.HeaderUtil;
 
@@ -35,10 +37,16 @@ import java.util.Locale;
 import static io.ballerina.runtime.api.types.TypeTags.ARRAY_TAG;
 import static io.ballerina.runtime.api.types.TypeTags.BYTE_ARRAY_TAG;
 import static io.ballerina.runtime.api.types.TypeTags.BYTE_TAG;
+import static io.ballerina.runtime.api.types.TypeTags.CHAR_STRING_TAG;
+import static io.ballerina.runtime.api.types.TypeTags.FINITE_TYPE_TAG;
 import static io.ballerina.runtime.api.types.TypeTags.MAP_TAG;
 import static io.ballerina.runtime.api.types.TypeTags.NULL_TAG;
 import static io.ballerina.runtime.api.types.TypeTags.STRING_TAG;
+import static io.ballerina.runtime.api.types.TypeTags.XML_COMMENT_TAG;
+import static io.ballerina.runtime.api.types.TypeTags.XML_ELEMENT_TAG;
+import static io.ballerina.runtime.api.types.TypeTags.XML_PI_TAG;
 import static io.ballerina.runtime.api.types.TypeTags.XML_TAG;
+import static io.ballerina.runtime.api.types.TypeTags.XML_TEXT_TAG;
 
 /**
  * The abstract class to build and convert the payload based on the content-type header. If the content type is not
@@ -99,16 +107,45 @@ public abstract class AbstractPayloadBuilder {
     }
 
     private static AbstractPayloadBuilder getBuilderFromType(Type payloadType, boolean laxDataBinding) {
-        switch (payloadType.getTag()) {
+        Type effectiveType = getNonNilableType(payloadType);
+        switch (effectiveType.getTag()) {
             case STRING_TAG:
+            case CHAR_STRING_TAG:
                 return new StringPayloadBuilder(payloadType);
+            case FINITE_TYPE_TAG:
+                if (isFiniteStringType((FiniteType) effectiveType)) {
+                    return new StringPayloadBuilder(payloadType);
+                }
+                return new JsonPayloadBuilder(payloadType, laxDataBinding);
             case XML_TAG:
+            case XML_ELEMENT_TAG:
+            case XML_COMMENT_TAG:
+            case XML_PI_TAG:
+            case XML_TEXT_TAG:
                 return new XmlPayloadBuilder(payloadType, laxDataBinding);
             case ARRAY_TAG:
-                return new ArrayBuilder(payloadType, laxDataBinding);
+                return new ArrayBuilder(effectiveType, laxDataBinding);
             default:
                 return new JsonPayloadBuilder(payloadType, laxDataBinding);
         }
+    }
+
+    // Looks through the type references and a union of one type and `()`, e.g. `string?` gives `string`.
+    private static Type getNonNilableType(Type type) {
+        Type impliedType = TypeUtils.getImpliedType(type);
+        if (impliedType.getTag() == TypeTags.UNION_TAG) {
+            List<Type> nonNilMembers = ((UnionType) impliedType).getMemberTypes().stream()
+                    .filter(memberType -> TypeUtils.getImpliedType(memberType).getTag() != NULL_TAG).toList();
+            if (nonNilMembers.size() == 1) {
+                return getNonNilableType(nonNilMembers.get(0));
+            }
+        }
+        return impliedType;
+    }
+
+    private static boolean isFiniteStringType(FiniteType finiteType) {
+        return !finiteType.getValueSpace().isEmpty() &&
+                finiteType.getValueSpace().stream().allMatch(value -> value instanceof BString);
     }
 
     public static boolean isSubtypeOfAllowedType(Type payloadType, int targetTypeTag) {
