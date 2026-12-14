@@ -873,6 +873,8 @@ service http:InterceptableService /t on new http:Listener(preReadPayloadBindingT
 
     resource function post bytesBody(@http:Payload byte[] p) returns string => p.length().toString();
 
+    resource function post recordBody(@http:Payload PreReadStudent p) returns json => p;
+
     resource function post readonlyBytesBody(@http:Payload readonly & byte[] p) returns string =>
         p.length().toString();
 }
@@ -913,6 +915,16 @@ function testXmlBindingOfAPayloadReadAsText() returns error? {
     res = check preReadPayloadBindingClient->post("/t/readonlyBytesBody", req);
     test:assertEquals(res.statusCode, 201);
     common:assertTextPayload(res.getTextPayload(), "5");
+}
+
+// A record is bound from a JSON text that was read before the binding
+@test:Config {}
+function testRecordBindingOfAPayloadReadAsText() returns error? {
+    http:Request req = new;
+    req.setTextPayload("{\"name\":\"S\",\"module\":\"M\"}");
+    http:Response res = check preReadPayloadBindingClient->post("/t/recordBody", req);
+    test:assertEquals(res.statusCode, 201);
+    test:assertEquals(check res.getJsonPayload(), {name: "S", module: "M"});
 }
 
 // The relaxed binding also applies to a payload that was read before the binding
