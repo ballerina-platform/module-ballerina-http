@@ -135,6 +135,10 @@ service /queryparamservice on QueryBindingEP {
         return ok;
     }
 
+    resource function get flt(float f) returns string => f.toString();
+
+    resource function get flts(float[] f) returns string => f.toString();
+
     resource function get ids(int[] ids) returns string => ids.toString();
 
     resource function get strs(string[] s) returns string => s.toString();
@@ -632,6 +636,22 @@ function testDuplicateQueryValuesAreKept() returns error? {
 
     response = check queryBindingClient->get("/queryparamservice/strs?s=b,a,b");
     common:assertTextPayload(response.getTextPayload(), "[\"b\",\"a\",\"b\"]");
+}
+
+@test:Config {}
+function testStrictFloatQueryParamBinding() returns error? {
+    http:Response response = check queryBindingClient->get("/queryparamservice/flt?f=1.5");
+    common:assertTextPayload(response.getTextPayload(), "1.5");
+
+    response = check queryBindingClient->get("/queryparamservice/flts?f=1,2.5,3e2");
+    common:assertTextPayload(response.getTextPayload(), "[1.0,2.5,300.0]");
+
+    foreach string value in ["1.5d", "2f", "0x1p3", "NaN", "Infinity", "1_0"] {
+        response = check queryBindingClient->get("/queryparamservice/flt?f=" + value);
+        test:assertEquals(response.statusCode, 400, "Status code mismatched for " + value);
+        response = check queryBindingClient->get("/queryparamservice/flts?f=1," + value);
+        test:assertEquals(response.statusCode, 400, "Status code mismatched for " + value);
+    }
 }
 
 @test:Config {}
