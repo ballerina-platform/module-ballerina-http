@@ -31,6 +31,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.logging.Formatter;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
@@ -163,6 +164,10 @@ public class HttpNoRotationFileHandlerTest {
 
     @Test(description = "Different files behind a symbolic link and a '..' segment do not share a lock key")
     public void testDifferentFilesBehindSymbolicLinkAreNotRejected() throws IOException {
+        // Windows resolves a '..' segment before it follows a link, so "link/../access.log" is "access.log" there.
+        if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows")) {
+            throw new SkipException("A '..' segment after a symbolic link is resolved lexically on Windows");
+        }
         Path root = tempDir.resolve("linked");
         Path other = root.resolve("other").resolve("sub");
         Files.createDirectories(other);
