@@ -43,14 +43,17 @@ public class HeaderParam extends SignatureParam {
     private String headerName;
     private HeaderRecordParam recordParam;
     private boolean nilable;
+    private boolean defaultable;
 
     HeaderParam(String token) {
         super(token);
     }
 
-    public void initHeaderParam(Type originalType, int index, boolean requireConstraintValidation) {
+    public void initHeaderParam(Type originalType, int index, boolean requireConstraintValidation,
+                                boolean defaultable) {
         init(originalType, index, requireConstraintValidation);
         this.nilable = originalType.isNilable();
+        this.defaultable = defaultable;
         populateHeaderParamTypeTag(originalType);
     }
 
@@ -75,6 +78,10 @@ public class HeaderParam extends SignatureParam {
 
     public boolean isNilable() {
         return this.nilable;
+    }
+
+    public boolean isDefaultable() {
+        return this.defaultable;
     }
 
     public String getHeaderName() {
