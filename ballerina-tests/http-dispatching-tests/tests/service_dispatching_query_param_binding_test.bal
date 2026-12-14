@@ -817,3 +817,45 @@ function testforNegativeQueryParamterNameOverwrite() returns error? {
     result = check queryBindingClient->get("/queryparamservice/queryAnnotation/negative/q2?lastName=Anne");
     test:assertEquals(result, "Hello, Anne");
 }
+
+service /queryparamEscapes on QueryBindingEP {
+
+    resource function get params(http:Request req) returns json|error {
+        map<string[]> params = req.getQueryParams();
+        return params;
+    }
+
+    resource function get value/[string name](http:Request req) returns json {
+        string? v = req.getQueryParamValue(name);
+        return v is () ? "<nil>" : v;
+    }
+
+    resource function get values/[string name](http:Request req) returns json {
+        string[]? v = req.getQueryParamValues(name);
+        return v is () ? "<nil>" : v;
+    }
+}
+
+@test:Config {}
+function testGetQueryParamsWithMalformedEscapes() returns error? {
+    // query, params, value of "x", values of "x"
+    [string, json, json, json][] cases = [
+        ["x=%zz", {x: ["%zz"]}, "%zz", ["%zz"]],
+        ["x=abc%", {x: ["abc%"]}, "abc%", ["abc%"]],
+        ["x=%FF", {x: ["\u{FFFD}"]}, "\u{FFFD}", ["\u{FFFD}"]],
+        ["x=%4", {x: ["%4"]}, "%4", ["%4"]],
+        ["%zz=1", {"%zz": ["1"]}, "<nil>", "<nil>"],
+        ["%=1", {"%": ["1"]}, "<nil>", "<nil>"]
+    ];
+    foreach [string, json, json, json] [q, params, value, values] in cases {
+        http:Response r = check queryBindingClient->get("/queryparamEscapes/params?" + q);
+        test:assertEquals(r.statusCode, 200, q);
+        test:assertEquals(check r.getJsonPayload(), params, q);
+        r = check queryBindingClient->get("/queryparamEscapes/value/x?" + q);
+        test:assertEquals(r.statusCode, 200, q);
+        test:assertEquals(check r.getTextPayload(), value, q);
+        r = check queryBindingClient->get("/queryparamEscapes/values/x?" + q);
+        test:assertEquals(r.statusCode, 200, q);
+        test:assertEquals(values is string ? check r.getTextPayload() : check r.getJsonPayload(), values, q);
+    }
+}
