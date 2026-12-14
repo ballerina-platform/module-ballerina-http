@@ -71,12 +71,6 @@ public class DefaultFullHttpMessageFuture implements FullHttpMessageFuture {
         if (messageListener != null) {
             FullHttpMessageListener tempListener = messageListener;
             removeListener();
-            // A consumer of the whole message has no use for a body that stopped part-way, and nothing else returns
-            // the chunks it left in the queue. A reader of the body as a stream is not affected, since it never
-            // waits on this future and can still read what arrived before the failure.
-            if (!httpCarbonMessage.isLastHttpContentArrived()) {
-                httpCarbonMessage.releaseQueuedEntities();
-            }
             tempListener.onError(error);
             this.error = null;
         }
