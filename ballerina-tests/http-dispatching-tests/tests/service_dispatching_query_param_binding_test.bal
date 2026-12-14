@@ -135,6 +135,10 @@ service /queryparamservice on QueryBindingEP {
         return ok;
     }
 
+    resource function get ids(int[] ids) returns string => ids.toString();
+
+    resource function get strs(string[] s) returns string => s.toString();
+
     resource function get petsArr(Count[] count) returns http:Ok {
         http:Ok ok = {body: count[0]};
         return ok;
@@ -616,6 +620,18 @@ function testTypeReferenceQueryParamBinding() returns error? {
 
     response = check queryBindingClient->get("/queryparamservice/nestedTypeRef?name=wso2");
     common:assertTextPayload(response.getTextPayload(), "wso2");
+}
+
+@test:Config {}
+function testDuplicateQueryValuesAreKept() returns error? {
+    http:Response response = check queryBindingClient->get("/queryparamservice/ids?ids=1,1,2");
+    common:assertTextPayload(response.getTextPayload(), "[1,1,2]");
+
+    response = check queryBindingClient->get("/queryparamservice/ids?ids=1&ids=1&ids=2");
+    common:assertTextPayload(response.getTextPayload(), "[1,1,2]");
+
+    response = check queryBindingClient->get("/queryparamservice/strs?s=b,a,b");
+    common:assertTextPayload(response.getTextPayload(), "[\"b\",\"a\",\"b\"]");
 }
 
 @test:Config {}
