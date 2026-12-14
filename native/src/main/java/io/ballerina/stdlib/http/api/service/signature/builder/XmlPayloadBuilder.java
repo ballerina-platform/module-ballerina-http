@@ -50,7 +50,7 @@ public class XmlPayloadBuilder extends AbstractPayloadBuilder {
     @Override
     public Object getValue(BObject entity, boolean readonly) {
         if (allowedList.stream().anyMatch(allowedTag -> isSubtypeOfAllowedType(payloadType, allowedTag))) {
-            BXml bxml = EntityBodyHandler.constructXmlDataSource(entity);
+            BXml bxml = XmlDataSourceBuilder.construct(entity);
             EntityBodyHandler.addMessageDataSource(entity, bxml);
             if (readonly) {
                 bxml.freezeDirect();
@@ -58,7 +58,7 @@ public class XmlPayloadBuilder extends AbstractPayloadBuilder {
             return bxml;
         }
         if (XmlToRecordConverter.isBindableType(payloadType)) {
-            BXml bxml = EntityBodyHandler.constructXmlDataSource(entity);
+            BXml bxml = XmlDataSourceBuilder.construct(entity);
             EntityBodyHandler.addMessageDataSource(entity, bxml);
             return XmlToRecordConverter.convert(payloadType, bxml, laxDataBinding, readonly);
         }

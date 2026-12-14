@@ -36,6 +36,7 @@ import io.ballerina.stdlib.constraint.Constraints;
 import io.ballerina.stdlib.http.api.HttpConstants;
 import io.ballerina.stdlib.http.api.HttpUtil;
 import io.ballerina.stdlib.http.api.service.signature.builder.AbstractPayloadBuilder;
+import io.ballerina.stdlib.http.api.service.signature.builder.XmlDataSourceBuilder;
 import io.ballerina.stdlib.http.api.service.signature.converter.JsonToRecordConverter;
 import io.ballerina.stdlib.http.api.service.signature.converter.XmlToRecordConverter;
 import io.ballerina.stdlib.http.transport.message.HttpCarbonMessage;
@@ -168,7 +169,7 @@ public class PayloadParam implements Parameter {
         }
         if (dataSource instanceof BArray bytes && bytes.getElementType().getTag() == TypeTags.BYTE_TAG) {
             // Decoded with the charset of the entity, as when the XML payload is read from the request
-            return EntityBodyHandler.constructXmlDataSource(inRequestEntity,
+            return XmlDataSourceBuilder.construct(inRequestEntity,
                     new ByteArrayInputStream(bytes.getBytes()));
         }
         return null;
