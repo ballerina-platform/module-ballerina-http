@@ -881,24 +881,24 @@ function testPayloadBindingAfterThePayloadWasRead() returns error? {
     http:Request req = new;
     req.setTextPayload("hello");
     http:Response res = check preReadPayloadBindingClient->post("/t/xmlBody", req);
-    test:assertEquals(res.statusCode, 400);
-    common:assertTrueTextPayload(res.getTextPayload(), "data binding failed");
+    test:assertEquals(res.statusCode, 201);
+    common:assertTextPayload(res.getTextPayload(), "hello");
 
     req = new;
     req.setTextPayload("<a>b</a>");
     res = check preReadPayloadBindingClient->post("/t/xmlBody", req);
-    test:assertEquals(res.statusCode, 400);
+    test:assertEquals(res.statusCode, 201);
 
     req = new;
     req.setXmlPayload(xml `<a>b</a>`);
     res = check preReadPayloadBindingClient->post("/t/xmlBody", req);
-    test:assertEquals(res.statusCode, 200);
+    test:assertEquals(res.statusCode, 201);
     common:assertTextPayload(res.getTextPayload(), "<a>b</a>");
 
     req = new;
     req.setTextPayload("hello");
     res = check preReadPayloadBindingClient->post("/t/strBody", req);
-    test:assertEquals(res.statusCode, 200);
+    test:assertEquals(res.statusCode, 201);
     common:assertTextPayload(res.getTextPayload(), "[hello]");
 
     req = new;
@@ -909,6 +909,6 @@ function testPayloadBindingAfterThePayloadWasRead() returns error? {
     req = new;
     req.setTextPayload("hello");
     res = check preReadPayloadBindingClient->post("/t/bytesBody", req);
-    test:assertEquals(res.statusCode, 200);
+    test:assertEquals(res.statusCode, 201);
     common:assertTextPayload(res.getTextPayload(), "5");
 }

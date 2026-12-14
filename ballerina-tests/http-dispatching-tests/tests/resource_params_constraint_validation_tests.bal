@@ -358,11 +358,11 @@ function testValidDefaultOfConstrainedParams() returns error? {
     test:assertEquals(res.statusCode, 200, "Status code mismatched");
     test:assertEquals(check res.getJsonPayload(), {id: 1, name: "20"});
 
-    res = check constraintResourceParamValidationClient->/users12({x\-age: 30});
+    res = check constraintResourceParamValidationClient->/users12({x\-age: "30"});
     test:assertEquals(res.statusCode, 200, "Status code mismatched");
     test:assertEquals(check res.getJsonPayload(), {id: 1, name: "30"});
 
-    res = check constraintResourceParamValidationClient->/users12({x\-age: 5});
+    res = check constraintResourceParamValidationClient->/users12({x\-age: "5"});
     test:assertEquals(res.statusCode, 400, "Status code mismatched");
 }
 

@@ -323,34 +323,35 @@ function testDataBindingWithoutContentType() {
 function testDataBindingByTypeWhenMediaTypeIsUnknown() returns error? {
     string unknown = "application/x-unknown";
     http:Request req = new;
+    http:Response response;
     req.setBinaryPayload("hello".toBytes(), unknown);
-    common:assertTextPayload((check dataBindingClient->post("/dataBinding/unknownType/str", req)).getTextPayload(),
-        "[hello]");
+    response = check dataBindingClient->post("/dataBinding/unknownType/str", req);
+    common:assertTextPayload(response.getTextPayload(), "[hello]");
 
     req = new;
     req.setBinaryPayload("hello".toBytes(), unknown);
-    common:assertTextPayload((check dataBindingClient->post("/dataBinding/unknownType/nilableStr", req)).getTextPayload(),
-        "[hello]");
+    response = check dataBindingClient->post("/dataBinding/unknownType/nilableStr", req);
+    common:assertTextPayload(response.getTextPayload(), "[hello]");
 
     req = new;
     req.setBinaryPayload("a".toBytes(), unknown);
-    common:assertTextPayload((check dataBindingClient->post("/dataBinding/unknownType/char", req)).getTextPayload(),
-        "[a]");
+    response = check dataBindingClient->post("/dataBinding/unknownType/char", req);
+    common:assertTextPayload(response.getTextPayload(), "[a]");
 
     req = new;
     req.setBinaryPayload("left".toBytes(), unknown);
-    common:assertTextPayload((check dataBindingClient->post("/dataBinding/unknownType/finite", req)).getTextPayload(),
-        "[left]");
+    response = check dataBindingClient->post("/dataBinding/unknownType/finite", req);
+    common:assertTextPayload(response.getTextPayload(), "[left]");
 
     req = new;
     req.setBinaryPayload("<a>b</a>".toBytes(), unknown);
-    common:assertTextPayload((check dataBindingClient->post("/dataBinding/unknownType/nilableXml", req)).getTextPayload(),
-        "<a>b</a>");
+    response = check dataBindingClient->post("/dataBinding/unknownType/nilableXml", req);
+    common:assertTextPayload(response.getTextPayload(), "<a>b</a>");
 
     req = new;
     req.setBinaryPayload("hello".toBytes(), unknown);
-    common:assertTextPayload((check dataBindingClient->post("/dataBinding/unknownType/nilableBytes", req)).getTextPayload(),
-        "5");
+    response = check dataBindingClient->post("/dataBinding/unknownType/nilableBytes", req);
+    common:assertTextPayload(response.getTextPayload(), "5");
 }
 
 //Test data binding with incompatible content-type leads to an error
