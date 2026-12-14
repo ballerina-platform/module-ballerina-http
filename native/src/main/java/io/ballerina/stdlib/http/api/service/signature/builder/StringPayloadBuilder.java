@@ -56,19 +56,19 @@ public class StringPayloadBuilder extends AbstractPayloadBuilder {
     }
 
     private Object createValue(Type declaredType, boolean readonly, BString dataSource) {
-        Type payloadType = TypeUtils.getImpliedType(declaredType);
-        if (payloadType.getTag() == TypeTags.STRING_TAG) {
+        Type effectiveType = TypeUtils.getImpliedType(declaredType);
+        if (effectiveType.getTag() == TypeTags.STRING_TAG) {
             return dataSource;
-        } else if (payloadType.getTag() == TypeTags.CHAR_STRING_TAG ||
-                payloadType.getTag() == TypeTags.FINITE_TYPE_TAG) {
+        } else if (effectiveType.getTag() == TypeTags.CHAR_STRING_TAG ||
+                effectiveType.getTag() == TypeTags.FINITE_TYPE_TAG) {
             // A subtype of string, so the value is checked against it, which fails with a binding error
-            return ValueUtils.convert(dataSource, payloadType);
-        } else if (payloadType.getTag() == TypeTags.ARRAY_TAG) {
-            return StringToByteArrayConverter.convert((ArrayType) payloadType, dataSource, readonly);
-        } else if (payloadType.getTag() == TypeTags.MAP_TAG) {
-            return UrlEncodedStringToMapConverter.convert((MapType) payloadType, dataSource, readonly);
-        } else if (payloadType.getTag() == TypeTags.UNION_TAG) {
-            List<Type> memberTypes = ((UnionType) payloadType).getMemberTypes();
+            return ValueUtils.convert(dataSource, effectiveType);
+        } else if (effectiveType.getTag() == TypeTags.ARRAY_TAG) {
+            return StringToByteArrayConverter.convert((ArrayType) effectiveType, dataSource, readonly);
+        } else if (effectiveType.getTag() == TypeTags.MAP_TAG) {
+            return UrlEncodedStringToMapConverter.convert((MapType) effectiveType, dataSource, readonly);
+        } else if (effectiveType.getTag() == TypeTags.UNION_TAG) {
+            List<Type> memberTypes = ((UnionType) effectiveType).getMemberTypes();
             for (Type memberType : memberTypes) {
                 try {
                     return createValue(memberType, readonly, dataSource);

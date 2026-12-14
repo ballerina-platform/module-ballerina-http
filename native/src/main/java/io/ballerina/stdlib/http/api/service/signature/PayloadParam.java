@@ -192,25 +192,8 @@ public class PayloadParam implements Parameter {
             }
             switch (payloadType.getTag()) {
                 case TypeTags.ARRAY_TAG:
-                    int actualTypeTag = TypeUtils.getReferredType(((ArrayType) payloadType).getElementType()).getTag();
-                    if (actualTypeTag == TypeTags.BYTE_TAG) {
-                        if (dataSource instanceof BString text) {
-                            dataSource = ValueCreator.createArrayValue(
-                                    text.getValue().getBytes(StandardCharsets.UTF_8));
-                        }
-                        Object bytes = ValueUtils.convert(dataSource, payloadType);
-                        if (readonly && bytes instanceof BRefValue refValue) {
-                            refValue.freezeDirect();
-                        }
-                        paramFeed[index] = validateConstraints(bytes);
-                    } else if (actualTypeTag == TypeTags.RECORD_TYPE_TAG) {
-                        dataSource = JsonToRecordConverter.convertJsonValue(payloadType, toJson(dataSource), readonly,
-                                laxDataBinding);
-                        paramFeed[index]  = validateConstraints(dataSource);
-                    } else {
-                        throw HttpUtil.createHttpError("incompatible element type found inside an array " +
-                                                       ((ArrayType) payloadType).getElementType().getName());
-                    }
+                    paramFeed[index] = validateConstraints(convertAlreadyBuiltArrayPayload((ArrayType) payloadType,
+                                                                                           dataSource));
                     break;
                 case TypeTags.RECORD_TYPE_TAG:
                     dataSource = JsonToRecordConverter.convertJsonValue(payloadType, toJson(dataSource), readonly,
@@ -227,6 +210,23 @@ public class PayloadParam implements Parameter {
             String message = "data binding failed: " + HttpUtil.getPrintableErrorMsg(ex);
             throw HttpUtil.createHttpStatusCodeError(INTERNAL_PAYLOAD_BINDING_LISTENER_ERROR, message);
         }
+    }
+
+    private Object convertAlreadyBuiltArrayPayload(ArrayType payloadType, Object dataSource) {
+        int actualTypeTag = TypeUtils.getReferredType(payloadType.getElementType()).getTag();
+        if (actualTypeTag == TypeTags.BYTE_TAG) {
+            Object bytesSource = dataSource instanceof BString text ?
+                    ValueCreator.createArrayValue(text.getValue().getBytes(StandardCharsets.UTF_8)) : dataSource;
+            Object bytes = ValueUtils.convert(bytesSource, payloadType);
+            if (readonly && bytes instanceof BRefValue refValue) {
+                refValue.freezeDirect();
+            }
+            return bytes;
+        } else if (actualTypeTag == TypeTags.RECORD_TYPE_TAG) {
+            return JsonToRecordConverter.convertJsonValue(payloadType, toJson(dataSource), readonly, laxDataBinding);
+        }
+        throw HttpUtil.createHttpError("incompatible element type found inside an array " +
+                                       payloadType.getElementType().getName());
     }
 
     // The value that was read earlier, as text, binary or JSON, is converted to the declared type, which fails with a
