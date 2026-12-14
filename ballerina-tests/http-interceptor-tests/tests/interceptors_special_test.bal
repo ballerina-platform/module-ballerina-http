@@ -847,3 +847,68 @@ function testReqInResponseErrorInterceptor() returns error? {
     common:assertHeaderValue(check res.getHeader("response-error-interceptor-with-req"), "true");
     common:assertHeaderValue(check res.getHeader("request-payload"), "No content");
 }
+
+service class ReadTextPayloadInterceptor {
+    *http:RequestInterceptor;
+
+    resource function 'default [string... path](http:RequestContext ctx, http:Request req)
+            returns http:NextService|error? {
+        string _ = check req.getTextPayload();
+        return ctx.next();
+    }
+}
+
+final http:Client preReadPayloadBindingClient = check new ("http://localhost:" + preReadPayloadBindingTestPort.toString(),
+    httpVersion = http:HTTP_1_1, timeout = 10);
+
+service http:InterceptableService /t on new http:Listener(preReadPayloadBindingTestPort, httpVersion = http:HTTP_1_1) {
+
+    public function createInterceptors() returns http:Interceptor[] => [new ReadTextPayloadInterceptor()];
+
+    resource function post xmlBody(@http:Payload xml p) returns string => p.toString();
+
+    resource function post strBody(@http:Payload string p) returns string => "[" + p + "]";
+
+    resource function post intBody(@http:Payload int p) returns string => p.toString();
+
+    resource function post bytesBody(@http:Payload byte[] p) returns string => p.length().toString();
+}
+
+// A payload that was read before the binding is converted to the declared type; when it cannot be, the
+// response is a binding error and not a hang.
+@test:Config {}
+function testPayloadBindingAfterThePayloadWasRead() returns error? {
+    http:Request req = new;
+    req.setTextPayload("hello");
+    http:Response res = check preReadPayloadBindingClient->post("/t/xmlBody", req);
+    test:assertEquals(res.statusCode, 400);
+    common:assertTrueTextPayload(res.getTextPayload(), "data binding failed");
+
+    req = new;
+    req.setTextPayload("<a>b</a>");
+    res = check preReadPayloadBindingClient->post("/t/xmlBody", req);
+    test:assertEquals(res.statusCode, 400);
+
+    req = new;
+    req.setXmlPayload(xml `<a>b</a>`);
+    res = check preReadPayloadBindingClient->post("/t/xmlBody", req);
+    test:assertEquals(res.statusCode, 200);
+    common:assertTextPayload(res.getTextPayload(), "<a>b</a>");
+
+    req = new;
+    req.setTextPayload("hello");
+    res = check preReadPayloadBindingClient->post("/t/strBody", req);
+    test:assertEquals(res.statusCode, 200);
+    common:assertTextPayload(res.getTextPayload(), "[hello]");
+
+    req = new;
+    req.setTextPayload("hello");
+    res = check preReadPayloadBindingClient->post("/t/intBody", req);
+    test:assertEquals(res.statusCode, 400);
+
+    req = new;
+    req.setTextPayload("hello");
+    res = check preReadPayloadBindingClient->post("/t/bytesBody", req);
+    test:assertEquals(res.statusCode, 200);
+    common:assertTextPayload(res.getTextPayload(), "5");
+}

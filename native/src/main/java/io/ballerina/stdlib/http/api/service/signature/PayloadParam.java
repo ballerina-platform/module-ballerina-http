@@ -25,6 +25,7 @@ import io.ballerina.runtime.api.types.Type;
 import io.ballerina.runtime.api.types.TypeTags;
 import io.ballerina.runtime.api.types.UnionType;
 import io.ballerina.runtime.api.utils.TypeUtils;
+import io.ballerina.runtime.api.utils.ValueUtils;
 import io.ballerina.runtime.api.utils.XmlUtils;
 import io.ballerina.runtime.api.values.BArray;
 import io.ballerina.runtime.api.values.BError;
@@ -42,6 +43,7 @@ import io.ballerina.stdlib.mime.util.EntityBodyHandler;
 import io.ballerina.stdlib.mime.util.MimeConstants;
 
 import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -188,7 +190,11 @@ public class PayloadParam implements Parameter {
                 case TypeTags.ARRAY_TAG:
                     int actualTypeTag = TypeUtils.getReferredType(((ArrayType) payloadType).getElementType()).getTag();
                     if (actualTypeTag == TypeTags.BYTE_TAG) {
-                        paramFeed[index] = validateConstraints(dataSource);
+                        if (dataSource instanceof BString text) {
+                            dataSource = ValueCreator.createArrayValue(
+                                    text.getValue().getBytes(StandardCharsets.UTF_8));
+                        }
+                        paramFeed[index] = validateConstraints(ValueUtils.convert(dataSource, payloadType));
                     } else if (actualTypeTag == TypeTags.RECORD_TYPE_TAG) {
                         dataSource = JsonToRecordConverter.convert(payloadType, inRequestEntity, readonly,
                                 laxDataBinding);
@@ -203,7 +209,9 @@ public class PayloadParam implements Parameter {
                     paramFeed[index]  = validateConstraints(dataSource);
                     break;
                 default:
-                    paramFeed[index] = validateConstraints(dataSource);
+                    // The value that was read earlier, as text, binary or JSON, is converted to the declared
+                    // type, which fails with a binding error when it cannot be.
+                    paramFeed[index] = validateConstraints(ValueUtils.convert(dataSource, payloadType));
             }
         } catch (BError ex) {
             if (INTERNAL_PAYLOAD_VALIDATION_LISTENER_ERROR.getErrorName().equals(ex.getType().getName())) {
