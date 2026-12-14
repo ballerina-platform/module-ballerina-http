@@ -24,6 +24,7 @@ import io.ballerina.runtime.api.types.IntersectionType;
 import io.ballerina.runtime.api.types.Type;
 import io.ballerina.runtime.api.types.TypeTags;
 import io.ballerina.runtime.api.types.UnionType;
+import io.ballerina.runtime.api.utils.JsonUtils;
 import io.ballerina.runtime.api.utils.TypeUtils;
 import io.ballerina.runtime.api.utils.ValueUtils;
 import io.ballerina.runtime.api.utils.XmlUtils;
@@ -233,12 +234,22 @@ public class PayloadParam implements Parameter {
     private Object convertAlreadyBuiltPayload(BObject inRequestEntity, Type payloadType, Object dataSource) {
         if (laxDataBinding && JsonPayloadBuilder.containsRecordType(payloadType)) {
             // Same relaxed conversion as for a payload that is read now, e.g. for `map<R>` and `R[]`
-            return JsonToRecordConverter.convert(payloadType, inRequestEntity, readonly, true);
+            Object json = dataSource;
+            if (dataSource instanceof BString text) {
+                json = JsonUtils.parse(text.getValue());
+            } else if (dataSource instanceof BArray bytes && bytes.getElementType().getTag() == TypeTags.BYTE_TAG) {
+                json = JsonUtils.parse(new String(bytes.getBytes(), StandardCharsets.UTF_8));
+            }
+            return JsonToRecordConverter.convertJsonValue(payloadType, json, readonly, true);
         }
         if (dataSource instanceof BString text && isXmlType(payloadType)) {
             // A text is parsed as XML, not converted as a string, which would make an XML text node of any text
-            // that does not start with `<`
-            return ValueUtils.convert(XmlUtils.parse(text.getValue()), payloadType);
+            // that does not start with `<`. A text that is not a well-formed document stays a text node.
+            try {
+                return ValueUtils.convert(XmlUtils.parse(text.getValue()), payloadType);
+            } catch (BError ignored) {
+                return ValueUtils.convert(dataSource, payloadType);
+            }
         }
         return ValueUtils.convert(dataSource, payloadType);
     }

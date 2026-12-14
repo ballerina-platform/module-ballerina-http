@@ -921,7 +921,7 @@ function testLaxBindingOfAPayloadReadAsText() returns error? {
     http:Request req = new;
     req.setTextPayload("{\"a\":{\"name\":\"S\",\"module\":\"M\",\"extra\":1}}");
     http:Response res = check preReadLaxPayloadBindingClient->post("/t/mapOfRecords", req);
-    test:assertEquals(res.statusCode, 201);
+    test:assertEquals(res.statusCode, 201, "body: " + (check res.getTextPayload()));
     test:assertEquals(check res.getJsonPayload(), {a: {name: "S", module: "M"}});
 
     req = new;
