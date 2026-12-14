@@ -872,6 +872,63 @@ service http:InterceptableService /t on new http:Listener(preReadPayloadBindingT
     resource function post intBody(@http:Payload int p) returns string => p.toString();
 
     resource function post bytesBody(@http:Payload byte[] p) returns string => p.length().toString();
+
+    resource function post readonlyBytesBody(@http:Payload readonly & byte[] p) returns string =>
+        p.length().toString();
+}
+
+type PreReadStudent record {|
+    string name;
+    string module;
+|};
+
+final http:Client preReadLaxPayloadBindingClient = check new (
+    "http://localhost:" + preReadLaxPayloadBindingTestPort.toString(), httpVersion = http:HTTP_1_1, timeout = 10);
+
+@http:ServiceConfig {
+    laxDataBinding: true
+}
+service http:InterceptableService /t on new http:Listener(preReadLaxPayloadBindingTestPort,
+        httpVersion = http:HTTP_1_1) {
+
+    public function createInterceptors() returns http:Interceptor[] => [new ReadTextPayloadInterceptor()];
+
+    resource function post mapOfRecords(@http:Payload map<PreReadStudent> p) returns json => p;
+
+    resource function post arrayOfRecords(@http:Payload PreReadStudent[] p) returns json => p;
+}
+
+// Text that was read before the binding is parsed as XML for an xml parameter, even when it does not start with `<`
+@test:Config {}
+function testXmlBindingOfAPayloadReadAsText() returns error? {
+    http:Request req = new;
+    req.setTextPayload("\n<a>b</a>");
+    http:Response res = check preReadPayloadBindingClient->post("/t/xmlBody", req);
+    test:assertEquals(res.statusCode, 201);
+    string body = check res.getTextPayload();
+    test:assertTrue(body.includes("<a>b</a>"), "the text was not parsed as XML: " + body);
+
+    req = new;
+    req.setTextPayload("hello");
+    res = check preReadPayloadBindingClient->post("/t/readonlyBytesBody", req);
+    test:assertEquals(res.statusCode, 201);
+    common:assertTextPayload(res.getTextPayload(), "5");
+}
+
+// The relaxed binding also applies to a payload that was read before the binding
+@test:Config {}
+function testLaxBindingOfAPayloadReadAsText() returns error? {
+    http:Request req = new;
+    req.setTextPayload("{\"a\":{\"name\":\"S\",\"module\":\"M\",\"extra\":1}}");
+    http:Response res = check preReadLaxPayloadBindingClient->post("/t/mapOfRecords", req);
+    test:assertEquals(res.statusCode, 201);
+    test:assertEquals(check res.getJsonPayload(), {a: {name: "S", module: "M"}});
+
+    req = new;
+    req.setTextPayload("[{\"name\":\"S\",\"module\":\"M\",\"extra\":1}]");
+    res = check preReadLaxPayloadBindingClient->post("/t/arrayOfRecords", req);
+    test:assertEquals(res.statusCode, 201);
+    test:assertEquals(check res.getJsonPayload(), [{name: "S", module: "M"}]);
 }
 
 // A payload that was read before the binding is converted to the declared type; when it cannot be, the

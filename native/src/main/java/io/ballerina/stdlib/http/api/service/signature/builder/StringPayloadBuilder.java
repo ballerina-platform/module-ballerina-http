@@ -23,6 +23,8 @@ import io.ballerina.runtime.api.types.MapType;
 import io.ballerina.runtime.api.types.Type;
 import io.ballerina.runtime.api.types.TypeTags;
 import io.ballerina.runtime.api.types.UnionType;
+import io.ballerina.runtime.api.utils.TypeUtils;
+import io.ballerina.runtime.api.utils.ValueUtils;
 import io.ballerina.runtime.api.values.BError;
 import io.ballerina.runtime.api.values.BObject;
 import io.ballerina.runtime.api.values.BString;
@@ -53,10 +55,14 @@ public class StringPayloadBuilder extends AbstractPayloadBuilder {
         return createValue(payloadType, readonly, dataSource);
     }
 
-    private Object createValue(Type payloadType, boolean readonly, BString dataSource) {
-        if (payloadType.getTag() == TypeTags.STRING_TAG || payloadType.getTag() == TypeTags.CHAR_STRING_TAG ||
-                payloadType.getTag() == TypeTags.FINITE_TYPE_TAG) {
+    private Object createValue(Type declaredType, boolean readonly, BString dataSource) {
+        Type payloadType = TypeUtils.getImpliedType(declaredType);
+        if (payloadType.getTag() == TypeTags.STRING_TAG) {
             return dataSource;
+        } else if (payloadType.getTag() == TypeTags.CHAR_STRING_TAG ||
+                payloadType.getTag() == TypeTags.FINITE_TYPE_TAG) {
+            // A subtype of string, so the value is checked against it, which fails with a binding error
+            return ValueUtils.convert(dataSource, payloadType);
         } else if (payloadType.getTag() == TypeTags.ARRAY_TAG) {
             return StringToByteArrayConverter.convert((ArrayType) payloadType, dataSource, readonly);
         } else if (payloadType.getTag() == TypeTags.MAP_TAG) {

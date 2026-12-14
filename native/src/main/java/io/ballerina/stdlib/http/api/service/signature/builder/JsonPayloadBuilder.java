@@ -51,6 +51,10 @@ public class JsonPayloadBuilder extends AbstractPayloadBuilder {
 
     // Whether a record type is reachable through arrays, maps, tuples and unions of the type, so that the relaxed
     // conversion also applies to e.g. `R[]` and `map<R>`.
+    public static boolean containsRecordType(Type type) {
+        return containsRecordType(type, new HashSet<>());
+    }
+
     private static boolean containsRecordType(Type type, Set<Type> visited) {
         Type impliedType = TypeUtils.getImpliedType(type);
         if (!visited.add(impliedType)) {
@@ -79,7 +83,7 @@ public class JsonPayloadBuilder extends AbstractPayloadBuilder {
         // Following can be removed based on the solution of
         // https://github.com/ballerina-platform/ballerina-lang/issues/35780
         if (isSubtypeOfAllowedType(payloadType, TypeTags.RECORD_TYPE_TAG) ||
-                (laxDataBinding && containsRecordType(payloadType, new HashSet<>()))) {
+                (laxDataBinding && containsRecordType(payloadType))) {
             return JsonToRecordConverter.convert(payloadType, entity, readonly, laxDataBinding);
         }
         Object bJson = EntityBodyHandler.constructJsonDataSource(entity);

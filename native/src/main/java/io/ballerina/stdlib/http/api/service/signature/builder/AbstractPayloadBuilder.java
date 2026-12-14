@@ -125,14 +125,14 @@ public abstract class AbstractPayloadBuilder {
             case XML_TEXT_TAG:
                 return new XmlPayloadBuilder(payloadType, laxDataBinding, contentType);
             case ARRAY_TAG:
-                return new ArrayBuilder(effectiveType, laxDataBinding);
+                return new ArrayBuilder(effectiveType, payloadType, laxDataBinding);
             default:
                 return new JsonPayloadBuilder(payloadType, laxDataBinding);
         }
     }
 
     // Looks through the type references and a union of one type and `()`, e.g. `string?` gives `string`.
-    private static Type getNonNilableType(Type type) {
+    public static Type getNonNilableType(Type type) {
         Type impliedType = TypeUtils.getImpliedType(type);
         if (impliedType.getTag() == TypeTags.UNION_TAG) {
             List<Type> nonNilMembers = ((UnionType) impliedType).getMemberTypes().stream()

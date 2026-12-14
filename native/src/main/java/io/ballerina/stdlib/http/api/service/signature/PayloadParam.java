@@ -30,12 +30,14 @@ import io.ballerina.runtime.api.utils.XmlUtils;
 import io.ballerina.runtime.api.values.BArray;
 import io.ballerina.runtime.api.values.BError;
 import io.ballerina.runtime.api.values.BObject;
+import io.ballerina.runtime.api.values.BRefValue;
 import io.ballerina.runtime.api.values.BString;
 import io.ballerina.runtime.api.values.BXml;
 import io.ballerina.stdlib.constraint.Constraints;
 import io.ballerina.stdlib.http.api.HttpConstants;
 import io.ballerina.stdlib.http.api.HttpUtil;
 import io.ballerina.stdlib.http.api.service.signature.builder.AbstractPayloadBuilder;
+import io.ballerina.stdlib.http.api.service.signature.builder.JsonPayloadBuilder;
 import io.ballerina.stdlib.http.api.service.signature.builder.XmlDataSourceBuilder;
 import io.ballerina.stdlib.http.api.service.signature.converter.JsonToRecordConverter;
 import io.ballerina.stdlib.http.api.service.signature.converter.XmlToRecordConverter;
@@ -195,7 +197,11 @@ public class PayloadParam implements Parameter {
                             dataSource = ValueCreator.createArrayValue(
                                     text.getValue().getBytes(StandardCharsets.UTF_8));
                         }
-                        paramFeed[index] = validateConstraints(ValueUtils.convert(dataSource, payloadType));
+                        Object bytes = ValueUtils.convert(dataSource, payloadType);
+                        if (readonly && bytes instanceof BRefValue refValue) {
+                            refValue.freezeDirect();
+                        }
+                        paramFeed[index] = validateConstraints(bytes);
                     } else if (actualTypeTag == TypeTags.RECORD_TYPE_TAG) {
                         dataSource = JsonToRecordConverter.convert(payloadType, inRequestEntity, readonly,
                                 laxDataBinding);
@@ -210,9 +216,8 @@ public class PayloadParam implements Parameter {
                     paramFeed[index]  = validateConstraints(dataSource);
                     break;
                 default:
-                    // The value that was read earlier, as text, binary or JSON, is converted to the declared
-                    // type, which fails with a binding error when it cannot be.
-                    paramFeed[index] = validateConstraints(ValueUtils.convert(dataSource, payloadType));
+                    paramFeed[index] = validateConstraints(convertAlreadyBuiltPayload(inRequestEntity, payloadType,
+                                                                                      dataSource));
             }
         } catch (BError ex) {
             if (INTERNAL_PAYLOAD_VALIDATION_LISTENER_ERROR.getErrorName().equals(ex.getType().getName())) {
@@ -221,6 +226,29 @@ public class PayloadParam implements Parameter {
             String message = "data binding failed: " + HttpUtil.getPrintableErrorMsg(ex);
             throw HttpUtil.createHttpStatusCodeError(INTERNAL_PAYLOAD_BINDING_LISTENER_ERROR, message);
         }
+    }
+
+    // The value that was read earlier, as text, binary or JSON, is converted to the declared type, which fails with a
+    // binding error when it cannot be.
+    private Object convertAlreadyBuiltPayload(BObject inRequestEntity, Type payloadType, Object dataSource) {
+        if (laxDataBinding && JsonPayloadBuilder.containsRecordType(payloadType)) {
+            // Same relaxed conversion as for a payload that is read now, e.g. for `map<R>` and `R[]`
+            return JsonToRecordConverter.convert(payloadType, inRequestEntity, readonly, true);
+        }
+        if (dataSource instanceof BString text && isXmlType(payloadType)) {
+            // A text is parsed as XML, not converted as a string, which would make an XML text node of any text
+            // that does not start with `<`
+            return ValueUtils.convert(XmlUtils.parse(text.getValue()), payloadType);
+        }
+        return ValueUtils.convert(dataSource, payloadType);
+    }
+
+    private static boolean isXmlType(Type payloadType) {
+        return switch (AbstractPayloadBuilder.getNonNilableType(payloadType).getTag()) {
+            case TypeTags.XML_TAG, TypeTags.XML_ELEMENT_TAG, TypeTags.XML_COMMENT_TAG, TypeTags.XML_PI_TAG,
+                 TypeTags.XML_TEXT_TAG -> true;
+            default -> false;
+        };
     }
 
     private int populateFeedWithFreshPayload(HttpCarbonMessage inboundMessage, Object[] paramFeed,

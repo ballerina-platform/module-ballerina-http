@@ -31,7 +31,7 @@ public class ParamUtilsFloatParsingTest {
 
     @DataProvider(name = "validFloats")
     public Object[][] validFloats() {
-        return new Object[][]{{"1", 1.0}, {"+1", 1.0}, {"-1.5", -1.5}, {"1.", 1.0}, {".5", 0.5}, {"2e3", 2000.0},
+        return new Object[][]{{"1", 1.0}, {"+1", 1.0}, {"-1.5", -1.5}, {".5", 0.5}, {"2e3", 2000.0},
                 {"-.5E-1", -0.05}, {"0", 0.0}};
     }
 
@@ -43,7 +43,7 @@ public class ParamUtilsFloatParsingTest {
     @DataProvider(name = "invalidFloats")
     public Object[][] invalidFloats() {
         return new Object[][]{{"1.5d"}, {"2f"}, {"0x1p3"}, {"NaN"}, {"Infinity"}, {"-Infinity"}, {" 1"}, {"1 "},
-                {"1_0"}, {"1e"}, {"e1"}, {""}, {"."}, {"+"}, {"1e999"}, {"١"}};
+                {"1."}, {"1_0"}, {"1e"}, {"e1"}, {""}, {"."}, {"+"}, {"1e999"}, {"١"}};
     }
 
     @Test(dataProvider = "invalidFloats", description = "Anything else is rejected")

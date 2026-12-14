@@ -68,7 +68,7 @@ import static io.ballerina.stdlib.http.api.HttpConstants.QUERY_PARAM;
 public class ParamUtils {
 
     private static final Pattern FLOAT_LITERAL =
-            Pattern.compile("[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?");
+            Pattern.compile("[+-]?(?:[0-9]+(?:\\.[0-9]+)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?");
 
     public static Object castParam(int targetParamTypeTag, String argValue) {
         try {

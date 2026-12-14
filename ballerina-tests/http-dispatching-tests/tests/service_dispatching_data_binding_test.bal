@@ -33,6 +33,8 @@ public type Stock record {|
     float price;
 |};
 
+type UnknownTypeName string;
+
 service /dataBinding on generalListener {
 
     resource function post unknownType/str(@http:Payload string p) returns string => "[" + p + "]";
@@ -40,6 +42,11 @@ service /dataBinding on generalListener {
     resource function post unknownType/nilableStr(@http:Payload string? p) returns string => "[" + (p ?: "()") + "]";
 
     resource function post unknownType/char(@http:Payload string:Char p) returns string => "[" + p + "]";
+
+    resource function post unknownType/nilableInts(@http:Payload int[]? p) returns string =>
+        p is () ? "()" : p.length().toString();
+
+    resource function post unknownType/alias(@http:Payload UnknownTypeName p) returns string => "[" + p + "]";
 
     resource function post unknownType/finite(@http:Payload "left"|"right" p) returns string => "[" + p + "]";
 
@@ -338,10 +345,37 @@ function testDataBindingByTypeWhenMediaTypeIsUnknown() returns error? {
     response = check dataBindingClient->post("/dataBinding/unknownType/char", req);
     common:assertTextPayload(response.getTextPayload(), "[a]");
 
+    // A value that is not of the declared subtype of string is a binding error
+    req = new;
+    req.setBinaryPayload("ab".toBytes(), unknown);
+    response = check dataBindingClient->post("/dataBinding/unknownType/char", req);
+    test:assertEquals(response.statusCode, 400);
+
     req = new;
     req.setBinaryPayload("left".toBytes(), unknown);
     response = check dataBindingClient->post("/dataBinding/unknownType/finite", req);
     common:assertTextPayload(response.getTextPayload(), "[left]");
+
+    req = new;
+    req.setBinaryPayload("up".toBytes(), unknown);
+    response = check dataBindingClient->post("/dataBinding/unknownType/finite", req);
+    test:assertEquals(response.statusCode, 400);
+
+    req = new;
+    req.setBinaryPayload("hello".toBytes(), unknown);
+    response = check dataBindingClient->post("/dataBinding/unknownType/alias", req);
+    common:assertTextPayload(response.getTextPayload(), "[hello]");
+
+    // `int[]?` keeps accepting `null`
+    req = new;
+    req.setBinaryPayload("null".toBytes(), unknown);
+    response = check dataBindingClient->post("/dataBinding/unknownType/nilableInts", req);
+    common:assertTextPayload(response.getTextPayload(), "()");
+
+    req = new;
+    req.setBinaryPayload("[1, 2]".toBytes(), unknown);
+    response = check dataBindingClient->post("/dataBinding/unknownType/nilableInts", req);
+    common:assertTextPayload(response.getTextPayload(), "2");
 
     req = new;
     req.setBinaryPayload("<a>b</a>".toBytes(), unknown);
