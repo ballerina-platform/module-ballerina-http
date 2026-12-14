@@ -169,8 +169,8 @@ public class PayloadParam implements Parameter {
         }
         if (dataSource instanceof BArray bytes && bytes.getElementType().getTag() == TypeTags.BYTE_TAG) {
             // Decoded with the charset of the entity, as when the XML payload is read from the request
-            return XmlDataSourceBuilder.construct(inRequestEntity,
-                    new ByteArrayInputStream(bytes.getBytes()));
+            return XmlDataSourceBuilder.construct(new ByteArrayInputStream(bytes.getBytes()), contentType,
+                    inRequestEntity);
         }
         return null;
     }

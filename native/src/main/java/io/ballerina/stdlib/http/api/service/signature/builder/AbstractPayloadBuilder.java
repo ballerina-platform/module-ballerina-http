@@ -87,12 +87,12 @@ public abstract class AbstractPayloadBuilder {
 
     public static AbstractPayloadBuilder getBuilder(String contentType, Type payloadType, boolean laxDataBinding) {
         if (contentType == null || contentType.isEmpty()) {
-            return getBuilderFromType(payloadType, laxDataBinding);
+            return getBuilderFromType(contentType, payloadType, laxDataBinding);
         }
         contentType = contentType.toLowerCase(Locale.getDefault()).trim();
         String baseType = HeaderUtil.getHeaderValue(contentType);
         if (baseType.matches(XML_PATTERN)) {
-            return new XmlPayloadBuilder(payloadType, laxDataBinding);
+            return new XmlPayloadBuilder(payloadType, laxDataBinding, contentType);
         } else if (baseType.matches(TEXT_PATTERN)) {
             return new StringPayloadBuilder(payloadType);
         } else if (baseType.matches(URL_ENCODED_PATTERN)) {
@@ -102,11 +102,12 @@ public abstract class AbstractPayloadBuilder {
         } else if (baseType.matches(JSON_PATTERN)) {
             return new JsonPayloadBuilder(payloadType, laxDataBinding);
         } else {
-            return getBuilderFromType(payloadType, laxDataBinding);
+            return getBuilderFromType(contentType, payloadType, laxDataBinding);
         }
     }
 
-    private static AbstractPayloadBuilder getBuilderFromType(Type payloadType, boolean laxDataBinding) {
+    private static AbstractPayloadBuilder getBuilderFromType(String contentType, Type payloadType,
+                                                             boolean laxDataBinding) {
         Type effectiveType = getNonNilableType(payloadType);
         switch (effectiveType.getTag()) {
             case STRING_TAG:
@@ -122,7 +123,7 @@ public abstract class AbstractPayloadBuilder {
             case XML_COMMENT_TAG:
             case XML_PI_TAG:
             case XML_TEXT_TAG:
-                return new XmlPayloadBuilder(payloadType, laxDataBinding);
+                return new XmlPayloadBuilder(payloadType, laxDataBinding, contentType);
             case ARRAY_TAG:
                 return new ArrayBuilder(effectiveType, laxDataBinding);
             default:

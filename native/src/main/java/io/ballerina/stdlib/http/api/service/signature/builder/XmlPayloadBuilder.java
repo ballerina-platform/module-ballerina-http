@@ -38,11 +38,13 @@ import java.util.List;
 public class XmlPayloadBuilder extends AbstractPayloadBuilder {
     private final Type payloadType;
     private final boolean laxDataBinding;
+    private final String contentType;
     private static final List<Integer> allowedList = Arrays.asList(
             TypeTags.XML_TAG, TypeTags.XML_ELEMENT_TAG, TypeTags.XML_COMMENT_TAG, TypeTags.XML_PI_TAG,
             TypeTags.XML_TEXT_TAG);
 
-    public XmlPayloadBuilder(Type payloadType, boolean laxDataBinding) {
+    public XmlPayloadBuilder(Type payloadType, boolean laxDataBinding, String contentType) {
+        this.contentType = contentType;
         this.payloadType = payloadType;
         this.laxDataBinding = laxDataBinding;
     }
@@ -50,7 +52,7 @@ public class XmlPayloadBuilder extends AbstractPayloadBuilder {
     @Override
     public Object getValue(BObject entity, boolean readonly) {
         if (allowedList.stream().anyMatch(allowedTag -> isSubtypeOfAllowedType(payloadType, allowedTag))) {
-            BXml bxml = XmlDataSourceBuilder.construct(entity);
+            BXml bxml = XmlDataSourceBuilder.construct(entity, contentType);
             EntityBodyHandler.addMessageDataSource(entity, bxml);
             if (readonly) {
                 bxml.freezeDirect();
@@ -58,7 +60,7 @@ public class XmlPayloadBuilder extends AbstractPayloadBuilder {
             return bxml;
         }
         if (XmlToRecordConverter.isBindableType(payloadType)) {
-            BXml bxml = XmlDataSourceBuilder.construct(entity);
+            BXml bxml = XmlDataSourceBuilder.construct(entity, contentType);
             EntityBodyHandler.addMessageDataSource(entity, bxml);
             return XmlToRecordConverter.convert(payloadType, bxml, laxDataBinding, readonly);
         }

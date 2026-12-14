@@ -24,7 +24,6 @@ import io.ballerina.runtime.api.values.BObject;
 import io.ballerina.runtime.api.values.BXml;
 import io.ballerina.stdlib.io.channels.base.Channel;
 import io.ballerina.stdlib.mime.util.EntityBodyHandler;
-import io.ballerina.stdlib.mime.util.EntityHeaderHandler;
 import io.ballerina.stdlib.mime.util.MimeConstants;
 import io.ballerina.stdlib.mime.util.MimeUtil;
 
@@ -35,7 +34,7 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Constructs the XML value of a request entity. The body is decoded with the {@code charset} parameter of the
- * entity's media type, which the XML parsing of the mime module does not apply to a body without an encoding
+ * media type of the request, which the XML parsing of the mime module does not apply to a body without an encoding
  * declaration. A body without a charset, or with UTF-8, is parsed as before.
  */
 public final class XmlDataSourceBuilder {
@@ -46,16 +45,17 @@ public final class XmlDataSourceBuilder {
     /**
      * Constructs the XML value from the byte channel of the entity.
      *
-     * @param entity the request entity
+     * @param entity      the request entity
+     * @param contentType the media type of the request, which gives the charset
      * @return the XML value
      */
-    public static BXml construct(BObject entity) {
+    public static BXml construct(BObject entity, String contentType) {
         Channel byteChannel = EntityBodyHandler.getByteChannel(entity);
         if (byteChannel == null) {
             throw MimeUtil.createError(MimeConstants.NO_CONTENT_ERROR, "Empty xml payload");
         }
         try {
-            return construct(entity, byteChannel.getInputStream());
+            return construct(byteChannel.getInputStream(), contentType, entity);
         } catch (IOException e) {
             throw ErrorCreator.createError(StringUtils.fromString(e.getMessage()));
         } finally {
@@ -66,12 +66,13 @@ public final class XmlDataSourceBuilder {
     /**
      * Constructs the XML value from the bytes of the body.
      *
-     * @param entity      the request entity, whose media type gives the charset
      * @param inputStream the bytes of the body
+     * @param contentType the media type of the request, which gives the charset
+     * @param entity      the request entity
      * @return the XML value
      */
-    public static BXml construct(BObject entity, InputStream inputStream) {
-        Charset charset = getCharset(entity);
+    public static BXml construct(InputStream inputStream, String contentType, BObject entity) {
+        Charset charset = getCharset(contentType);
         if (charset == null) {
             return EntityBodyHandler.constructXmlDataSource(entity, inputStream);
         }
@@ -83,8 +84,7 @@ public final class XmlDataSourceBuilder {
     }
 
     // The charset to decode with, or null when the default handling applies (no charset, UTF-8 or unsupported).
-    private static Charset getCharset(BObject entity) {
-        String contentType = EntityHeaderHandler.getHeaderValue(entity, MimeConstants.CONTENT_TYPE);
+    private static Charset getCharset(String contentType) {
         if (!MimeUtil.isNotNullAndEmpty(contentType)) {
             return null;
         }
