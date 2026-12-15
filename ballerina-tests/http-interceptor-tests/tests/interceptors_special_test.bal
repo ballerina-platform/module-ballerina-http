@@ -17,6 +17,7 @@
 import ballerina/http;
 import ballerina/test;
 import ballerina/lang.runtime;
+import ballerina/lang.value;
 import ballerina/lang.'string as strings;
 import ballerina/http_test_common as common;
 
@@ -877,6 +878,12 @@ service http:InterceptableService /t on new http:Listener(preReadPayloadBindingT
 
     resource function post readonlyBytesBody(@http:Payload readonly & byte[] p) returns string =>
         p.length().toString();
+
+    resource function post nilableBytesBody(@http:Payload byte[]? p) returns string => p is () ? "nil" :
+        p.length().toString();
+
+    resource function post readonlyXmlBody(@http:Payload readonly & xml p) returns string =>
+        value:isReadOnly(p).toString();
 }
 
 type PreReadStudent record {|
@@ -898,6 +905,32 @@ service http:InterceptableService /t on new http:Listener(preReadLaxPayloadBindi
     resource function post mapOfRecords(@http:Payload map<PreReadStudent> p) returns json => p;
 
     resource function post arrayOfRecords(@http:Payload PreReadStudent[] p) returns json => p;
+
+    resource function post recordsOrString(@http:Payload PreReadStudent[]|string p) returns string =>
+        p is string ? "string:" + p : "records:" + p.length().toString();
+}
+
+service class ReadJsonPayloadInterceptor {
+    *http:RequestInterceptor;
+
+    resource function 'default [string... path](http:RequestContext ctx, http:Request req)
+            returns http:NextService|error? {
+        json _ = check req.getJsonPayload();
+        return ctx.next();
+    }
+}
+
+final http:Client preReadJsonPayloadBindingClient = check new (
+    "http://localhost:" + preReadJsonPayloadBindingTestPort.toString(), httpVersion = http:HTTP_1_1, timeout = 10);
+
+service http:InterceptableService /t on new http:Listener(preReadJsonPayloadBindingTestPort,
+        httpVersion = http:HTTP_1_1) {
+
+    public function createInterceptors() returns http:Interceptor[] => [new ReadJsonPayloadInterceptor()];
+
+    resource function post recordBody(@http:Payload PreReadStudent p) returns json => p;
+
+    resource function post strBody(@http:Payload string p) returns string => "[" + p + "]";
 }
 
 // Text that was read before the binding is parsed as XML for an xml parameter, even when it does not start with `<`
@@ -915,6 +948,60 @@ function testXmlBindingOfAPayloadReadAsText() returns error? {
     res = check preReadPayloadBindingClient->post("/t/readonlyBytesBody", req);
     test:assertEquals(res.statusCode, 201);
     common:assertTextPayload(res.getTextPayload(), "5");
+}
+
+// A text that was read before the binding is UTF-8 encoded for a nilable byte array too, and a readonly parameter
+// receives a readonly value
+@test:Config {}
+function testNilableBytesAndReadonlyXmlBindingOfAPayloadReadAsText() returns error? {
+    http:Request req = new;
+    req.setTextPayload("hello");
+    http:Response res = check preReadPayloadBindingClient->post("/t/nilableBytesBody", req);
+    test:assertEquals(res.statusCode, 201);
+    common:assertTextPayload(res.getTextPayload(), "5");
+
+    req = new;
+    req.setTextPayload("\n<a>b</a>");
+    res = check preReadPayloadBindingClient->post("/t/readonlyXmlBody", req);
+    test:assertEquals(res.statusCode, 201);
+    common:assertTextPayload(res.getTextPayload(), "true");
+}
+
+// A JSON string that was read before the binding is a string value, not a JSON text to parse again
+@test:Config {}
+function testJsonStringBindingOfAPayloadReadAsJson() returns error? {
+    http:Request req = new;
+    req.setJsonPayload("{\"name\":\"S\",\"module\":\"M\"}");
+    http:Response res = check preReadJsonPayloadBindingClient->post("/t/recordBody", req);
+    test:assertEquals(res.statusCode, 400);
+
+    req = new;
+    req.setJsonPayload({name: "S", module: "M"});
+    res = check preReadJsonPayloadBindingClient->post("/t/recordBody", req);
+    test:assertEquals(res.statusCode, 201);
+    test:assertEquals(check res.getJsonPayload(), {name: "S", module: "M"});
+
+    req = new;
+    req.setJsonPayload("{\"name\":\"S\"}");
+    res = check preReadJsonPayloadBindingClient->post("/t/strBody", req);
+    test:assertEquals(res.statusCode, 201);
+    common:assertTextPayload(res.getTextPayload(), "[{\"name\":\"S\"}]");
+}
+
+// A record in a union does not stop the other members from being tried for a payload that was read before
+@test:Config {}
+function testLaxUnionBindingOfAPayloadReadAsText() returns error? {
+    http:Request req = new;
+    req.setTextPayload("hello");
+    http:Response res = check preReadLaxPayloadBindingClient->post("/t/recordsOrString", req);
+    test:assertEquals(res.statusCode, 201, "body: " + (check res.getTextPayload()));
+    common:assertTextPayload(res.getTextPayload(), "string:hello");
+
+    req = new;
+    req.setTextPayload("[{\"name\":\"S\",\"module\":\"M\"}]");
+    res = check preReadLaxPayloadBindingClient->post("/t/recordsOrString", req);
+    test:assertEquals(res.statusCode, 201);
+    common:assertTextPayload(res.getTextPayload(), "records:1");
 }
 
 // A record is bound from a JSON text that was read before the binding

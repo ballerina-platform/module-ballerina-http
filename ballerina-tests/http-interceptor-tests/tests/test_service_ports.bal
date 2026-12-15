@@ -66,3 +66,4 @@ const int rootServiceRegisteredTestPort = 9627;
 const int singleServiceWithListenerInterceptorsTestPort = 9628;
 const int preReadPayloadBindingTestPort = 9680;
 const int preReadLaxPayloadBindingTestPort = 9681;
+const int preReadJsonPayloadBindingTestPort = 9682;

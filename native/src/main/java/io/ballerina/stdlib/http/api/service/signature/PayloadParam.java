@@ -190,18 +190,21 @@ public class PayloadParam implements Parameter {
                     return;
                 }
             }
+            // A payload that was read as JSON is already parsed, any other is raw text or bytes
+            boolean parsedJson = Boolean.TRUE.equals(inRequestEntity.getNativeData(MimeConstants.PARSE_AS_JSON));
             switch (payloadType.getTag()) {
                 case TypeTags.ARRAY_TAG:
                     paramFeed[index] = validateConstraints(convertAlreadyBuiltArrayPayload((ArrayType) payloadType,
-                                                                                           dataSource));
+                                                                                           dataSource, parsedJson));
                     break;
                 case TypeTags.RECORD_TYPE_TAG:
-                    dataSource = JsonToRecordConverter.convertJsonValue(payloadType, toJson(dataSource), readonly,
-                            laxDataBinding);
+                    dataSource = JsonToRecordConverter.convertJsonValue(payloadType, toJson(dataSource, parsedJson),
+                            readonly, laxDataBinding);
                     paramFeed[index]  = validateConstraints(dataSource);
                     break;
                 default:
-                    paramFeed[index] = validateConstraints(convertAlreadyBuiltPayload(payloadType, dataSource));
+                    paramFeed[index] = validateConstraints(convertAlreadyBuiltPayload(payloadType, dataSource,
+                                                                                      parsedJson));
             }
         } catch (BError ex) {
             if (INTERNAL_PAYLOAD_VALIDATION_LISTENER_ERROR.getErrorName().equals(ex.getType().getName())) {
@@ -212,44 +215,72 @@ public class PayloadParam implements Parameter {
         }
     }
 
-    private Object convertAlreadyBuiltArrayPayload(ArrayType payloadType, Object dataSource) {
+    private Object convertAlreadyBuiltArrayPayload(ArrayType payloadType, Object dataSource, boolean parsedJson) {
         int actualTypeTag = TypeUtils.getReferredType(payloadType.getElementType()).getTag();
         if (actualTypeTag == TypeTags.BYTE_TAG) {
-            Object bytesSource = dataSource instanceof BString text ?
-                    ValueCreator.createArrayValue(text.getValue().getBytes(StandardCharsets.UTF_8)) : dataSource;
-            Object bytes = ValueUtils.convert(bytesSource, payloadType);
-            if (readonly && bytes instanceof BRefValue refValue) {
-                refValue.freezeDirect();
-            }
-            return bytes;
+            return convertToBytes(payloadType, dataSource);
         } else if (actualTypeTag == TypeTags.RECORD_TYPE_TAG) {
-            return JsonToRecordConverter.convertJsonValue(payloadType, toJson(dataSource), readonly, laxDataBinding);
+            return JsonToRecordConverter.convertJsonValue(payloadType, toJson(dataSource, parsedJson), readonly,
+                    laxDataBinding);
         }
         throw HttpUtil.createHttpError("incompatible element type found inside an array " +
                                        payloadType.getElementType().getName());
     }
 
+    // The bytes of a payload that was read earlier as binary or text (UTF-8 encoded), converted to the declared type
+    private Object convertToBytes(Type declaredType, Object dataSource) {
+        Object bytesSource = dataSource instanceof BString text ?
+                ValueCreator.createArrayValue(text.getValue().getBytes(StandardCharsets.UTF_8)) : dataSource;
+        return freezeIfReadonly(ValueUtils.convert(bytesSource, declaredType), dataSource);
+    }
+
+    // A readonly parameter must not receive a mutable value. A value that is the cached payload itself is left as is.
+    private Object freezeIfReadonly(Object value, Object cachedPayload) {
+        if (readonly && value != cachedPayload && value instanceof BRefValue refValue) {
+            refValue.freezeDirect();
+        }
+        return value;
+    }
+
     // The value that was read earlier, as text, binary or JSON, is converted to the declared type, which fails with a
     // binding error when it cannot be.
-    private Object convertAlreadyBuiltPayload(Type payloadType, Object dataSource) {
+    private Object convertAlreadyBuiltPayload(Type payloadType, Object dataSource, boolean parsedJson) {
         if (laxDataBinding && JsonPayloadBuilder.containsRecordType(payloadType)) {
-            // Same relaxed conversion as for a payload that is read now, e.g. for `map<R>` and `R[]`
-            return JsonToRecordConverter.convertJsonValue(payloadType, toJson(dataSource), readonly, true);
+            // Same relaxed conversion as for a payload that is read now, e.g. for `map<R>` and `R[]`. A union may
+            // have a member other than the record, e.g. `R[]|string`, which is tried when this fails.
+            try {
+                return JsonToRecordConverter.convertJsonValue(payloadType, toJson(dataSource, parsedJson), readonly,
+                        true);
+            } catch (BError ignored) {
+                // fall through to the conversion by the declared type
+            }
         }
         if (dataSource instanceof BString text && isXmlType(payloadType)) {
             // A text is parsed as XML, not converted as a string, which would make an XML text node of any text
             // that does not start with `<`. A text that is not a well-formed document stays a text node.
             try {
-                return ValueUtils.convert(XmlUtils.parse(text.getValue()), payloadType);
+                return freezeIfReadonly(ValueUtils.convert(XmlUtils.parse(text.getValue()), payloadType), dataSource);
             } catch (BError ignored) {
-                return ValueUtils.convert(dataSource, payloadType);
+                return freezeIfReadonly(ValueUtils.convert(dataSource, payloadType), dataSource);
             }
         }
-        return ValueUtils.convert(dataSource, payloadType);
+        if (dataSource instanceof BString && isByteArrayType(payloadType)) {
+            return convertToBytes(payloadType, dataSource);
+        }
+        return freezeIfReadonly(ValueUtils.convert(dataSource, payloadType), dataSource);
     }
 
-    // The JSON value of a payload that was read earlier as JSON, text or binary
-    private static Object toJson(Object dataSource) {
+    private static boolean isByteArrayType(Type payloadType) {
+        return AbstractPayloadBuilder.getNonNilableType(payloadType) instanceof ArrayType arrayType &&
+                TypeUtils.getReferredType(arrayType.getElementType()).getTag() == TypeTags.BYTE_TAG;
+    }
+
+    // The JSON value of a payload that was read earlier as JSON, text or binary. A payload that was read as JSON is
+    // already parsed, and a JSON string in it must not be parsed again.
+    private static Object toJson(Object dataSource, boolean parsedJson) {
+        if (parsedJson) {
+            return dataSource;
+        }
         if (dataSource instanceof BString text) {
             return JsonUtils.parse(text.getValue());
         }
