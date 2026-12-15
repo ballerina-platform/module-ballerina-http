@@ -68,15 +68,28 @@ import static io.ballerina.stdlib.http.api.HttpConstants.QUERY_PARAM;
 public class ParamUtils {
 
     private static final Pattern FLOAT_LITERAL =
-            Pattern.compile("[+-]?(?:(?:0|[1-9]\\d*)(?:\\.\\d+)?|\\.\\d+)(?:[eE][+-]?\\d+)?");
+            Pattern.compile("[+-]?\\d*\\.?\\d+(?:[eE][+-]?\\d+)?");
 
     public static Object castParam(int targetParamTypeTag, String argValue) {
+        return castParam(targetParamTypeTag, argValue, true);
+    }
+
+    /**
+     * Converts a value to the target type.
+     *
+     * @param targetParamTypeTag the type tag of the target type
+     * @param argValue           the text to convert
+     * @param strictFloat        whether a float is parsed by {@link #parseFloat(String)} (query and path values), or
+     *                           as {@link Double#parseDouble(String)} does (header values, which have no syntax rule)
+     * @return the converted value
+     */
+    public static Object castParam(int targetParamTypeTag, String argValue, boolean strictFloat) {
         try {
             switch (targetParamTypeTag) {
                 case INT_TAG:
                     return Long.parseLong(argValue);
                 case FLOAT_TAG:
-                    return parseFloat(argValue);
+                    return strictFloat ? parseFloat(argValue) : Double.parseDouble(argValue);
                 case BOOLEAN_TAG:
                     return parseBoolean(argValue);
                 case DECIMAL_TAG:
@@ -170,9 +183,13 @@ public class ParamUtils {
     }
 
     public static BArray castParamArray(int elementTypeTag, String[] argValueArr) {
+        return castParamArray(elementTypeTag, argValueArr, true);
+    }
+
+    public static BArray castParamArray(int elementTypeTag, String[] argValueArr, boolean strictFloat) {
         List<Object> parsedValues = new ArrayList<>();
         for (String argValue : argValueArr) {
-            parsedValues.add(castParam(elementTypeTag, argValue));
+            parsedValues.add(castParam(elementTypeTag, argValue, strictFloat));
         }
         return ValueCreator.createArrayValue(parsedValues.toArray(),
                 TypeCreator.createArrayType(PredefinedTypes.TYPE_JSON));

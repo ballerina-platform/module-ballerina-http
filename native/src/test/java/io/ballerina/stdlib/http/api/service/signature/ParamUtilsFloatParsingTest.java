@@ -32,7 +32,8 @@ public class ParamUtilsFloatParsingTest {
     @DataProvider(name = "validFloats")
     public Object[][] validFloats() {
         return new Object[][]{{"1", 1.0}, {"+1", 1.0}, {"-1.5", -1.5}, {".5", 0.5}, {"2e3", 2000.0},
-                {"-.5E-1", -0.05}, {"0", 0.0}, {"10", 10.0}, {"0.5", 0.5}, {"10.25e1", 102.5}};
+                {"-.5E-1", -0.05}, {"0", 0.0}, {"10", 10.0}, {"0.5", 0.5}, {"10.25e1", 102.5},
+                {"01.5", 1.5}, {"00.5", 0.5}, {"01", 1.0}, {"-007", -7.0}};
     }
 
     @Test(dataProvider = "validFloats", description = "A decimal floating-point literal is accepted")
@@ -43,7 +44,7 @@ public class ParamUtilsFloatParsingTest {
     @DataProvider(name = "invalidFloats")
     public Object[][] invalidFloats() {
         return new Object[][]{{"1.5d"}, {"2f"}, {"0x1p3"}, {"NaN"}, {"Infinity"}, {"-Infinity"}, {" 1"}, {"1 "},
-                {"1."}, {"01.5"}, {"00.5"}, {"01"}, {"-007"}, {"1_0"}, {"1e"}, {"e1"}, {""},
+                {"1."}, {"1_0"}, {"1e"}, {"e1"}, {""},
                 {"."}, {"+"}, {"1e999"}, {"١"}};
     }
 

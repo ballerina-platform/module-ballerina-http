@@ -119,9 +119,9 @@ public class AllHeaderParams implements Parameter {
             Object castedHeaderValue;
             try {
                 if (headerParam.isArray()) {
-                    parsedHeaderValue = castParamArray(typeTag, headerValues.toArray(new String[0]));
+                    parsedHeaderValue = castParamArray(typeTag, headerValues.toArray(new String[0]), false);
                 } else {
-                    parsedHeaderValue = castParam(typeTag, headerValues.get(0));
+                    parsedHeaderValue = castParam(typeTag, headerValues.get(0), false);
                 }
                 castedHeaderValue = ValueUtils.convert(parsedHeaderValue, headerParam.getOriginalType());
             } catch (Exception ex) {
@@ -170,10 +170,10 @@ public class AllHeaderParams implements Parameter {
             try {
                 int fieldTypeTag = field.getEffectiveTypeTag();
                 if (field.isArray()) {
-                    BArray paramArray = castParamArray(fieldTypeTag, headerValues.toArray(new String[0]));
+                    BArray paramArray = castParamArray(fieldTypeTag, headerValues.toArray(new String[0]), false);
                     recordValue.put(StringUtils.fromString(key), paramArray);
                 } else {
-                    recordValue.put(StringUtils.fromString(key), castParam(fieldTypeTag, headerValues.get(0)));
+                    recordValue.put(StringUtils.fromString(key), castParam(fieldTypeTag, headerValues.get(0), false));
                 }
             } catch (Exception ex) {
                 throw HttpUtil.createHttpStatusCodeError(INTERNAL_HEADER_BINDING_LISTENER_ERROR,

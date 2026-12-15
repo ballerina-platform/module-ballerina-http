@@ -672,6 +672,26 @@ function testHeaderRecordOfPureTypeHeaders() returns error? {
     common:assertJsonValue(response, "header8", [true, false]);
 }
 
+// Header values have no float syntax rule, so a float header keeps binding as before, e.g. with a leading zero
+@test:Config {}
+function testHeaderFloatsWithLeadingZeros() returns error? {
+    json response = check headerBindingClient->get("/headerRecord/ofOtherPureHeaders",
+        {
+        "sid": "dwqfec",
+        "fid": "01.5",
+        "did": "2.8",
+        "bid": "true",
+        "iid": "23",
+        "said": ["dwqfec"],
+        "iaid": ["23"],
+        "faid": ["02.5", "3.5"],
+        "daid": ["2.8"],
+        "baid": ["true"]
+    });
+    common:assertJsonValue(response, "header2", 1.5d);
+    common:assertJsonValue(response, "header6", [2.5d, 3.5d]);
+}
+
 @test:Config {}
 function testHeaderRecordOfPureTypeHeadersNegative() returns error? {
     json|error response = headerBindingClient->get("/headerRecord/ofOtherPureHeaders",
