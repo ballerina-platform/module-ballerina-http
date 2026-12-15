@@ -67,3 +67,4 @@ const int singleServiceWithListenerInterceptorsTestPort = 9628;
 const int preReadPayloadBindingTestPort = 9680;
 const int preReadLaxPayloadBindingTestPort = 9681;
 const int preReadJsonPayloadBindingTestPort = 9682;
+const int preReadXmlPayloadBindingTestPort = 9683;

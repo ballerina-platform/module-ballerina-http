@@ -21,6 +21,7 @@ package io.ballerina.stdlib.http.api.service.signature;
 import io.ballerina.runtime.api.creators.ValueCreator;
 import io.ballerina.runtime.api.types.ArrayType;
 import io.ballerina.runtime.api.types.IntersectionType;
+import io.ballerina.runtime.api.types.PredefinedTypes;
 import io.ballerina.runtime.api.types.Type;
 import io.ballerina.runtime.api.types.TypeTags;
 import io.ballerina.runtime.api.types.UnionType;
@@ -49,6 +50,7 @@ import io.ballerina.stdlib.mime.util.MimeConstants;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 import static io.ballerina.stdlib.http.api.HttpErrorType.INTERNAL_PAYLOAD_BINDING_LISTENER_ERROR;
@@ -264,10 +266,21 @@ public class PayloadParam implements Parameter {
                 return freezeIfReadonly(ValueUtils.convert(dataSource, payloadType), dataSource);
             }
         }
+        if (dataSource instanceof BXml && isUnconstrainedXmlType(payloadType)) {
+            // Already XML: converting it serializes and parses it again, which merges the nodes of a sequence that
+            // starts and ends with a comment into one comment
+            return readonly ? ((BXml) dataSource).frozenCopy(new HashMap<>()) : dataSource;
+        }
         if (dataSource instanceof BString && isByteArrayType(payloadType)) {
             return convertToBytes(payloadType, dataSource);
         }
         return freezeIfReadonly(ValueUtils.convert(dataSource, payloadType), dataSource);
+    }
+
+    // `xml` (any sequence of nodes), not a narrower type such as `xml:Element`
+    private static boolean isUnconstrainedXmlType(Type payloadType) {
+        Type type = TypeUtils.getImpliedType(AbstractPayloadBuilder.getNonNilableType(payloadType));
+        return type.getTag() == TypeTags.XML_TAG && PredefinedTypes.TYPE_XML.toString().equals(type.toString());
     }
 
     private static boolean isByteArrayType(Type payloadType) {

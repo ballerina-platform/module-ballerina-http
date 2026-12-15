@@ -950,6 +950,54 @@ function testXmlBindingOfAPayloadReadAsText() returns error? {
     common:assertTextPayload(res.getTextPayload(), "5");
 }
 
+service class ReadXmlPayloadInterceptor {
+    *http:RequestInterceptor;
+
+    resource function 'default [string... path](http:RequestContext ctx, http:Request req)
+            returns http:NextService|error? {
+        xml _ = check req.getXmlPayload();
+        return ctx.next();
+    }
+}
+
+final http:Client preReadXmlPayloadBindingClient = check new (
+    "http://localhost:" + preReadXmlPayloadBindingTestPort.toString(), httpVersion = http:HTTP_1_1, timeout = 10);
+
+service http:InterceptableService /t on new http:Listener(preReadXmlPayloadBindingTestPort,
+        httpVersion = http:HTTP_1_1) {
+
+    public function createInterceptors() returns http:Interceptor[] => [new ReadXmlPayloadInterceptor()];
+
+    resource function post xmlBody(@http:Payload xml p) returns string => p.length().toString() + ":" + p.toString();
+
+    resource function post readonlyXmlBody(@http:Payload readonly & xml p) returns string =>
+        value:isReadOnly(p).toString() + ":" + p.length().toString();
+
+    resource function post elementBody(@http:Payload xml:Element p) returns string => p.toString();
+}
+
+// The nodes of an XML payload that was read before the binding are kept, e.g. comments around an element
+@test:Config {}
+function testXmlNodesOfAPayloadReadAsXml() returns error? {
+    http:Request req = new;
+    req.setXmlPayload(xml `<!--before--><a>b</a><!--after-->`);
+    http:Response res = check preReadXmlPayloadBindingClient->post("/t/xmlBody", req);
+    test:assertEquals(res.statusCode, 201);
+    common:assertTextPayload(res.getTextPayload(), "3:<!--before--><a>b</a><!--after-->");
+
+    req = new;
+    req.setXmlPayload(xml `<!--before--><a>b</a><!--after-->`);
+    res = check preReadXmlPayloadBindingClient->post("/t/readonlyXmlBody", req);
+    test:assertEquals(res.statusCode, 201);
+    common:assertTextPayload(res.getTextPayload(), "true:3");
+
+    req = new;
+    req.setXmlPayload(xml `<a>b</a>`);
+    res = check preReadXmlPayloadBindingClient->post("/t/elementBody", req);
+    test:assertEquals(res.statusCode, 201);
+    common:assertTextPayload(res.getTextPayload(), "<a>b</a>");
+}
+
 // A text that was read before the binding is UTF-8 encoded for a nilable byte array too, and a readonly parameter
 // receives a readonly value
 @test:Config {}
