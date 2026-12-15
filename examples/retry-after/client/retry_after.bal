@@ -67,12 +67,12 @@ isolated function parseRetryAfter(string value) returns decimal? {
 }
 
 // Waits for the requested time, or returns a RateLimitedError if it is over the limit.
-function waitFor(int statusCode, decimal? retryAfter) returns RateLimitedError? {
+isolated function waitFor(int statusCode, decimal? retryAfter) returns RateLimitedError? {
     decimal seconds = retryAfter ?: 1d;
     if seconds > maxRetryAfterWait {
         string retryAt = time:utcToString(time:utcAddSeconds(time:utcNow(), seconds));
         log:printWarn("Not retrying, the server asks for a longer wait than allowed",
-                statusCode = statusCode, waitSeconds = seconds, maxWaitSeconds = maxRetryAfterWait);
+                statusCode = statusCode, waitSeconds = seconds);
         return error RateLimitedError(string `HTTP ${statusCode}: retry allowed after ${seconds}s`,
                 statusCode = statusCode, retryAfterSeconds = seconds, retryAt = retryAt);
     }
@@ -85,7 +85,7 @@ function waitFor(int statusCode, decimal? retryAfter) returns RateLimitedError? 
 #
 # + call - The call to make. It is repeated, so it must be safe to repeat
 # + return - The result, the last error when attempts run out, or a `RateLimitedError`
-public function callWithRetryAfter(function () returns anydata|error call) returns anydata|error {
+public isolated function callWithRetryAfter(isolated function () returns anydata|error call) returns anydata|error {
     int attempt = 1;
     while true {
         anydata|error result = call();
@@ -111,7 +111,8 @@ public function callWithRetryAfter(function () returns anydata|error call) retur
 #
 # + call - The call to make. It is repeated, so it must be safe to repeat
 # + return - The first response that is not throttled, the last response when attempts run out, or a `RateLimitedError`
-public function callWithRetryAfterResponse(function () returns http:Response|error call) returns http:Response|error {
+public isolated function callWithRetryAfterResponse(isolated function () returns http:Response|error call)
+        returns http:Response|error {
     int attempt = 1;
     while true {
         http:Response response = check call();

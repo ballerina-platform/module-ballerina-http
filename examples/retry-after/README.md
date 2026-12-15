@@ -27,7 +27,7 @@ Wrap the call, and finish with `.ensureType()` to get your own type back. If the
 long, handle the `RateLimitedError`:
 
 ```ballerina
-anydata|error result = callWithRetryAfter(function () returns Order[]|error {
+anydata|error result = callWithRetryAfter(isolated function () returns Order[]|error {
     return orderApi->get("/orders");
 });
 
@@ -39,7 +39,8 @@ if result is RateLimitedError {
 }
 ```
 
-For a call that returns an `http:Response`, use `callWithRetryAfterResponse` the same way.
+For a call that returns an `http:Response`, use `callWithRetryAfterResponse` the same way. Both helpers are `isolated`,
+so the function you pass must be `isolated` too.
 
 ## What the helper does
 
@@ -99,13 +100,14 @@ bal run
 The output is similar to:
 
 ```text
-=== Built-in retryConfig (interval 1s, 3 retries); the server says Retry-After: 4 ===
-result: HTTP 429
-
-=== Retry-After in seconds (429, 3s, two failures) ===
-result: [{"id":1,"item":"laptop"},{"id":2,"item":"monitor"}]
-...
-=== Retry-After: 86400 (one day) ===
-time=... level=WARN module=retry_after/client message="Not retrying, the server asks for a longer wait than allowed" statusCode=429 waitSeconds=86400.0 maxWaitSeconds=30
-time=... level=INFO module=retry_after/client message="rate limited, reschedule the work" retryAt="2026-11-10T08:37:25.046942Z"
+level=INFO message="built-in retry" statusCode=429
+level=INFO message="Retry-After in seconds" orders=[{"id":1,"item":"laptop"},{"id":2,"item":"monitor"}]
+level=INFO message="Retry-After as an HTTP-date" orders=[{"id":1,"item":"laptop"},{"id":2,"item":"monitor"}]
+level=INFO message="Retry-After on a 503" orders=[{"id":1,"item":"laptop"},{"id":2,"item":"monitor"}]
+level=INFO message="raw response" statusCode=200
+level=WARN message="Not retrying, the server asks for a longer wait than allowed" statusCode=429 waitSeconds=86400.0
+level=INFO message="rate limited, reschedule the work" retryAt="2026-12-16T05:45:58.044038Z"
 ```
+
+The service starts each scenario over after it has answered successfully once, so you can run the client again without
+restarting the service.
