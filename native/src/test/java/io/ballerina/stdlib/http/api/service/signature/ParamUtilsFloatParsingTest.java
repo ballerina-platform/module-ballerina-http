@@ -48,6 +48,12 @@ public class ParamUtilsFloatParsingTest {
                 {"."}, {"+"}, {"1e999"}, {"١"}};
     }
 
+    @Test(description = "A long run of digits followed by an invalid character is rejected without backtracking",
+            timeOut = 5000)
+    public void testLongInvalidFloat() {
+        assertThrows(IllegalArgumentException.class, () -> ParamUtils.parseFloat("1".repeat(20000) + "x"));
+    }
+
     @Test(dataProvider = "invalidFloats", description = "Anything else is rejected")
     public void testInvalidFloats(String text) {
         assertThrows(IllegalArgumentException.class, () -> ParamUtils.parseFloat(text));
