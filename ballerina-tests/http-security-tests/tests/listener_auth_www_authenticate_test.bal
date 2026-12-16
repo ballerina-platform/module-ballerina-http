@@ -27,6 +27,9 @@ const int authInterceptorListenerPort = 9495;
 // Base64 of `alice:xxx`
 const string ALICE_BASIC_CREDENTIAL = "YWxpY2U6eHh4";
 
+// The `Basic` challenge carries the default realm (RFC 7617, section 2).
+const string BASIC_CHALLENGE = "Basic realm=\"Ballerina\"";
+
 @http:ServiceConfig {
     auth: [
         {
@@ -35,9 +38,6 @@ const string ALICE_BASIC_CREDENTIAL = "YWxpY2U6eHh4";
         }
     ]
 }
-// The `Basic` challenge carries the default realm (RFC 7617, section 2).
-const string BASIC_CHALLENGE = "Basic realm=\"Ballerina\"";
-
 service /wwwAuthBasic on authListener {
     resource function get .() returns string {
         return "Hello World!";

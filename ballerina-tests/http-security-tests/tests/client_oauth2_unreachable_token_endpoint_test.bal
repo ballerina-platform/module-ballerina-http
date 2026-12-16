@@ -83,7 +83,7 @@ const int RETRY_TOKEN_ENDPOINT_PORT = 19397;
 // A failed token request is not remembered: the next call retries it (spec 15.3, rule 2).
 @test:Config {}
 function testOAuth2HandlerRetriesAfterTokenEndpointComesUp() returns error? {
-    http:ClientOAuth2Handler handler = check new ({
+    http:ClientOAuth2Handler handler = new ({
         tokenUrl: "http://localhost:" + RETRY_TOKEN_ENDPOINT_PORT.toString() + "/token",
         clientId: "id",
         clientSecret: "secret"
