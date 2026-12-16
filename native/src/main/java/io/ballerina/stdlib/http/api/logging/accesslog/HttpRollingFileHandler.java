@@ -29,6 +29,7 @@ import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -233,7 +234,9 @@ public class HttpRollingFileHandler extends StreamHandler {
         // The lock file is created without opening a channel on it: closing a second channel on a file that another
         // handler has locked would drop that lock on POSIX systems.
         try {
-            lockFile.createNewFile();
+            Files.createFile(lockFile.toPath());
+        } catch (FileAlreadyExistsException ignored) {
+            // The lock file of an earlier run or of another handler.
         } catch (IOException e) {
             throw new IOException("Failed to open log file. Check the path: " + filePath, e);
         }
