@@ -1138,3 +1138,41 @@ function testPayloadBindingAfterThePayloadWasRead() returns error? {
     test:assertEquals(res.statusCode, 201);
     common:assertTextPayload(res.getTextPayload(), "5");
 }
+
+service class ReadBinaryPayloadInterceptor {
+    *http:RequestInterceptor;
+
+    resource function 'default [string... path](http:RequestContext ctx, http:Request req)
+            returns http:NextService|error? {
+        byte[] _ = check req.getBinaryPayload();
+        return ctx.next();
+    }
+}
+
+final http:Client preReadBinaryPayloadBindingClient = check new (
+    "http://localhost:" + preReadBinaryPayloadBindingTestPort.toString(), httpVersion = http:HTTP_1_1, timeout = 10);
+
+service http:InterceptableService /t on new http:Listener(preReadBinaryPayloadBindingTestPort,
+        httpVersion = http:HTTP_1_1) {
+
+    public function createInterceptors() returns http:Interceptor[] => [new ReadBinaryPayloadInterceptor()];
+
+    resource function post strBody(@http:Payload string p) returns string => "[" + p + "]";
+
+    resource function post recordBody(@http:Payload PreReadStudent p) returns json => p;
+}
+
+// A text request whose body was read as bytes before the binding is bound as text, like a fresh one
+@test:Config {}
+function testTextBindingOfAPayloadReadAsBinary() returns error? {
+    http:Request req = new;
+    req.setTextPayload("hello");
+    http:Response res = check preReadBinaryPayloadBindingClient->post("/t/strBody", req);
+    test:assertEquals(res.statusCode, 201);
+    common:assertTextPayload(res.getTextPayload(), "[hello]");
+
+    req = new;
+    req.setTextPayload("{\"name\":\"S\",\"module\":\"M\"}");
+    res = check preReadBinaryPayloadBindingClient->post("/t/recordBody", req);
+    test:assertEquals(res.statusCode, 400);
+}

@@ -83,8 +83,13 @@ public final class XmlDataSourceBuilder {
         }
     }
 
-    // The charset to decode with, or null when the default handling applies (no charset, UTF-8 or unsupported).
-    private static Charset getCharset(String contentType) {
+    /**
+     * Gets the charset to decode a body with.
+     *
+     * @param contentType the media type of the request
+     * @return the charset, or null when the default handling applies (no charset, UTF-8 or unsupported)
+     */
+    public static Charset getCharset(String contentType) {
         if (!MimeUtil.isNotNullAndEmpty(contentType)) {
             return null;
         }

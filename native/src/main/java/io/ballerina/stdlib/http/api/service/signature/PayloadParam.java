@@ -26,6 +26,7 @@ import io.ballerina.runtime.api.types.Type;
 import io.ballerina.runtime.api.types.TypeTags;
 import io.ballerina.runtime.api.types.UnionType;
 import io.ballerina.runtime.api.utils.JsonUtils;
+import io.ballerina.runtime.api.utils.StringUtils;
 import io.ballerina.runtime.api.utils.TypeUtils;
 import io.ballerina.runtime.api.utils.ValueUtils;
 import io.ballerina.runtime.api.utils.XmlUtils;
@@ -49,6 +50,7 @@ import io.ballerina.stdlib.mime.util.EntityBodyHandler;
 import io.ballerina.stdlib.mime.util.MimeConstants;
 
 import java.io.ByteArrayInputStream;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -181,6 +183,19 @@ public class PayloadParam implements Parameter {
         return null;
     }
 
+    // The text of a payload that was read earlier as text, or as bytes, which are decoded with the charset of the request
+    private static BString getTextDataSource(Object dataSource, String contentType) {
+        if (dataSource instanceof BString text) {
+            return text;
+        }
+        if (dataSource instanceof BArray bytes && bytes.getElementType().getTag() == TypeTags.BYTE_TAG) {
+            Charset charset = XmlDataSourceBuilder.getCharset(contentType);
+            return StringUtils.fromString(new String(bytes.getBytes(), charset == null ? StandardCharsets.UTF_8 :
+                    charset));
+        }
+        return null;
+    }
+
     private void populateFeedWithAlreadyBuiltPayload(Object[] paramFeed, BObject inRequestEntity, int index,
                                                     Type payloadType, Object dataSource,
                                                     String contentType) {
@@ -190,9 +205,13 @@ public class PayloadParam implements Parameter {
                 throw HttpUtil.createHttpStatusCodeError(INTERNAL_PAYLOAD_BINDING_LISTENER_ERROR,
                         "incompatible type found: '" + payloadType + "'");
             }
-            if (AbstractPayloadBuilder.isTextMediaType(contentType) && dataSource instanceof BString text) {
-                paramFeed[index] = validateConstraints(new StringPayloadBuilder(payloadType).bindText(text, readonly));
-                return;
+            if (AbstractPayloadBuilder.isTextMediaType(contentType)) {
+                BString text = getTextDataSource(dataSource, contentType);
+                if (text != null) {
+                    paramFeed[index] = validateConstraints(
+                            new StringPayloadBuilder(payloadType).bindText(text, readonly));
+                    return;
+                }
             }
             if (XmlToRecordConverter.isBindableType(payloadType)) {
                 BXml xmlDataSource = getXmlDataSource(inRequestEntity, contentType, dataSource);
