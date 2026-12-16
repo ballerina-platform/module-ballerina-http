@@ -66,6 +66,7 @@ import io.netty.handler.codec.http.HttpResponse;
 import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.codec.http.HttpVersion;
 import io.netty.handler.codec.http.LastHttpContent;
+import io.netty.handler.codec.http2.Http2CodecUtil;
 import io.netty.handler.codec.http2.Http2Connection;
 import io.netty.handler.codec.http2.Http2Exception;
 import io.netty.handler.codec.http2.Http2Headers;
@@ -1283,6 +1284,23 @@ public class Util {
         String[] protocols = {HTTP_1_1};
         sslParams.setApplicationProtocols(protocols);
         sslEngine.setSSLParameters(sslParams);
+    }
+
+    /**
+     * The connection-level receive window for a stream window and the number of streams that can be open at once: the
+     * sum of all stream windows, so a stream whose data is not consumed can never hold back another stream through
+     * the connection window. It is capped at the largest window HTTP/2 allows. A non-positive stream count, which
+     * allows no streams, falls back to the stream window.
+     *
+     * @param streamWindowSize the initial receive window of each stream
+     * @param maxActiveStreams the number of streams that can be open on the connection at once
+     * @return the receive window to give the whole connection
+     */
+    public static int connectionWindowSize(int streamWindowSize, int maxActiveStreams) {
+        if (maxActiveStreams <= 0) {
+            return streamWindowSize;
+        }
+        return (int) Math.min((long) streamWindowSize * maxActiveStreams, Http2CodecUtil.MAX_INITIAL_WINDOW_SIZE);
     }
 
     /**

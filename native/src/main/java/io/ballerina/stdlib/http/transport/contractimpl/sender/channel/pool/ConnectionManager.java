@@ -242,6 +242,10 @@ public class ConnectionManager {
         return http2ConnectionManager;
     }
 
+    public PoolConfiguration getPoolConfiguration() {
+        return poolConfiguration;
+    }
+
     private GenericObjectPool createPoolForRoutePerSrcHndlr(GenericObjectPool genericObjectPool,
                                                             PoolableTargetChannelFactory channelFactory,
                                                             EventLoopGroup clientEventGroup,

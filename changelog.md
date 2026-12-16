@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- [Fix one unread or slowly read HTTP/2 response blocking the other calls on its connection; the HTTP/2 connection window of the client and the listener is now `http2InitialWindowSize` times the maximum number of active streams instead of `http2InitialWindowSize`](https://github.com/ballerina-platform/ballerina-library/issues/10084)
 - [Fix a path parameter being percent-decoded twice, and `+` in a path segment being bound as a space; the value is now decoded once and `+` stays `+`](https://github.com/ballerina-platform/ballerina-library/issues/9559)
 - [Fix a malformed percent-escape in a path parameter returning a `500` with Java exception text, or binding the trailing `%` literally; it now returns a `400`](https://github.com/ballerina-platform/ballerina-library/issues/9568)
 - [Fix a malformed percent-escape in a query value that is bound to a query parameter returning a `500` with Java exception text; it now returns a `400`](https://github.com/ballerina-platform/ballerina-library/issues/9573)

@@ -76,8 +76,11 @@ public class Http2SourceConnectionHandler extends Http2ConnectionHandler {
         this.serverConnectorFuture = serverConnectorFuture;
         this.serverName = serverName;
         Integer initialWindowSize = initialSettings.initialWindowSize();
-        http2FrameListener = new ServerFrameListener(decoder.connection(),
-                initialWindowSize != null ? initialWindowSize : Http2CodecUtil.DEFAULT_WINDOW_SIZE);
+        Long maxConcurrentStreams = initialSettings.maxConcurrentStreams();
+        int maxActiveStreams = maxConcurrentStreams != null
+                ? (int) Math.min(maxConcurrentStreams, Integer.MAX_VALUE) : Integer.MAX_VALUE;
+        http2FrameListener = new ServerFrameListener(decoder.connection(), Util.connectionWindowSize(
+                initialWindowSize != null ? initialWindowSize : Http2CodecUtil.DEFAULT_WINDOW_SIZE, maxActiveStreams));
         this.allChannels = allChannels;
         this.listenerChannels = listenerChannels;
     }

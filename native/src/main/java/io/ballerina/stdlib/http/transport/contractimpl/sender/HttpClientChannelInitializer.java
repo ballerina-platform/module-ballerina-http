@@ -115,7 +115,9 @@ public class HttpClientChannelInitializer extends ChannelInitializer<SocketChann
             http2 = true;
         }
         connection = new DefaultHttp2Connection(false);
-        clientFrameListener = new ClientFrameListener(connection, senderConfiguration.getHttp2InitialWindowSize());
+        // The connection manager's pool, not the sender configuration's, is the one that limits streams.
+        clientFrameListener = new ClientFrameListener(connection, senderConfiguration.getHttp2InitialWindowSize(),
+                connectionManager.getPoolConfiguration().getHttp2MaxActiveStreamsPerConnection());
         Http2FrameListener frameListener =
                 new Http2ClientDecompressorFrameListener(connection, clientFrameListener);
 
