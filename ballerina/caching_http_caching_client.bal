@@ -14,7 +14,6 @@
 // specific language governing permissions and limitations
 // under the License.
 
-import ballerina/cache;
 import ballerina/log;
 import ballerina/time;
 
@@ -270,27 +269,20 @@ isolated function getCachedResponse(HttpCache cache, HttpClient httpClient, Requ
     time:Utc currentT = time:utcNow();
     req.parseCacheControlHeader();
 
-    any|error cacheEntry = cache.get(getCacheKey(httpMethod, path));
-    if cacheEntry !is error {
-        Response[] cachedValue = <Response[]> cacheEntry;
-        Response cachedResponse = cachedValue[cachedValue.length() - 1];
-
+    CacheHit? cacheHit = cache.getLatestResponse(getCacheKey(httpMethod, path));
+    if cacheHit is CacheHit {
+        Response cachedResponse = cacheHit.response;
         log:printDebug("Cached response found for: '" + httpMethod + " " + path + "'");
 
         // Based on https://tools.ietf.org/html/rfc7234#section-4
 
         updateResponseTimestamps(cachedResponse, currentT, currentT);
-        lock {
-            setAgeHeader(cachedResponse);
-        }
+        setAgeHeader(cachedResponse);
 
         RequestCacheControl? reqCache = req.cacheControl;
         ResponseCacheControl? resCache = cachedResponse.cacheControl;
 
-        boolean freshResponse = false;
-        lock {
-            freshResponse = isFreshResponse(cachedResponse, isShared);
-        }
+        boolean freshResponse = isFreshResponse(cachedResponse, isShared);
         if freshResponse {
             // If the no-cache directive is not set, responses can be served straight from the cache, without
             // validating with the origin server.
@@ -300,23 +292,22 @@ isolated function getCachedResponse(HttpCache cache, HttpClient httpClient, Requ
             }
 
             log:printDebug("Serving a cached fresh response after validating with the origin server");
-            return getValidationResponse(httpClient, req, cachedResponse, cache, currentT, path, httpMethod, true);
+        } else {
+            // If a fresh response is not available, serve a stale response, provided that it is not prohibited by
+            // a directive and is explicitly allowed in the request.
+            if isAllowedToBeServedStale(req.cacheControl, cachedResponse, isShared) && !req.hasHeader(PRAGMA) {
+                // If the no-cache directive is not set, responses can be served straight from the cache, without
+                // validating with the origin server.
+                log:printDebug("Serving cached stale response without validating with the origin server");
+                cachedResponse.setHeader(WARNING, WARNING_110_RESPONSE_IS_STALE);
+                return cachedResponse;
+            }
+
+            log:printDebug("Validating a stale response for '" + path + "' with the origin server.");
         }
 
-        // If a fresh response is not available, serve a stale response, provided that it is not prohibited by
-        // a directive and is explicitly allowed in the request.
-        if isAllowedToBeServedStale(req.cacheControl, cachedResponse, isShared) && !req.hasHeader(PRAGMA) {
-            // If the no-cache directive is not set, responses can be served straight from the cache, without
-            // validating with the origin server.
-            log:printDebug("Serving cached stale response without validating with the origin server");
-            cachedResponse.setHeader(WARNING, WARNING_110_RESPONSE_IS_STALE);
-            return cachedResponse;
-        }
-
-        log:printDebug("Validating a stale response for '" + path + "' with the origin server.");
-
-        var validatedResponse = getValidationResponse(httpClient, req, cachedResponse, cache, currentT, path,
-                                                            httpMethod, false);
+        Response|ClientError validatedResponse = getValidationResponse(httpClient, req, cacheHit, cache, currentT,
+                                                                       path, httpMethod, freshResponse);
         if validatedResponse is Response {
             updateResponseTimestamps(validatedResponse, currentT, time:utcNow());
             setAgeHeader(validatedResponse);
@@ -345,21 +336,8 @@ isolated function invalidateResponses(HttpCache httpCache, Response inboundRespo
     // TODO: Improve this logic in accordance with the spec
     if isCacheableStatusCode(inboundResponse.statusCode) &&
                     inboundResponse.statusCode >= 200 && inboundResponse.statusCode < 400 {
-        string getMethodCacheKey = getCacheKey(HTTP_GET, path);
-        if httpCache.cache.hasKey(getMethodCacheKey) {
-            cache:Error? result = httpCache.cache.invalidate(getMethodCacheKey);
-            if result is cache:Error {
-                log:printDebug("Failed to remove the key: " + getMethodCacheKey + " from the cache.");
-            }
-        }
-
-        string headMethodCacheKey = getCacheKey(HTTP_HEAD, path);
-        if httpCache.cache.hasKey(headMethodCacheKey) {
-            cache:Error? result = httpCache.cache.invalidate(headMethodCacheKey);
-            if result is cache:Error {
-                log:printDebug("Failed to remove the key: " + headMethodCacheKey + " from the cache.");
-            }
-        }
+        httpCache.remove(getCacheKey(HTTP_GET, path));
+        httpCache.remove(getCacheKey(HTTP_HEAD, path));
     }
 }
 

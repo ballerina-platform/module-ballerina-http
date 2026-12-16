@@ -17,17 +17,30 @@
 import ballerina/cache;
 import ballerina/log;
 
+# A stored response: its status, headers and cache metadata, which `HttpCache` changes only under its lock, and its
+# payload, which is never changed after it is stored.
+type CacheEntry record {|
+    Response response;
+    StoredPayload payload;
+|};
+
+# A cache hit: the caller's copy, and the stored response it was copied from, which only `HttpCache` reads or changes.
+type CacheHit record {|
+    Response response;
+    Response stored;
+|};
+
 # Implements a cache for storing HTTP responses. This cache complies with the caching policy set when configuring
 # HTTP caching in the HTTP client endpoint.
 #
-# + cache - The underlying cache used for storing HTTP responses
+# + cache - The underlying cache used for storing HTTP responses, which holds one response per key
 # + policy - Gives the user some control over the caching behaviour. By default, this is set to
 #            `CACHE_CONTROL_AND_VALIDATORS`. The default behaviour is to allow caching only when the `cache-control`
 #            header and either the `etag` or `last-modified` header are present.
 # + isShared - Specifies whether the HTTP caching layer should behave as a public cache or a private cache
 public isolated class HttpCache {
 
-    final cache:Cache cache;
+    private final cache:Cache cache;
     private final CachingPolicy policy;
     private final boolean isShared;
 
@@ -58,19 +71,28 @@ public isolated class HttpCache {
         }
 
         if self.isCacheableResponse(inboundResponse) {
-            // IMPT: The call to getBinaryPayload() builds the payload from the stream. If this is not done, the stream
-            // will be read by the client and the response will be after the first cache hit.
-            byte[]|error binaryPayload = inboundResponse.getBinaryPayload();
-            if binaryPayload is error {
-                log:printDebug("Error building the payload in HTTP caching: " + binaryPayload.message());
+            // IMPT: Reading the payload builds it from the stream. If this is not done, the stream will be read by the
+            // client and the response will be empty after the first cache hit.
+            ResponsePayload|ClientError payload = readPayload(inboundResponse);
+            if payload is ClientError {
+                log:printDebug("Not caching the response for: " + key + ", as its payload could not be read: " +
+                        payload.message());
+                return;
             }
             log:printDebug("Adding new cache entry for: " + key);
-            addEntry(self.cache, key, inboundResponse);
+            Response storedResponse = copyResponseWithoutPayload(inboundResponse);
+            // Based on https://tools.ietf.org/html/rfc7231#section-7.1.1.2, a response cached without a Date header
+            // gets the time it was received.
+            _ = getDateValue(storedResponse);
+            CacheEntry entry = {response: storedResponse, payload: toStoredPayload(payload)};
+            lock {
+                storeEntry(self.cache, key, entry);
+            }
         }
     }
 
     // TODO: Need to consider https://tools.ietf.org/html/rfc7234#section-3.2 as well here
-    private isolated function isNonCacheableResponse(RequestCacheControl? reqCC, ResponseCacheControl? resCC) returns boolean {
+    isolated function isNonCacheableResponse(RequestCacheControl? reqCC, ResponseCacheControl? resCC) returns boolean {
         if resCC is ResponseCacheControl {
             if resCC.noStore || (self.isShared && resCC.isPrivate) {
                 return true;
@@ -95,71 +117,53 @@ public isolated class HttpCache {
         return allowedByCacheControl || inboundResp.hasHeader(EXPIRES) || isCacheableStatusCode(inboundResp.statusCode);
     }
 
-    isolated function hasKey(string key) returns boolean {
-        return self.cache.hasKey(key);
-    }
-
-    isolated function get(string key) returns any|error {
-        return self.cache.get(key);
-    }
-
-    isolated function getAll(string key) returns Response[]|() {
-        any|cache:Error cacheEntry = self.cache.get(key);
-        if cacheEntry is Response[] {
-            return cacheEntry;
+    // Stored responses are only read or changed under this object's lock; callers get copies they can change freely.
+    isolated function getLatestResponse(string key) returns CacheHit? {
+        Response storedResponse;
+        Response copy;
+        StoredPayload payload;
+        lock {
+            CacheEntry? entry = getStoredEntry(self.cache, key);
+            if entry is () {
+                return ();
+            }
+            storedResponse = entry.response;
+            copy = copyResponseWithoutPayload(entry.response);
+            payload = entry.payload;
         }
-        return ();
+        // A stored payload is never changed, so it is copied after the lock is released.
+        setCachedPayload(copy, toResponsePayload(payload));
+        return {response: copy, stored: storedResponse};
     }
 
-    isolated function getAllByETag(string key, string etag) returns Response[] {
-        Response[] cachedResponses = [];
-        Response[] matchingResponses = [];
-        int i = 0;
-
-        var responses = self.getAll(key);
-        if responses is Response[] {
-            cachedResponses = responses;
-        }
-
-        foreach var cachedResp in cachedResponses {
-            string|error headerValue = cachedResp.getHeader(ETAG);
-            if headerValue is string && headerValue == etag && !etag.startsWith(WEAK_VALIDATOR_TAG) {
-                matchingResponses[i] = cachedResp;
-                i = i + 1;
+    isolated function updateByETag(string key, string etag, boolean weakComparison, Response validationResponse) {
+        lock {
+            CacheEntry? entry = getStoredEntry(self.cache, key);
+            if entry is CacheEntry && matchesETag(entry.response, etag, weakComparison) {
+                updateResponse(entry.response, validationResponse);
             }
         }
-
-        return matchingResponses;
     }
 
-    isolated function getAllByWeakETag(string key, string etag) returns Response[] {
-        Response[] cachedResponses = [];
-        Response[] matchingResponses = [];
-        int i = 0;
-
-        var responses = self.getAll(key);
-        if responses is Response[] {
-            cachedResponses = responses;
-        }
-
-        foreach var cachedResp in cachedResponses {
-            string|error etagHeader = cachedResp.getHeader(ETAG);
-            if etagHeader is string {
-                if weakValidatorEquals(etag, etagHeader) {
-                    matchingResponses[i] = cachedResp;
-                    i = i + 1;
-                }
-
+    isolated function updateWithoutValidators(string key, Response storedResponse, Response validationResponse) {
+        lock {
+            CacheEntry? entry = getStoredEntry(self.cache, key);
+            if entry is CacheEntry && entry.response === storedResponse && !storedResponse.hasHeader(ETAG) &&
+                    !storedResponse.hasHeader(LAST_MODIFIED) {
+                updateResponse(storedResponse, validationResponse);
             }
         }
-
-        return matchingResponses;
     }
 
     isolated function remove(string key) {
-        cache:Error? result = self.cache.invalidate(key);
-        if result is cache:Error {
-            log:printDebug("Failed to remove the key: " + key + " from the HTTP cache.");
+        lock {
+            if !self.cache.hasKey(key) {
+                return;
+            }
+            cache:Error? result = self.cache.invalidate(key);
+            if result is cache:Error {
+                log:printDebug("Failed to remove the key: " + key + " from the HTTP cache.");
+            }
         }
     }
 }
@@ -173,17 +177,27 @@ isolated function isCacheableStatusCode(int statusCode) returns boolean {
            statusCode == STATUS_NOT_IMPLEMENTED;
 }
 
-isolated function addEntry(cache:Cache cache, string key, Response inboundResponse) {
-    any|cache:Error existingResponses = cache.get(key);
-    if existingResponses is Response[] {
-        existingResponses.push(inboundResponse);
-    } else {
-        Response[] cachedResponses = [inboundResponse];
-        cache:Error? result = cache.put(key, cachedResponses);
-        if result is cache:Error {
-            log:printDebug("Failed to add cached response with the key: " + key + " to the HTTP cache.");
-        }
+isolated function storeEntry(cache:Cache cache, string key, CacheEntry entry) {
+    cache:Error? result = cache.put(key, entry);
+    if result is cache:Error {
+        log:printDebug("Failed to add cached response with the key: " + key + " to the HTTP cache.");
     }
+}
+
+isolated function getStoredEntry(cache:Cache cache, string key) returns CacheEntry? {
+    any|cache:Error cacheEntry = cache.get(key);
+    return cacheEntry is CacheEntry ? cacheEntry : ();
+}
+
+isolated function matchesETag(Response response, string etag, boolean weakComparison) returns boolean {
+    string|error etagHeader = response.getHeader(ETAG);
+    if etagHeader !is string {
+        return false;
+    }
+    if weakComparison {
+        return weakValidatorEquals(etag, etagHeader);
+    }
+    return etagHeader == etag && !etag.startsWith(WEAK_VALIDATOR_TAG);
 }
 
 isolated function weakValidatorEquals(string etag1, string etag2) returns boolean {
