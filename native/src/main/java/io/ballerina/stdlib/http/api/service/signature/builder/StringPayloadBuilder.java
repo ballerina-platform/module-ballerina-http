@@ -67,8 +67,8 @@ public class StringPayloadBuilder extends AbstractPayloadBuilder {
         return switch (effectiveType.getTag()) {
             case TypeTags.STRING_TAG, TypeTags.CHAR_STRING_TAG, TypeTags.FINITE_TYPE_TAG,
                  TypeTags.MAP_TAG -> true;
-            case TypeTags.ARRAY_TAG ->
-                    TypeUtils.getImpliedType(((ArrayType) effectiveType).getElementType()).getTag() == TypeTags.BYTE_TAG;
+            case TypeTags.ARRAY_TAG -> TypeUtils.getImpliedType(((ArrayType) effectiveType).getElementType())
+                    .getTag() == TypeTags.BYTE_TAG;
             case TypeTags.UNION_TAG -> ((UnionType) effectiveType).getMemberTypes().stream()
                     .anyMatch(StringPayloadBuilder::accepts);
             default -> false;
