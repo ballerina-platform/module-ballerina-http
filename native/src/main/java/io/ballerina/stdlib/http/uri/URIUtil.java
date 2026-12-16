@@ -373,7 +373,10 @@ public final class URIUtil {
                 sb.append('%').append(Character.toUpperCase(path.charAt(i + 1)))
                         .append(Character.toUpperCase(path.charAt(i + 2)));
                 i += 2;
-            } else if (c > 127) {
+            } else if (c > 127 && c <= 255) {
+                // The transport decodes the bytes of the request line one to one (Latin-1), so this is a raw byte
+                sb.append('%').append(String.format("%02X", (int) c));
+            } else if (c > 255) {
                 int cp = path.codePointAt(i);
                 for (byte b : new String(Character.toChars(cp)).getBytes(StandardCharsets.UTF_8)) {
                     sb.append('%').append(String.format("%02X", b & 0xFF));

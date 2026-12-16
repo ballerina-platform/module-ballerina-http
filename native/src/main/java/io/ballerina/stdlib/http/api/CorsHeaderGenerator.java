@@ -250,7 +250,7 @@ public class CorsHeaderGenerator {
                 }
             }
         }
-        responseMsg.addHeader(HttpHeaderNames.VARY.toString(), HttpHeaderNames.ORIGIN.toString());
+        responseMsg.addHeader(HttpHeaderNames.VARY.toString(), "Origin");
     }
 
     private static List<String> getOriginValues(String originValue) {

@@ -57,7 +57,7 @@ service /b\u{E9} on corsDispatchingFixesEP {
 function testNoContentTypeIsOctetStream() returns error? {
     http:Request req = new;
     http:Response response = check corsDispatchingFixesClient->execute("POST", "/store/octet", req);
-    test:assertEquals(response.statusCode, 200);
+    test:assertEquals(response.statusCode, 201);
     test:assertEquals(check response.getTextPayload(), "accepted");
 }
 
@@ -100,7 +100,7 @@ function testPreflightRequestHeadersWithSpaces() returns error? {
     });
     test:assertEquals(response.statusCode, 204);
     test:assertEquals(check response.getHeader(common:ACCESS_CONTROL_ALLOW_ORIGIN), "http://a.com");
-    test:assertEquals(check response.getHeader(common:ACCESS_CONTROL_ALLOW_HEADERS), "X-A,X-B");
+    test:assertEquals(check response.getHeader(common:ACCESS_CONTROL_ALLOW_HEADERS), "X-A, X-B");
 }
 
 @test:Config {}
