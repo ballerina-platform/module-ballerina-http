@@ -158,3 +158,33 @@ function testLiteralEndingWithStarIsNotAPrefixWildcard() returns error? {
     http:Response other = check corsDispatchingFixesClient->get("/store/foobar");
     test:assertEquals(other.statusCode, 404);
 }
+
+@http:ServiceConfig {cors: {allowOrigins: ["http://a.com"], maxAge: 0.5}}
+service /corsHalf on corsDispatchingFixesEP {
+    resource function get c() returns string => "cors";
+}
+
+@http:ServiceConfig {cors: {allowOrigins: ["http://a.com"], maxAge: 1.5}}
+service /corsOneHalf on corsDispatchingFixesEP {
+    resource function get c() returns string => "cors";
+}
+
+@http:ServiceConfig {cors: {allowOrigins: ["http://a.com"], maxAge: -0.5}}
+service /corsNegativeHalf on corsDispatchingFixesEP {
+    resource function get c() returns string => "cors";
+}
+
+// maxAge is rounded to whole seconds, half to even, and a negative value means "not set" (spec 6.6)
+@test:Config {}
+function testFractionalMaxAge() returns error? {
+    map<string> headers = {
+        [common:ORIGIN]: "http://a.com",
+        [common:ACCESS_CONTROL_REQUEST_METHOD]: "GET"
+    };
+    http:Response half = check corsDispatchingFixesClient->options("/corsHalf/c", headers);
+    test:assertEquals(check half.getHeader(common:ACCESS_CONTROL_MAX_AGE), "0");
+    http:Response oneHalf = check corsDispatchingFixesClient->options("/corsOneHalf/c", headers);
+    test:assertEquals(check oneHalf.getHeader(common:ACCESS_CONTROL_MAX_AGE), "2");
+    http:Response negative = check corsDispatchingFixesClient->options("/corsNegativeHalf/c", headers);
+    test:assertFalse(negative.hasHeader(common:ACCESS_CONTROL_MAX_AGE));
+}
