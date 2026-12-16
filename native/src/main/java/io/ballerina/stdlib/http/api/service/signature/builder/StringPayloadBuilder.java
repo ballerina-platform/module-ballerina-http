@@ -75,6 +75,17 @@ public class StringPayloadBuilder extends AbstractPayloadBuilder {
         };
     }
 
+    /**
+     * Binds a text that was read before the binding with the rules of {@link #getValue}.
+     *
+     * @param dataSource the text
+     * @param readonly   whether the parameter is readonly
+     * @return the value of the declared type
+     */
+    public Object bindText(BString dataSource, boolean readonly) {
+        return createValue(payloadType, readonly, dataSource);
+    }
+
     private Object createValue(Type declaredType, boolean readonly, BString dataSource) {
         Type effectiveType = TypeUtils.getImpliedType(declaredType);
         if (effectiveType.getTag() == TypeTags.STRING_TAG) {

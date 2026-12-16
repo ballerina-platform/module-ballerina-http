@@ -190,6 +190,10 @@ public class PayloadParam implements Parameter {
                 throw HttpUtil.createHttpStatusCodeError(INTERNAL_PAYLOAD_BINDING_LISTENER_ERROR,
                         "incompatible type found: '" + payloadType + "'");
             }
+            if (AbstractPayloadBuilder.isTextMediaType(contentType) && dataSource instanceof BString text) {
+                paramFeed[index] = validateConstraints(new StringPayloadBuilder(payloadType).bindText(text, readonly));
+                return;
+            }
             if (XmlToRecordConverter.isBindableType(payloadType)) {
                 BXml xmlDataSource = getXmlDataSource(inRequestEntity, contentType, dataSource);
                 if (xmlDataSource != null) {
