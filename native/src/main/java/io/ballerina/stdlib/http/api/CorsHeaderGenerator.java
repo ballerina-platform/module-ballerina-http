@@ -54,7 +54,12 @@ public class CorsHeaderGenerator {
             resourceCors = (CorsHeaders) requestMsg.getProperty(HttpConstants.RESOURCES_CORS);
             String origin = requestMsg.getHeader(HttpHeaderNames.ORIGIN.toString());
             //resourceCors cannot be null here
-            if (origin == null || resourceCors == null || !resourceCors.isAvailable()) {
+            if (resourceCors == null || !resourceCors.isAvailable()) {
+                return;
+            }
+            // The CORS headers depend on the Origin of the request, so a cache must key on it
+            addVaryOrigin(responseMsg);
+            if (origin == null) {
                 return;
             }
             if ((responseHeaders = processSimpleRequest(origin, resourceCors)) != null) {
@@ -65,7 +70,7 @@ public class CorsHeaderGenerator {
             if (origin == null) {
                 return;
             }
-            if ((responseHeaders = processPreflightRequest(origin, requestMsg)) != null) {
+            if ((responseHeaders = processPreflightRequest(origin, requestMsg, responseMsg)) != null) {
                 isCorsResponseHeadersAvailable = true;
             }
         }
@@ -95,7 +100,8 @@ public class CorsHeaderGenerator {
         return responseHeaders;
     }
 
-    private static Map<String, String> processPreflightRequest(String originValue, HttpCarbonMessage cMsg) {
+    private static Map<String, String> processPreflightRequest(String originValue, HttpCarbonMessage cMsg,
+                                                                 HttpCarbonMessage responseMsg) {
         Map<String, String> responseHeaders = new HashMap<>();
         //6.2.1 - request must have origin, must have one origin.
         List<String> requestOrigins = getOriginValues(originValue);
@@ -120,6 +126,7 @@ public class CorsHeaderGenerator {
             log.warn("{} {}", ACTION, error);
             return null;
         }
+        addVaryOrigin(responseMsg);
         if (!isEffectiveMethod(requestMethod, resourceCors.getAllowMethods())) {
             log.warn("{} access control request method not allowed", ACTION);
             return null;
@@ -140,13 +147,15 @@ public class CorsHeaderGenerator {
         //6.2.9 - set allow-methods
         responseHeaders.put(HttpHeaderNames.ACCESS_CONTROL_ALLOW_METHODS.toString(), requestMethod);
         //6.2.10 - set allow-headers
-        if (requestHeaders != null) {
+        if (requestHeaders != null && !requestHeaders.isEmpty()) {
             responseHeaders.put(HttpHeaderNames.ACCESS_CONTROL_ALLOW_HEADERS.toString(),
                     DispatcherUtil.concatValues(requestHeaders, false));
         }
         //6.2.8 - set max-age
-        responseHeaders.put(HttpHeaderNames.ACCESS_CONTROL_MAX_AGE.toString(),
-                String.valueOf(resourceCors.getMaxAge()));
+        if (resourceCors.getMaxAge() >= 0) {
+            responseHeaders.put(HttpHeaderNames.ACCESS_CONTROL_MAX_AGE.toString(),
+                    String.valueOf(resourceCors.getMaxAge()));
+        }
         return responseHeaders;
     }
 
@@ -203,7 +212,8 @@ public class CorsHeaderGenerator {
         String value = cMsg.getHeader(key);
         if (value != null) {
             String[] values = fieldCommaPattern.split(value);
-            return Arrays.stream(values).collect(Collectors.toList());
+            return Arrays.stream(values).map(String::trim).filter(token -> !token.isEmpty())
+                    .collect(Collectors.toList());
         }
         return null;
     }
@@ -228,6 +238,19 @@ public class CorsHeaderGenerator {
         }
         responseHeaders.put(HttpHeaderNames.ACCESS_CONTROL_ALLOW_ORIGIN.toString(),
                 DispatcherUtil.concatValues(effectiveOrigins, true));
+    }
+
+    private static void addVaryOrigin(HttpCarbonMessage responseMsg) {
+        List<String> existing = responseMsg.getHeaders().getAll(HttpHeaderNames.VARY.toString());
+        for (String value : existing) {
+            for (String token : fieldCommaPattern.split(value)) {
+                String trimmed = token.trim();
+                if (trimmed.equals("*") || trimmed.equalsIgnoreCase(HttpHeaderNames.ORIGIN.toString())) {
+                    return;
+                }
+            }
+        }
+        responseMsg.addHeader(HttpHeaderNames.VARY.toString(), HttpHeaderNames.ORIGIN.toString());
     }
 
     private static List<String> getOriginValues(String originValue) {

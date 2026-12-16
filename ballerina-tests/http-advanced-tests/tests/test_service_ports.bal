@@ -62,3 +62,4 @@ const int failedBodyHttp2TestPort = 9498;
 const int failedBodyHttp1TestPort = 9499;
 
 const int xmlRecordBindingTestPort = 9770;
+const int corsAndDispatchingFixesTestPort = 9790;

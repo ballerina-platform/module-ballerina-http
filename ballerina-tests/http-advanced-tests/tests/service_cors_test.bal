@@ -390,7 +390,7 @@ function testPreFlightReqwithNoHeaders() returns error? {
         test:assertEquals(check response.getHeader(common:ACCESS_CONTROL_ALLOW_CREDENTIALS), "true");
         test:assertFalse(response.hasHeader(common:ACCESS_CONTROL_ALLOW_HEADERS));
         test:assertEquals(check response.getHeader(common:ACCESS_CONTROL_ALLOW_METHODS), common:HTTP_METHOD_POST);
-        test:assertEquals(check response.getHeader(common:ACCESS_CONTROL_MAX_AGE), "-1");
+        test:assertFalse(response.hasHeader(common:ACCESS_CONTROL_MAX_AGE));
     } else {
         test:assertFail(msg = "Found unexpected output type: " + response.message());
     }
@@ -457,7 +457,7 @@ function testPreFlightReqwithMissingHeadersAtResourceLevel() returns error? {
         test:assertFalse(response.hasHeader(common:ACCESS_CONTROL_ALLOW_CREDENTIALS));
         test:assertEquals(check response.getHeader(common:ACCESS_CONTROL_ALLOW_HEADERS), "X-PINGOTHER");
         test:assertEquals(check response.getHeader(common:ACCESS_CONTROL_ALLOW_METHODS), common:HTTP_METHOD_PUT);
-        test:assertEquals(check response.getHeader(common:ACCESS_CONTROL_MAX_AGE), "-1");
+        test:assertFalse(response.hasHeader(common:ACCESS_CONTROL_MAX_AGE));
     } else {
         test:assertFail(msg = "Found unexpected output type: " + response.message());
     }
@@ -533,7 +533,7 @@ function testPreFlightReqwithWildCardServiceConfigs() returns error? {
         test:assertFalse(response.hasHeader(common:ACCESS_CONTROL_ALLOW_CREDENTIALS));
         test:assertEquals(check response.getHeader(common:ACCESS_CONTROL_ALLOW_HEADERS), "X-PINGOTHER");
         test:assertEquals(check response.getHeader(common:ACCESS_CONTROL_ALLOW_METHODS), common:HTTP_METHOD_POST);
-        test:assertEquals(check response.getHeader(common:ACCESS_CONTROL_MAX_AGE), "-1");
+        test:assertFalse(response.hasHeader(common:ACCESS_CONTROL_MAX_AGE));
     } else {
         test:assertFail(msg = "Found unexpected output type: " + response.message());
     }
@@ -613,5 +613,10 @@ function assertEqualsCorsResponse(http:Response response, int statusCode, string
     test:assertEquals(check response.getHeader(common:ACCESS_CONTROL_ALLOW_CREDENTIALS), credentials, msg = "Found unexpected Header2");
     test:assertEquals(check response.getHeader(common:ACCESS_CONTROL_ALLOW_HEADERS), headers, msg = "Found unexpected Header3");
     test:assertEquals(check response.getHeader(common:ACCESS_CONTROL_ALLOW_METHODS), methods, msg = "Found unexpected Header4");
-    test:assertEquals(check response.getHeader(common:ACCESS_CONTROL_MAX_AGE), maxAge, msg = "Found unexpected Header5");
+    if maxAge == "-1" {
+        // No maxAge configured: the header is not sent (spec 6.6 rule 5)
+        test:assertFalse(response.hasHeader(common:ACCESS_CONTROL_MAX_AGE), msg = "Found unexpected Header5");
+    } else {
+        test:assertEquals(check response.getHeader(common:ACCESS_CONTROL_MAX_AGE), maxAge, msg = "Found unexpected Header5");
+    }
 }

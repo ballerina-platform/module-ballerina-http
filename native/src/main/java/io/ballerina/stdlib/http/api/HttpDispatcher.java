@@ -95,6 +95,7 @@ public class HttpDispatcher {
             String uriWithoutMatrixParams = URIUtil.extractMatrixParams(rawUri, matrixParams, inboundReqMsg);
 
             String[] rawPathAndQuery = URIUtil.splitPathAndQuery(uriWithoutMatrixParams);
+            rawPathAndQuery[0] = URIUtil.normalizeRequestPath(rawPathAndQuery[0]);
 
             String basePath = servicesRegistry.findTheMostSpecificBasePath(rawPathAndQuery[0],
                                                                            servicesOnInterface, sortedServiceURIs);
@@ -171,6 +172,7 @@ public class HttpDispatcher {
             inboundReqMsg.setProperty(HttpConstants.MATRIX_PARAMS, matrixParams);
 
             String[] rawPathAndQuery = URIUtil.splitPathAndQuery(uriWithoutMatrixParams);
+            rawPathAndQuery[0] = URIUtil.normalizeRequestPath(rawPathAndQuery[0]);
 
             String basePath = servicesRegistry.findTheMostSpecificBasePath(rawPathAndQuery[0],
                                                                            servicesOnInterface, sortedServiceURIs);

@@ -196,7 +196,7 @@ public class HttpResource implements Resource {
             // setting method as null means that no specific method. Resource is exposed for any method match
             this.methods = null;
         } else {
-            this.methods = Collections.singletonList(accessor.toUpperCase(Locale.getDefault()));
+            this.methods = Collections.singletonList(accessor.toUpperCase(Locale.ROOT));
         }
     }
 
@@ -354,10 +354,10 @@ public class HttpResource implements Resource {
     private void updateLinkedResources(Object[] links) {
         for (Object link : links) {
             BMap linkMap = (BMap) link;
-            String name = linkMap.getStringValue(NAME).getValue().toLowerCase(Locale.getDefault());
-            String relation = linkMap.getStringValue(RELATION).getValue().toLowerCase(Locale.getDefault());
+            String name = linkMap.getStringValue(NAME).getValue().toLowerCase(Locale.ROOT);
+            String relation = linkMap.getStringValue(RELATION).getValue().toLowerCase(Locale.ROOT);
             String method = Objects.nonNull(linkMap.getStringValue(METHOD)) ?
-                            linkMap.getStringValue(METHOD).getValue().toUpperCase(Locale.getDefault()) : null;
+                            linkMap.getStringValue(METHOD).getValue().toUpperCase(Locale.ROOT) : null;
             this.addLinkedResource(new LinkedResourceInfo(name, relation, method));
         }
     }

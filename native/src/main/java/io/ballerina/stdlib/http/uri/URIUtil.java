@@ -351,6 +351,41 @@ public final class URIUtil {
      * @param target the request target
      * @return the raw path at index 0 and the raw query at index 1, which is {@code null} when there is none
      */
+    /**
+     * Brings the path of a request to the form the registered paths have: empty segments are dropped (a path
+     * with `//` is the same as with `/`), the hex digits of percent-escapes are upper-case and non-ASCII
+     * characters are percent-encoded as UTF-8. Nothing is decoded.
+     *
+     * @param path the path of the request, without the query
+     * @return the normalized path
+     */
+    public static String normalizeRequestPath(String path) {
+        StringBuilder sb = new StringBuilder(path.length());
+        int len = path.length();
+        for (int i = 0; i < len; i++) {
+            char c = path.charAt(i);
+            if (c == '/') {
+                if (sb.length() == 0 || sb.charAt(sb.length() - 1) != '/') {
+                    sb.append(c);
+                }
+            } else if (c == '%' && i + 2 < len && Character.digit(path.charAt(i + 1), 16) >= 0
+                    && Character.digit(path.charAt(i + 2), 16) >= 0) {
+                sb.append('%').append(Character.toUpperCase(path.charAt(i + 1)))
+                        .append(Character.toUpperCase(path.charAt(i + 2)));
+                i += 2;
+            } else if (c > 127) {
+                int cp = path.codePointAt(i);
+                for (byte b : new String(Character.toChars(cp)).getBytes(StandardCharsets.UTF_8)) {
+                    sb.append('%').append(String.format("%02X", b & 0xFF));
+                }
+                i += Character.charCount(cp) - 1;
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+
     public static String[] splitPathAndQuery(String target) {
         int queryIndex = target.indexOf('?');
         if (queryIndex < 0) {
