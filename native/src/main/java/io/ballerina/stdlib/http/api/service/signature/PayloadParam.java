@@ -183,7 +183,8 @@ public class PayloadParam implements Parameter {
         return null;
     }
 
-    // The text of a payload that was read earlier as text, or as bytes, which are decoded with the charset of the request
+    // The text of a payload that was read earlier as text, or as bytes, which are decoded with the charset of the
+    // request
     private static BString getTextDataSource(Object dataSource, String contentType) {
         if (dataSource instanceof BString text) {
             return text;
