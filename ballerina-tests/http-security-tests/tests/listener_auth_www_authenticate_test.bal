@@ -35,6 +35,9 @@ const string ALICE_BASIC_CREDENTIAL = "YWxpY2U6eHh4";
         }
     ]
 }
+// The `Basic` challenge carries the default realm (RFC 7617, section 2).
+const string BASIC_CHALLENGE = "Basic realm=\"Ballerina\"";
+
 service /wwwAuthBasic on authListener {
     resource function get .() returns string {
         return "Hello World!";
@@ -154,10 +157,10 @@ isolated function testInvalidCredentialWithLowerCaseSchemeIsUnauthorized() {
 @test:Config {}
 isolated function testWwwAuthenticateBasic() returns error? {
     // Invalid credentials, no Authorization header, and a scheme that is not supported by the configurations
-    check assertChallenges(sendRawAuthorizationRequest("/wwwAuthBasic", "Basic cGV0ZXI6MTIz"), ["Basic"]);
-    check assertChallenges(sendRawAuthorizationRequest("/wwwAuthBasic", ()), ["Basic"]);
-    check assertChallenges(sendRawAuthorizationRequest("/wwwAuthBasic", "Bearer " + JWT1), ["Basic"]);
-    check assertChallenges(sendRawAuthorizationRequest("/wwwAuthBasic", "Digest abc"), ["Basic"]);
+    check assertChallenges(sendRawAuthorizationRequest("/wwwAuthBasic", "Basic cGV0ZXI6MTIz"), [BASIC_CHALLENGE]);
+    check assertChallenges(sendRawAuthorizationRequest("/wwwAuthBasic", ()), [BASIC_CHALLENGE]);
+    check assertChallenges(sendRawAuthorizationRequest("/wwwAuthBasic", "Bearer " + JWT1), [BASIC_CHALLENGE]);
+    check assertChallenges(sendRawAuthorizationRequest("/wwwAuthBasic", "Digest abc"), [BASIC_CHALLENGE]);
 }
 
 @test:Config {}
@@ -172,10 +175,11 @@ isolated function testWwwAuthenticateBearer() returns error? {
 @test:Config {}
 isolated function testWwwAuthenticateOneChallengePerScheme() returns error? {
     // The two file user store configs result in a single `Basic` challenge
-    check assertChallenges(sendRawAuthorizationRequest("/wwwAuthMixed", ()), ["Basic", "Bearer"]);
-    check assertChallenges(sendRawAuthorizationRequest("/wwwAuthMixed", "Basic cGV0ZXI6MTIz"), ["Basic", "Bearer"]);
+    check assertChallenges(sendRawAuthorizationRequest("/wwwAuthMixed", ()), [BASIC_CHALLENGE, "Bearer"]);
+    check assertChallenges(sendRawAuthorizationRequest("/wwwAuthMixed", "Basic cGV0ZXI6MTIz"),
+        [BASIC_CHALLENGE, "Bearer"]);
     check assertChallenges(sendRawAuthorizationRequest("/wwwAuthMixed", "Bearer " + ACCESS_TOKEN_3),
-        ["Basic", "Bearer"]);
+        [BASIC_CHALLENGE, "Bearer"]);
 }
 
 @test:Config {}
@@ -259,8 +263,8 @@ isolated function testErrorInterceptorSeesListenerAuthnError() returns error? {
         http:Response res = check sendInterceptorRequest(authorization);
         test:assertEquals(res.statusCode, 401);
         test:assertEquals(check res.getHeader("error-type"), "ListenerAuthnError");
-        test:assertEquals(check res.getHeader("seen-challenges"), "Basic,Bearer");
-        test:assertEquals(check res.getHeaders("WWW-Authenticate"), ["Basic", "Bearer"]);
+        test:assertEquals(check res.getHeader("seen-challenges"), BASIC_CHALLENGE + ",Bearer");
+        test:assertEquals(check res.getHeaders("WWW-Authenticate"), [BASIC_CHALLENGE, "Bearer"]);
     }
 }
 

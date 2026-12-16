@@ -34,11 +34,8 @@ function assertUnreachableTokenEndpoint(http:OAuth2GrantConfig grantConfig) {
                 response.statusCode.toString();
             test:assertFail("expected an http:ClientAuthError, found: " + actual);
         }
-    } else if clientResult is http:ClientError {
-        // Returning a `ClientError` from the initialization is also acceptable.
-        return;
     } else {
-        test:assertFail("client initialization panicked: " + clientResult.toString());
+        test:assertFail("client initialization failed: " + clientResult.toString());
     }
 }
 
@@ -79,4 +76,33 @@ function testOAuth2HandlerUnreachableTokenEndpoint() {
     test:assertTrue(result2 is http:ClientAuthError, "enrichHeaders should return a ClientAuthError");
     map<string|string[]>|http:ClientAuthError result3 = handler.getSecurityHeaders();
     test:assertTrue(result3 is http:ClientAuthError, "getSecurityHeaders should return a ClientAuthError");
+}
+
+const int RETRY_TOKEN_ENDPOINT_PORT = 19397;
+
+// A failed token request is not remembered: the next call retries it (spec 15.3, rule 2).
+@test:Config {}
+function testOAuth2HandlerRetriesAfterTokenEndpointComesUp() returns error? {
+    http:ClientOAuth2Handler handler = check new ({
+        tokenUrl: "http://localhost:" + RETRY_TOKEN_ENDPOINT_PORT.toString() + "/token",
+        clientId: "id",
+        clientSecret: "secret"
+    });
+    map<string|string[]>|http:ClientAuthError first = handler.getSecurityHeaders();
+    test:assertTrue(first is http:ClientAuthError, "the first call should fail while the endpoint is down");
+
+    http:Listener tokenListener = check new (RETRY_TOKEN_ENDPOINT_PORT);
+    check tokenListener.attach(service object {
+        resource function post token() returns json {
+            return {"access_token": "retry-token", "token_type": "bearer", "expires_in": 3600};
+        }
+    }, "/");
+    check tokenListener.'start();
+    map<string|string[]>|http:ClientAuthError second = handler.getSecurityHeaders();
+    check tokenListener.gracefulStop();
+    if second is map<string|string[]> {
+        test:assertEquals(second["Authorization"], "Bearer retry-token");
+    } else {
+        test:assertFail("the second call should get a token: " + second.toString());
+    }
 }

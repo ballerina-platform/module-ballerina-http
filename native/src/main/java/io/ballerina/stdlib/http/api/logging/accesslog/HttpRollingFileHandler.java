@@ -33,6 +33,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
@@ -229,6 +230,13 @@ public class HttpRollingFileHandler extends StreamHandler {
 
     private void acquireFileLock() throws IOException {
         File lockFile = new File(filePath + ".lck");
+        // The lock file is created without opening a channel on it: closing a second channel on a file that another
+        // handler has locked would drop that lock on POSIX systems.
+        try {
+            lockFile.createNewFile();
+        } catch (IOException e) {
+            throw new IOException("Failed to open log file. Check the path: " + filePath, e);
+        }
         String lockKey = lockFileKey(lockFile);
         if (!HELD_LOCK_FILES.add(lockKey)) {
             throw new OverlappingFileLockException();
@@ -258,13 +266,14 @@ public class HttpRollingFileHandler extends StreamHandler {
         }
     }
 
-    // The key is built from the real path of the (existing) parent directory, so two names of one file map to the same
-    // key and two files behind a symbolic link and a '..' segment do not.
+    // The key identifies the (existing) lock file itself, so that every name of one file maps to the same key: a
+    // symbolic link, a '..' segment, a name that differs only in case on a case-insensitive file system, or a hard
+    // link. The file key (device and inode) is used where the file system has one, else the real path of the file.
     private static String lockFileKey(File lockFile) {
         Path path = lockFile.getAbsoluteFile().toPath();
         try {
-            Path parent = path.getParent();
-            return (parent == null ? path : parent.toRealPath().resolve(path.getFileName())).toString();
+            Object fileKey = Files.readAttributes(path, BasicFileAttributes.class).fileKey();
+            return fileKey != null ? fileKey.toString() : path.toRealPath().toString();
         } catch (IOException e) {
             return path.normalize().toString();
         }

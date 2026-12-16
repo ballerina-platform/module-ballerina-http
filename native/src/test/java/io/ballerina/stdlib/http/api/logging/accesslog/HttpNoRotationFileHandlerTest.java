@@ -162,6 +162,42 @@ public class HttpNoRotationFileHandlerTest {
         }
     }
 
+    @Test(description = "Names that differ only in case are one file on a case-insensitive file system, so the "
+            + "second handler fails before it opens a channel on the lock file")
+    public void testSecondHandlerOnFileNameWithOtherCaseFails() throws IOException {
+        Path dir = tempDir.resolve("case");
+        Files.createDirectories(dir);
+        Path logFile = dir.resolve("access.log");
+        HttpRollingFileHandler first = open(logFile);
+        try {
+            if (!Files.exists(dir.resolve("ACCESS.LOG.LCK"))) {
+                throw new SkipException("The file system is case-sensitive");
+            }
+            assertThrows(OverlappingFileLockException.class, () -> open(dir.resolve("ACCESS.LOG")));
+        } finally {
+            first.close();
+        }
+    }
+
+    @Test(description = "A hard link to the lock file is the same file, so the second handler fails")
+    public void testSecondHandlerOnHardLinkedFileFails() throws IOException {
+        Path dir = tempDir.resolve("hard");
+        Files.createDirectories(dir);
+        Path logFile = dir.resolve("access.log");
+        Path linkedLog = dir.resolve("linked.log");
+        HttpRollingFileHandler first = open(logFile);
+        try {
+            try {
+                Files.createLink(Path.of(linkedLog + ".lck"), Path.of(logFile + ".lck"));
+            } catch (UnsupportedOperationException | IOException e) {
+                throw new SkipException("Hard links are not supported here: " + e);
+            }
+            assertThrows(OverlappingFileLockException.class, () -> open(linkedLog));
+        } finally {
+            first.close();
+        }
+    }
+
     @Test(description = "Different files behind a symbolic link and a '..' segment do not share a lock key")
     public void testDifferentFilesBehindSymbolicLinkAreNotRejected() throws IOException {
         // Windows resolves a '..' segment before it follows a link, so "link/../access.log" is "access.log" there.

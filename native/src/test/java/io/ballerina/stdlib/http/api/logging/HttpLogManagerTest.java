@@ -261,6 +261,31 @@ public class HttpLogManagerTest {
                 accessLogConfig, HTTP_LOGGING_PROTOCOL);
     }
 
+    @Test (expectedExceptions = IOException.class, expectedExceptionsMessageRegExp = "Failed to setup HTTP .* log "
+            + "file handler: The log file is already used by another HTTP log handler: .*shared-log-file\\.log")
+    public void testHttpLogManagerWithTraceAndAccessLogsOnOneFile() throws IOException {
+        // Neither log has a rotation config, so both open the same file with a lock and the second one is rejected.
+        String sharedPath = java.nio.file.Files.createTempDirectory("http-shared-log").resolve("shared-log-file.log")
+                .toString();
+        BMap traceLogAdvancedConfig = mock(BMap.class);
+        when(traceLogAdvancedConfig.getBooleanValue(HTTP_LOG_CONSOLE)).thenReturn(false);
+        BString traceFilePath = mock(BString.class);
+        BString accessFilePath = mock(BString.class);
+        BString host = mock(BString.class);
+        when(traceFilePath.getValue()).thenReturn(sharedPath);
+        when(accessFilePath.getValue()).thenReturn(sharedPath);
+        when(host.getValue()).thenReturn("");
+        when(traceLogAdvancedConfig.getStringValue(HTTP_LOG_FILE_PATH)).thenReturn(traceFilePath);
+        when(traceLogAdvancedConfig.getStringValue(HTTP_TRACE_LOG_HOST)).thenReturn(host);
+        when(traceLogAdvancedConfig.getIntValue(HTTP_TRACE_LOG_PORT)).thenReturn(0L);
+
+        BMap accessLogConfig = mock(BMap.class);
+        when(accessLogConfig.getBooleanValue(HTTP_LOG_CONSOLE)).thenReturn(false);
+        when(accessLogConfig.getStringValue(HTTP_LOG_FILE_PATH)).thenReturn(accessFilePath);
+
+        new HttpLogManager(false, traceLogAdvancedConfig, accessLogConfig, HTTP_LOGGING_PROTOCOL);
+    }
+
     @Test (expectedExceptions = IOException.class,
             expectedExceptionsMessageRegExp = "Failed to connect to testHost:8080")
     public void testHttpLogManagerWithNonExistingSocket() throws IOException {

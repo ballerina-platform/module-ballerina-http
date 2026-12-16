@@ -33,20 +33,28 @@ public isolated client class ClientOAuth2Handler {
     }
 
     // Generates the access token, creating the OAuth2 provider on first use. A failure while creating the provider
-    // (e.g., an unreachable token endpoint) is returned as an error and retried on the next call.
+    // (e.g., an unreachable token endpoint) is returned as an error and retried on the next call. The lock only guards
+    // the `provider` field, so that calls do not queue behind a token request.
     private isolated function generateToken() returns string|error {
+        oauth2:ClientOAuth2Provider? existing = ();
         lock {
-            oauth2:ClientOAuth2Provider? existing = self.provider;
-            if existing is oauth2:ClientOAuth2Provider {
-                return existing.generateToken();
-            }
-            oauth2:ClientOAuth2Provider|error created = trap new(self.grantConfig);
-            if created is error {
-                return created;
-            }
-            self.provider = created;
-            return created.generateToken();
+            existing = self.provider;
         }
+        if existing is oauth2:ClientOAuth2Provider {
+            return existing.generateToken();
+        }
+        oauth2:ClientOAuth2Provider|error created = trap new(self.grantConfig);
+        if created is error {
+            return created;
+        }
+        lock {
+            // Another call may have created the provider meanwhile; keep that one.
+            oauth2:ClientOAuth2Provider? current = self.provider;
+            if current is () {
+                self.provider = created;
+            }
+        }
+        return created.generateToken();
     }
 
     # Enrich the request with the relevant authentication requirements.

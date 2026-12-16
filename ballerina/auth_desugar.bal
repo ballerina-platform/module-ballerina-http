@@ -48,17 +48,16 @@ isolated function authenticateWithConfig(ListenerAuthConfig[]? authConfig) {
     if authConfig is () {
         return;
     }
-    map<string|string[]> challengeHeaders = getWwwAuthenticateHeaders(authConfig);
     string|HeaderNotFoundError header = getAuthorizationHeader();
     if header is string {
         Unauthorized|Forbidden? result = tryAuthenticate(authConfig, header);
         if result is Unauthorized {
-            panic error InternalListenerAuthnError("", headers = challengeHeaders);
+            panic error InternalListenerAuthnError("", headers = getWwwAuthenticateHeaders(authConfig));
         } else if result is Forbidden {
             panic error InternalListenerAuthzError("");
         }
     } else {
-        panic error InternalListenerAuthnError("", headers = challengeHeaders);
+        panic error InternalListenerAuthnError("", headers = getWwwAuthenticateHeaders(authConfig));
     }
 }
 
@@ -68,7 +67,7 @@ isolated function getWwwAuthenticateHeaders(ListenerAuthConfig[] authConfig) ret
     string[] challenges = [];
     foreach ListenerAuthConfig config in authConfig {
         string challenge = config is FileUserStoreConfigWithScopes|LdapUserStoreConfigWithScopes ?
-            AUTH_SCHEME_BASIC : AUTH_SCHEME_BEARER;
+            string:concat(AUTH_SCHEME_BASIC, " realm=\"", AUTH_BASIC_REALM, "\"") : AUTH_SCHEME_BEARER;
         if challenges.indexOf(challenge) is () {
             challenges.push(challenge);
         }

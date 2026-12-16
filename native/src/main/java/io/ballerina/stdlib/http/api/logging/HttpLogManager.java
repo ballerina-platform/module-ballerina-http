@@ -34,6 +34,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
+import java.nio.channels.OverlappingFileLockException;
 import java.util.logging.ConsoleHandler;
 import java.util.logging.Handler;
 import java.util.logging.Level;
@@ -210,7 +211,15 @@ public class HttpLogManager extends LogManager {
             return true;
         } catch (IOException e) {
             throw new IOException("Failed to setup HTTP access log file handler: " + e.getMessage(), e);
+        } catch (OverlappingFileLockException e) {
+            throw new IOException("Failed to setup HTTP access log file handler: "
+                    + usedByOtherHandler(filePath.getValue()), e);
         }
+    }
+
+    // The file lock of a handler that is open in this JVM (e.g., the trace and access logs share one file).
+    private static String usedByOtherHandler(String filePath) {
+        return "The log file is already used by another HTTP log handler: " + filePath;
     }
 
     private void configureHandler(Handler handler) {
@@ -268,6 +277,9 @@ public class HttpLogManager extends LogManager {
             return true;
         } catch (IOException e) {
             throw new IOException("Failed to setup HTTP trace log file handler: " + e.getMessage(), e);
+        } catch (OverlappingFileLockException e) {
+            throw new IOException("Failed to setup HTTP trace log file handler: "
+                    + usedByOtherHandler(filePath.getValue()), e);
         }
     }
 
