@@ -55,6 +55,25 @@ public class StringPayloadBuilder extends AbstractPayloadBuilder {
         return createValue(payloadType, readonly, dataSource);
     }
 
+    /**
+     * Whether a payload of a text media type can be bound to the type, with the rules of {@link #getValue}. It is
+     * used for a payload that was read before the binding, so that it is bound with the same rules.
+     *
+     * @param declaredType the declared type of the payload parameter
+     * @return true if the type can be bound from text
+     */
+    public static boolean accepts(Type declaredType) {
+        Type effectiveType = TypeUtils.getImpliedType(declaredType);
+        return switch (effectiveType.getTag()) {
+            case TypeTags.STRING_TAG, TypeTags.CHAR_STRING_TAG, TypeTags.FINITE_TYPE_TAG, TypeTags.MAP_TAG -> true;
+            case TypeTags.ARRAY_TAG ->
+                    TypeUtils.getImpliedType(((ArrayType) effectiveType).getElementType()).getTag() == TypeTags.BYTE_TAG;
+            case TypeTags.UNION_TAG -> ((UnionType) effectiveType).getMemberTypes().stream()
+                    .anyMatch(StringPayloadBuilder::accepts);
+            default -> false;
+        };
+    }
+
     private Object createValue(Type declaredType, boolean readonly, BString dataSource) {
         Type effectiveType = TypeUtils.getImpliedType(declaredType);
         if (effectiveType.getTag() == TypeTags.STRING_TAG) {

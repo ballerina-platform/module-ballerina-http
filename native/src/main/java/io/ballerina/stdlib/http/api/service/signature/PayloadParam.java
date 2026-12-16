@@ -40,6 +40,7 @@ import io.ballerina.stdlib.http.api.HttpConstants;
 import io.ballerina.stdlib.http.api.HttpUtil;
 import io.ballerina.stdlib.http.api.service.signature.builder.AbstractPayloadBuilder;
 import io.ballerina.stdlib.http.api.service.signature.builder.JsonPayloadBuilder;
+import io.ballerina.stdlib.http.api.service.signature.builder.StringPayloadBuilder;
 import io.ballerina.stdlib.http.api.service.signature.builder.XmlDataSourceBuilder;
 import io.ballerina.stdlib.http.api.service.signature.converter.JsonToRecordConverter;
 import io.ballerina.stdlib.http.api.service.signature.converter.XmlToRecordConverter;
@@ -184,6 +185,11 @@ public class PayloadParam implements Parameter {
                                                     Type payloadType, Object dataSource,
                                                     String contentType) {
         try {
+            if (AbstractPayloadBuilder.isTextMediaType(contentType) && !StringPayloadBuilder.accepts(payloadType)) {
+                // The same rules as for a payload that is read now: a text payload binds only to a text type
+                throw HttpUtil.createHttpStatusCodeError(INTERNAL_PAYLOAD_BINDING_LISTENER_ERROR,
+                        "incompatible type found: '" + payloadType + "'");
+            }
             if (XmlToRecordConverter.isBindableType(payloadType)) {
                 BXml xmlDataSource = getXmlDataSource(inRequestEntity, contentType, dataSource);
                 if (xmlDataSource != null) {

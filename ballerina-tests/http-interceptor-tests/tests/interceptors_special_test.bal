@@ -933,15 +933,21 @@ service http:InterceptableService /t on new http:Listener(preReadJsonPayloadBind
     resource function post strBody(@http:Payload string p) returns string => "[" + p + "]";
 }
 
-// Text that was read before the binding is parsed as XML for an xml parameter, even when it does not start with `<`
+// Text that was read before the binding is parsed as XML for an xml parameter of an XML request, even when it does
+// not start with `<`. A `text/plain` request is not bound to an xml parameter, as when the payload is not read before.
 @test:Config {}
 function testXmlBindingOfAPayloadReadAsText() returns error? {
     http:Request req = new;
-    req.setTextPayload("\n<a>b</a>");
+    req.setPayload("\n<a>b</a>", "application/xml");
     http:Response res = check preReadPayloadBindingClient->post("/t/xmlBody", req);
     test:assertEquals(res.statusCode, 201);
     string body = check res.getTextPayload();
     test:assertTrue(body.includes("<a>b</a>"), "the text was not parsed as XML: " + body);
+
+    req = new;
+    req.setTextPayload("\n<a>b</a>");
+    res = check preReadPayloadBindingClient->post("/t/xmlBody", req);
+    test:assertEquals(res.statusCode, 400);
 
     req = new;
     req.setTextPayload("hello");
@@ -1009,7 +1015,7 @@ function testNilableBytesAndReadonlyXmlBindingOfAPayloadReadAsText() returns err
     common:assertTextPayload(res.getTextPayload(), "5");
 
     req = new;
-    req.setTextPayload("\n<a>b</a>");
+    req.setPayload("\n<a>b</a>", "application/xml");
     res = check preReadPayloadBindingClient->post("/t/readonlyXmlBody", req);
     test:assertEquals(res.statusCode, 201);
     common:assertTextPayload(res.getTextPayload(), "true");
@@ -1046,33 +1052,45 @@ function testLaxUnionBindingOfAPayloadReadAsText() returns error? {
     common:assertTextPayload(res.getTextPayload(), "string:hello");
 
     req = new;
-    req.setTextPayload("[{\"name\":\"S\",\"module\":\"M\"}]");
+    req.setPayload([{name: "S", module: "M"}]);
     res = check preReadLaxPayloadBindingClient->post("/t/recordsOrString", req);
     test:assertEquals(res.statusCode, 201);
     common:assertTextPayload(res.getTextPayload(), "records:1");
+
+    // A text request is bound as text, so the string member is used
+    req = new;
+    req.setTextPayload("[{\"name\":\"S\",\"module\":\"M\"}]");
+    res = check preReadLaxPayloadBindingClient->post("/t/recordsOrString", req);
+    test:assertEquals(res.statusCode, 201);
+    common:assertTextPayload(res.getTextPayload(), "string:[{\"name\":\"S\",\"module\":\"M\"}]");
 }
 
-// A record is bound from a JSON text that was read before the binding
+// A record is bound from a JSON text that was read before the binding, but not from a `text/plain` request
 @test:Config {}
 function testRecordBindingOfAPayloadReadAsText() returns error? {
     http:Request req = new;
-    req.setTextPayload("{\"name\":\"S\",\"module\":\"M\"}");
+    req.setPayload("{\"name\":\"S\",\"module\":\"M\"}", "application/json");
     http:Response res = check preReadPayloadBindingClient->post("/t/recordBody", req);
     test:assertEquals(res.statusCode, 201);
     test:assertEquals(check res.getJsonPayload(), {name: "S", module: "M"});
+
+    req = new;
+    req.setTextPayload("{\"name\":\"S\",\"module\":\"M\"}");
+    res = check preReadPayloadBindingClient->post("/t/recordBody", req);
+    test:assertEquals(res.statusCode, 400);
 }
 
 // The relaxed binding also applies to a payload that was read before the binding
 @test:Config {}
 function testLaxBindingOfAPayloadReadAsText() returns error? {
     http:Request req = new;
-    req.setTextPayload("{\"a\":{\"name\":\"S\",\"module\":\"M\",\"extra\":1}}");
+    req.setPayload("{\"a\":{\"name\":\"S\",\"module\":\"M\",\"extra\":1}}", "application/json");
     http:Response res = check preReadLaxPayloadBindingClient->post("/t/mapOfRecords", req);
     test:assertEquals(res.statusCode, 201, "body: " + (check res.getTextPayload()));
     test:assertEquals(check res.getJsonPayload(), {a: {name: "S", module: "M"}});
 
     req = new;
-    req.setTextPayload("[{\"name\":\"S\",\"module\":\"M\",\"extra\":1}]");
+    req.setPayload("[{\"name\":\"S\",\"module\":\"M\",\"extra\":1}]", "application/json");
     res = check preReadLaxPayloadBindingClient->post("/t/arrayOfRecords", req);
     test:assertEquals(res.statusCode, 201);
     test:assertEquals(check res.getJsonPayload(), [{name: "S", module: "M"}]);
@@ -1085,11 +1103,15 @@ function testPayloadBindingAfterThePayloadWasRead() returns error? {
     http:Request req = new;
     req.setTextPayload("hello");
     http:Response res = check preReadPayloadBindingClient->post("/t/xmlBody", req);
-    test:assertEquals(res.statusCode, 201);
-    common:assertTextPayload(res.getTextPayload(), "hello");
+    test:assertEquals(res.statusCode, 400);
 
     req = new;
     req.setTextPayload("<a>b</a>");
+    res = check preReadPayloadBindingClient->post("/t/xmlBody", req);
+    test:assertEquals(res.statusCode, 400);
+
+    req = new;
+    req.setPayload("<a>b</a>", "application/xml");
     res = check preReadPayloadBindingClient->post("/t/xmlBody", req);
     test:assertEquals(res.statusCode, 201);
 

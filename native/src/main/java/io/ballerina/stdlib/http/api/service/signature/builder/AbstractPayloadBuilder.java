@@ -85,6 +85,21 @@ public abstract class AbstractPayloadBuilder {
         return baseType.matches(XML_PATTERN);
     }
 
+    /**
+     * Checks whether a request with the content type is bound as text, which is the case for `text/plain` and
+     * `application/x-www-form-urlencoded`.
+     *
+     * @param contentType the content type of the request
+     * @return true if the payload is bound as text
+     */
+    public static boolean isTextMediaType(String contentType) {
+        if (contentType == null || contentType.isEmpty()) {
+            return false;
+        }
+        String baseType = HeaderUtil.getHeaderValue(contentType.toLowerCase(Locale.getDefault()).trim());
+        return baseType.matches(TEXT_PATTERN) || baseType.matches(URL_ENCODED_PATTERN);
+    }
+
     public static AbstractPayloadBuilder getBuilder(String contentType, Type payloadType, boolean laxDataBinding) {
         if (contentType == null || contentType.isEmpty()) {
             return getBuilderFromType(contentType, payloadType, laxDataBinding);
