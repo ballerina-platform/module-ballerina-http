@@ -40,7 +40,7 @@ public isolated client class ListenerLdapUserStoreBasicAuthHandler {
 
         // Validate that this is a Basic auth header
         string scheme = extractScheme(header);
-        if scheme != AUTH_SCHEME_BASIC {
+        if scheme.toLowerAscii() != AUTH_SCHEME_BASIC.toLowerAscii() {
             Unauthorized unauthorized = {
                 body: "Invalid authentication scheme. Expected 'Basic', but found '" + scheme + "'."
             };
