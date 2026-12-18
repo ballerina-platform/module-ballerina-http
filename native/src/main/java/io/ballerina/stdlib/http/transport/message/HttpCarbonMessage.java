@@ -108,7 +108,18 @@ public class HttpCarbonMessage {
      *
      * @param httpContent chunks of the payload.
      */
-    public synchronized void addHttpContent(HttpContent httpContent) {
+    public void addHttpContent(HttpContent httpContent) {
+        DeferredWriterPause.enter();
+        boolean added = false;
+        try {
+            addHttpContentUnderMonitor(httpContent);
+            added = true;
+        } finally {
+            DeferredWriterPause.exit(added);
+        }
+    }
+
+    private synchronized void addHttpContentUnderMonitor(HttpContent httpContent) {
         contentObservable.notifyAddListener(httpContent);
         if (messageFuture != null) {
             if (ioException != null) {

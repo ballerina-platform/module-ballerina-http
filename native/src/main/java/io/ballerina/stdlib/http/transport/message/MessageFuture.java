@@ -37,6 +37,17 @@ public class MessageFuture {
     }
 
     public void setMessageListener(MessageListener messageListener) {
+        DeferredWriterPause.enter();
+        boolean set = false;
+        try {
+            setMessageListenerUnderMonitor(messageListener);
+            set = true;
+        } finally {
+            DeferredWriterPause.exit(set);
+        }
+    }
+
+    private void setMessageListenerUnderMonitor(MessageListener messageListener) {
         synchronized (httpCarbonMessage) {
             this.messageListener = messageListener;
             while (!httpCarbonMessage.isEmpty()) {

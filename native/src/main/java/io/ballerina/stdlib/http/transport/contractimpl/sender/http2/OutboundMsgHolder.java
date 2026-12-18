@@ -20,7 +20,9 @@ package io.ballerina.stdlib.http.transport.contractimpl.sender.http2;
 
 import io.ballerina.stdlib.http.transport.contract.HttpResponseFuture;
 import io.ballerina.stdlib.http.transport.contractimpl.DefaultHttpResponseFuture;
+import io.ballerina.stdlib.http.transport.message.BackPressureListener;
 import io.ballerina.stdlib.http.transport.message.BackPressureObservable;
+import io.ballerina.stdlib.http.transport.message.DefaultBackPressureListener;
 import io.ballerina.stdlib.http.transport.message.DefaultBackPressureObservable;
 import io.ballerina.stdlib.http.transport.message.Http2PushPromise;
 import io.ballerina.stdlib.http.transport.message.HttpCarbonMessage;
@@ -245,5 +247,17 @@ public class OutboundMsgHolder {
 
     public BackPressureObservable getBackPressureObservable() {
         return backPressureObservable;
+    }
+
+    /**
+     * Resumes a writer blocked on the stream's flow control once the stream is done. Netty reports no writability
+     * change for a stream after it leaves the in-flight map, so nothing else would release the writer.
+     */
+    void resumeBlockedWriter() {
+        BackPressureListener listener = backPressureObservable.getListener();
+        if (listener instanceof DefaultBackPressureListener) {
+            setStreamWritable(true);
+            listener.onWritable();
+        }
     }
 }
