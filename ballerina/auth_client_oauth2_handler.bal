@@ -112,7 +112,7 @@ isolated class OAuth2ProviderCell {
         }
     }
 
-    isolated function record(oauth2:ClientOAuth2Provider|error result) {
+    isolated function storeResult(oauth2:ClientOAuth2Provider|error result) {
         lock {
             self.attempts += 1;
             if result is error {
@@ -139,7 +139,7 @@ isolated class OAuth2ProviderGate {
                 return error(cell.failureMessage());
             }
             oauth2:ClientOAuth2Provider|error created = trap new(config);
-            cell.record(created);
+            cell.storeResult(created);
             return created;
         }
     }
