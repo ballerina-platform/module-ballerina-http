@@ -129,6 +129,7 @@ dependencies = [
 	{org = "ballerina", name = "jwt"},
 	{org = "ballerina", name = "lang.runtime"},
 	{org = "ballerina", name = "lang.string"},
+	{org = "ballerina", name = "lang.value"},
 	{org = "ballerina", name = "test"}
 ]
 modules = [
@@ -287,6 +288,9 @@ scope = "testOnly"
 dependencies = [
 	{org = "ballerina", name = "jballerina.java"}
 ]
+modules = [
+	{org = "ballerina", packageName = "lang.value", moduleName = "lang.value"}
+]
 
 [[package]]
 org = "ballerina"
@@ -379,7 +383,7 @@ modules = [
 [[package]]
 org = "ballerina"
 name = "time"
-version = "2.8.4"
+version = "2.8.5"
 scope = "testOnly"
 dependencies = [
 	{org = "ballerina", name = "jballerina.java"}
@@ -388,7 +392,7 @@ dependencies = [
 [[package]]
 org = "ballerina"
 name = "url"
-version = "2.6.5"
+version = "2.6.6"
 scope = "testOnly"
 dependencies = [
 	{org = "ballerina", name = "jballerina.java"}

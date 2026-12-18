@@ -23,6 +23,8 @@ import io.ballerina.runtime.api.types.MapType;
 import io.ballerina.runtime.api.types.Type;
 import io.ballerina.runtime.api.types.TypeTags;
 import io.ballerina.runtime.api.types.UnionType;
+import io.ballerina.runtime.api.utils.TypeUtils;
+import io.ballerina.runtime.api.utils.ValueUtils;
 import io.ballerina.runtime.api.values.BError;
 import io.ballerina.runtime.api.values.BObject;
 import io.ballerina.runtime.api.values.BString;
@@ -53,16 +55,51 @@ public class StringPayloadBuilder extends AbstractPayloadBuilder {
         return createValue(payloadType, readonly, dataSource);
     }
 
-    private Object createValue(Type payloadType, boolean readonly, BString dataSource) {
-        if (payloadType.getTag() == TypeTags.STRING_TAG || payloadType.getTag() == TypeTags.CHAR_STRING_TAG ||
-                payloadType.getTag() == TypeTags.FINITE_TYPE_TAG) {
+    /**
+     * Whether a payload of a text media type can be bound to the type, with the rules of {@link #getValue}. It is
+     * used for a payload that was read before the binding, so that it is bound with the same rules.
+     *
+     * @param declaredType the declared type of the payload parameter
+     * @return true if the type can be bound from text
+     */
+    public static boolean accepts(Type declaredType) {
+        Type effectiveType = TypeUtils.getImpliedType(declaredType);
+        return switch (effectiveType.getTag()) {
+            case TypeTags.STRING_TAG, TypeTags.CHAR_STRING_TAG, TypeTags.FINITE_TYPE_TAG,
+                 TypeTags.MAP_TAG -> true;
+            case TypeTags.ARRAY_TAG -> TypeUtils.getImpliedType(((ArrayType) effectiveType).getElementType())
+                    .getTag() == TypeTags.BYTE_TAG;
+            case TypeTags.UNION_TAG -> ((UnionType) effectiveType).getMemberTypes().stream()
+                    .anyMatch(StringPayloadBuilder::accepts);
+            default -> false;
+        };
+    }
+
+    /**
+     * Binds a text that was read before the binding with the rules of {@link #getValue}.
+     *
+     * @param dataSource the text
+     * @param readonly   whether the parameter is readonly
+     * @return the value of the declared type
+     */
+    public Object bindText(BString dataSource, boolean readonly) {
+        return createValue(payloadType, readonly, dataSource);
+    }
+
+    private Object createValue(Type declaredType, boolean readonly, BString dataSource) {
+        Type effectiveType = TypeUtils.getImpliedType(declaredType);
+        if (effectiveType.getTag() == TypeTags.STRING_TAG) {
             return dataSource;
-        } else if (payloadType.getTag() == TypeTags.ARRAY_TAG) {
-            return StringToByteArrayConverter.convert((ArrayType) payloadType, dataSource, readonly);
-        } else if (payloadType.getTag() == TypeTags.MAP_TAG) {
-            return UrlEncodedStringToMapConverter.convert((MapType) payloadType, dataSource, readonly);
-        } else if (payloadType.getTag() == TypeTags.UNION_TAG) {
-            List<Type> memberTypes = ((UnionType) payloadType).getMemberTypes();
+        } else if (effectiveType.getTag() == TypeTags.CHAR_STRING_TAG ||
+                effectiveType.getTag() == TypeTags.FINITE_TYPE_TAG) {
+            // A subtype of string, so the value is checked against it, which fails with a binding error
+            return ValueUtils.convert(dataSource, effectiveType);
+        } else if (effectiveType.getTag() == TypeTags.ARRAY_TAG) {
+            return StringToByteArrayConverter.convert((ArrayType) effectiveType, dataSource, readonly);
+        } else if (effectiveType.getTag() == TypeTags.MAP_TAG) {
+            return UrlEncodedStringToMapConverter.convert((MapType) effectiveType, dataSource, readonly);
+        } else if (effectiveType.getTag() == TypeTags.UNION_TAG) {
+            List<Type> memberTypes = ((UnionType) effectiveType).getMemberTypes();
             for (Type memberType : memberTypes) {
                 try {
                     return createValue(memberType, readonly, dataSource);

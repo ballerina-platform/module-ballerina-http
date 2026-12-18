@@ -54,6 +54,26 @@ public class JsonToRecordConverter {
         return recordEntity;
     }
 
+    /**
+     * Converts an already built payload, e.g. one that an interceptor has read, to the type.
+     *
+     * @param type           the type to convert to
+     * @param jsonValue      the JSON value of the payload
+     * @param readonly       whether the result is readonly
+     * @param laxDataBinding whether the relaxed data binding is enabled
+     * @return the converted value
+     */
+    public static Object convertJsonValue(Type type, Object jsonValue, boolean readonly, boolean laxDataBinding) {
+        Object result = getRecord(type, jsonValue, laxDataBinding);
+        if (result instanceof BError) {
+            throw (BError) result;
+        }
+        if (readonly && result instanceof BRefValue) {
+            ((BRefValue) result).freezeDirect();
+        }
+        return result;
+    }
+
     private static Object getRecordEntity(BObject entity, Type entityBodyType, boolean laxDataBinding) {
         Object bjson = EntityBodyHandler.getMessageDataSource(entity) == null ? getBJsonValue(entity)
                 : EntityBodyHandler.getMessageDataSource(entity);

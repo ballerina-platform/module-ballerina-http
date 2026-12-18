@@ -70,7 +70,7 @@ public class AllQueryParams implements Parameter {
             Object queryValue = urlQueryParams.get(StringUtils.fromString(token));
             if (queryValue == null) {
                 if (queryParam.isDefaultable()) {
-                    queryParam.validateConstraints(queryParam.getOriginalType().getZeroValue());
+                    // The runtime fills in the declared default value, which is not validated.
                     paramFeed[index] = BNever.getValue();
                     continue;
                 } else if (queryParam.isNilable() && (treatNilableAsOptional || queryExist)) {

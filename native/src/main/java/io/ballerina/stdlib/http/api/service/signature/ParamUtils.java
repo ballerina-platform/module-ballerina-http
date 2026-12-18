@@ -42,6 +42,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import static io.ballerina.runtime.api.types.TypeTags.ARRAY_TAG;
 import static io.ballerina.runtime.api.types.TypeTags.BOOLEAN_TAG;
@@ -66,13 +67,29 @@ import static io.ballerina.stdlib.http.api.HttpConstants.QUERY_PARAM;
  */
 public class ParamUtils {
 
+    private static final Pattern FLOAT_LITERAL =
+            Pattern.compile("[+-]?(?:[0-9]+(?:\\.[0-9]+)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?");
+
     public static Object castParam(int targetParamTypeTag, String argValue) {
+        return castParam(targetParamTypeTag, argValue, true);
+    }
+
+    /**
+     * Converts a value to the target type.
+     *
+     * @param targetParamTypeTag the type tag of the target type
+     * @param argValue           the text to convert
+     * @param strictFloat        whether a float is parsed by {@link #parseFloat(String)} (query and path values), or
+     *                           as {@link Double#parseDouble(String)} does (header values, which have no syntax rule)
+     * @return the converted value
+     */
+    public static Object castParam(int targetParamTypeTag, String argValue, boolean strictFloat) {
         try {
             switch (targetParamTypeTag) {
                 case INT_TAG:
                     return Long.parseLong(argValue);
                 case FLOAT_TAG:
-                    return Double.parseDouble(argValue);
+                    return strictFloat ? parseFloat(argValue) : Double.parseDouble(argValue);
                 case BOOLEAN_TAG:
                     return parseBoolean(argValue);
                 case DECIMAL_TAG:
@@ -112,6 +129,26 @@ public class ParamUtils {
         throw new IllegalArgumentException("'" + value + "' is not a valid boolean value");
     }
 
+    /**
+     * Parses a float strictly: an optional sign followed by a decimal floating-point literal without a type
+     * suffix. {@code NaN}, {@code Infinity}, hexadecimal forms, suffixes, underscores, surrounding whitespace and
+     * values out of the range of a float are rejected.
+     *
+     * @param value the text to parse
+     * @return the parsed value
+     * @throws IllegalArgumentException if the text is not such a literal
+     */
+    public static double parseFloat(String value) {
+        if (!FLOAT_LITERAL.matcher(value).matches()) {
+            throw new IllegalArgumentException("'" + value + "' is not a valid float value");
+        }
+        double result = Double.parseDouble(value);
+        if (Double.isInfinite(result)) {
+            throw new IllegalArgumentException("'" + value + "' is out of the range of a float");
+        }
+        return result;
+    }
+
     private static boolean isAscii(String value) {
         for (int i = 0; i < value.length(); i++) {
             if (value.charAt(i) >= 128) {
@@ -146,9 +183,13 @@ public class ParamUtils {
     }
 
     public static BArray castParamArray(int elementTypeTag, String[] argValueArr) {
+        return castParamArray(elementTypeTag, argValueArr, true);
+    }
+
+    public static BArray castParamArray(int elementTypeTag, String[] argValueArr, boolean strictFloat) {
         List<Object> parsedValues = new ArrayList<>();
         for (String argValue : argValueArr) {
-            parsedValues.add(castParam(elementTypeTag, argValue));
+            parsedValues.add(castParam(elementTypeTag, argValue, strictFloat));
         }
         return ValueCreator.createArrayValue(parsedValues.toArray(),
                 TypeCreator.createArrayType(PredefinedTypes.TYPE_JSON));
@@ -164,7 +205,7 @@ public class ParamUtils {
                     arrayValue.add(index++, Long.parseLong(element));
                     break;
                 case FLOAT_TAG:
-                    arrayValue.add(index++, Double.parseDouble(element));
+                    arrayValue.add(index++, parseFloat(element));
                     break;
                 case BOOLEAN_TAG:
                     arrayValue.add(index++, parseBoolean(element));

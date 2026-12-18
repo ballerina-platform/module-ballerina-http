@@ -53,6 +53,18 @@ service /people on laxDataBindingEP {
         return student;
     }
 
+    resource function post arrayOfRecords(Student[] students) returns Student[] {
+        return students;
+    }
+
+    resource function post mapOfRecords(map<Student> students) returns map<Student> {
+        return students;
+    }
+
+    resource function post tupleOfRecords([Student, int] pair) returns json {
+        return pair[0];
+    }
+
     resource function post test3(Teacher teacher) returns Teacher {
         return teacher;
     }
@@ -151,4 +163,20 @@ function testExtraFieldsIgnoreClient() returns error? {
     Student expectedPayload = {"name": "Sumudu", "module": "DSA", "grade": null};
     Student response = check laxClient->/people/test6;
     test:assertEquals(response, expectedPayload);
+}
+
+// The relaxed conversion applies to every declared type that contains a record type.
+@test:Config
+function testLaxBindingOfArraysMapsAndTuplesOfRecords() returns error? {
+    json[] students = [{name: "Sumudu", module: "DSA", extra: 1}];
+    json response = check laxClient->/people/arrayOfRecords.post(students);
+    test:assertEquals(response, [{name: "Sumudu", module: "DSA"}]);
+
+    json studentMap = {a: {name: "Sumudu", module: "DSA", extra: 1}};
+    response = check laxClient->/people/mapOfRecords.post(studentMap);
+    test:assertEquals(response, {a: {name: "Sumudu", module: "DSA"}});
+
+    json tuple = [{name: "Sumudu", module: "DSA", extra: 1}, 5];
+    response = check laxClient->/people/tupleOfRecords.post(tuple);
+    test:assertEquals(response, {name: "Sumudu", module: "DSA"});
 }
