@@ -23,7 +23,8 @@ public isolated client class ClientOAuth2Handler {
     // The `oauth2:ClientOAuth2Provider` fetches the first access token (and panics on failure) when it is
     // initialized. Hence, it is created lazily on first use, so that an unreachable token endpoint results in a
     // `ClientAuthError` from the call instead of a panic from the client initialization.
-    private oauth2:ClientOAuth2Provider? provider = ();
+    private final OAuth2ProviderCell cell = new;
+    private final OAuth2ProviderGate gate = new;
 
     # Initializes the `http:ClientOAuth2Handler` object.
     #
@@ -33,28 +34,19 @@ public isolated client class ClientOAuth2Handler {
     }
 
     // Generates the access token, creating the OAuth2 provider on first use. A failure while creating the provider
-    // (e.g., an unreachable token endpoint) is returned as an error and retried on the next call. The lock only guards
-    // the `provider` field, so that calls do not queue behind a token request.
+    // (e.g., an unreachable token endpoint) is returned as an error and retried on the next call. Calls that arrive
+    // while a provider is being created wait for that attempt and share its result, so that one token grant is sent
+    // for them. Once the provider exists, calls do not take any lock around the token request.
     private isolated function generateToken() returns string|error {
-        oauth2:ClientOAuth2Provider? existing = ();
-        lock {
-            existing = self.provider;
-        }
+        [oauth2:ClientOAuth2Provider?, int] [existing, attempts] = self.cell.get();
         if existing is oauth2:ClientOAuth2Provider {
             return existing.generateToken();
         }
-        oauth2:ClientOAuth2Provider|error created = trap new(self.grantConfig);
-        if created is error {
-            return created;
+        oauth2:ClientOAuth2Provider|error provider = self.gate.getOrCreate(self.grantConfig, self.cell, attempts);
+        if provider is error {
+            return provider;
         }
-        lock {
-            // Another call may have created the provider meanwhile; keep that one.
-            oauth2:ClientOAuth2Provider? current = self.provider;
-            if current is () {
-                self.provider = created;
-            }
-        }
-        return created.generateToken();
+        return provider.generateToken();
     }
 
     # Enrich the request with the relevant authentication requirements.
@@ -96,6 +88,59 @@ public isolated client class ClientOAuth2Handler {
             return headers;
         } else {
             return prepareClientAuthError("Failed to enrich headers with OAuth2 token.", result);
+        }
+    }
+}
+
+// Holds the provider and the number of finished creation attempts. The lock is only held for the short reads and
+// writes, never across a token request.
+isolated class OAuth2ProviderCell {
+
+    private oauth2:ClientOAuth2Provider? provider = ();
+    private int attempts = 0;
+    private string failure = "";
+
+    isolated function get() returns [oauth2:ClientOAuth2Provider?, int] {
+        lock {
+            return [self.provider, self.attempts];
+        }
+    }
+
+    isolated function failureMessage() returns string {
+        lock {
+            return self.failure;
+        }
+    }
+
+    isolated function record(oauth2:ClientOAuth2Provider|error result) {
+        lock {
+            self.attempts += 1;
+            if result is error {
+                self.failure = result.message();
+            } else {
+                self.provider = result;
+            }
+        }
+    }
+}
+
+// Lets one call at a time create the provider. A call that waited for another one to finish its attempt does not
+// start a new one: it takes the provider that was created, or reports the failure of that attempt.
+isolated class OAuth2ProviderGate {
+
+    isolated function getOrCreate(OAuth2GrantConfig & readonly config, OAuth2ProviderCell cell, int seenAttempts)
+            returns oauth2:ClientOAuth2Provider|error {
+        lock {
+            [oauth2:ClientOAuth2Provider?, int] [existing, attempts] = cell.get();
+            if existing is oauth2:ClientOAuth2Provider {
+                return existing;
+            }
+            if attempts > seenAttempts {
+                return error(cell.failureMessage());
+            }
+            oauth2:ClientOAuth2Provider|error created = trap new(config);
+            cell.record(created);
+            return created;
         }
     }
 }

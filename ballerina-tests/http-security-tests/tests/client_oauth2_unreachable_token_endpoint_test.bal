@@ -17,6 +17,7 @@
 // NOTE: All the tokens/credentials used in this test are dummy tokens/credentials and used only for testing purposes.
 
 import ballerina/http;
+import ballerina/lang.runtime;
 import ballerina/test;
 
 // Nothing listens on this port.
@@ -105,4 +106,74 @@ function testOAuth2HandlerRetriesAfterTokenEndpointComesUp() returns error? {
     } else {
         test:assertFail("the second call should get a token: " + second.toString());
     }
+}
+
+const int CONCURRENT_TOKEN_ENDPOINT_PORT = 19396;
+const int CONCURRENT_CALLS = 10;
+
+isolated int grantRequestCount = 0;
+
+isolated function nextGrantRequest() returns int {
+    lock {
+        grantRequestCount += 1;
+        return grantRequestCount;
+    }
+}
+
+// Calls that arrive together on a fresh handler send one token grant (a server that rotates refresh tokens would
+// reject the others), and all of them get the token.
+@test:Config {}
+function testOAuth2HandlerSendsOneGrantForConcurrentFirstCalls() returns error? {
+    http:Listener tokenListener = check new (CONCURRENT_TOKEN_ENDPOINT_PORT);
+    check tokenListener.attach(service object {
+        resource function post token() returns json {
+            _ = nextGrantRequest();
+            // Keeps the first grant in flight while the other calls arrive.
+            runtime:sleep(1);
+            return {"access_token": "concurrent-token", "token_type": "bearer", "expires_in": 3600};
+        }
+    }, "/");
+    check tokenListener.'start();
+    http:ClientOAuth2Handler handler = new ({
+        tokenUrl: "http://localhost:" + CONCURRENT_TOKEN_ENDPOINT_PORT.toString() + "/token",
+        clientId: "id",
+        clientSecret: "secret"
+    });
+    future<map<string|string[]>|http:ClientAuthError>[] calls = [];
+    foreach int i in 0 ..< CONCURRENT_CALLS {
+        calls.push(start handler.getSecurityHeaders());
+    }
+    foreach future<map<string|string[]>|http:ClientAuthError> call in calls {
+        map<string|string[]>|http:ClientAuthError headers = check wait call;
+        if headers is map<string|string[]> {
+            test:assertEquals(headers["Authorization"], "Bearer concurrent-token");
+        } else {
+            test:assertFail("a concurrent call failed: " + headers.toString());
+        }
+    }
+    check tokenListener.gracefulStop();
+    int count;
+    lock {
+        count = grantRequestCount;
+    }
+    test:assertEquals(count, 1, "expected one token grant request");
+}
+
+// Calls that arrive together while the token endpoint is down all fail, and the next call tries again.
+@test:Config {}
+function testOAuth2HandlerConcurrentFirstCallsFailTogether() returns error? {
+    http:ClientOAuth2Handler handler = new ({
+        tokenUrl: unreachableTokenUrl,
+        clientId: "id",
+        clientSecret: "secret"
+    });
+    future<map<string|string[]>|http:ClientAuthError>[] calls = [];
+    foreach int i in 0 ..< CONCURRENT_CALLS {
+        calls.push(start handler.getSecurityHeaders());
+    }
+    foreach future<map<string|string[]>|http:ClientAuthError> call in calls {
+        map<string|string[]>|http:ClientAuthError headers = check wait call;
+        test:assertTrue(headers is http:ClientAuthError, "expected a ClientAuthError");
+    }
+    test:assertTrue(handler.getSecurityHeaders() is http:ClientAuthError, "a later call still fails and does not hang");
 }
