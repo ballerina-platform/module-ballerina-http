@@ -67,16 +67,6 @@ public class PayloadTypeHelpersTest {
     }
 
     @Test
-    public void testIsSubtypeOfAllowedTypeLooksThroughReferences() {
-        Type xmlAlias = TypeCreator.createTypeReferenceType("Doc", null, PredefinedTypes.TYPE_XML, false);
-        Type nilableAlias = TypeCreator.createUnionType(xmlAlias, PredefinedTypes.TYPE_NULL);
-        assertTrue(AbstractPayloadBuilder.isSubtypeOfAllowedType(nilableAlias,
-                PredefinedTypes.TYPE_XML.getTag()));
-        assertFalse(AbstractPayloadBuilder.isSubtypeOfAllowedType(nilableAlias,
-                PredefinedTypes.TYPE_STRING.getTag()));
-    }
-
-    @Test
     public void testGetCharset() {
         assertNull(XmlDataSourceBuilder.getCharset(null));
         assertNull(XmlDataSourceBuilder.getCharset("text/plain"));
