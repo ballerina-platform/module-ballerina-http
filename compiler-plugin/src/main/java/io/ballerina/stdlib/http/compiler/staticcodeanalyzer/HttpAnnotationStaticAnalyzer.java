@@ -19,7 +19,6 @@
 package io.ballerina.stdlib.http.compiler.staticcodeanalyzer;
 
 import io.ballerina.compiler.syntax.tree.AnnotationNode;
-import io.ballerina.compiler.syntax.tree.ClassDefinitionNode;
 import io.ballerina.compiler.syntax.tree.ExpressionNode;
 import io.ballerina.compiler.syntax.tree.FunctionDefinitionNode;
 import io.ballerina.compiler.syntax.tree.ListConstructorExpressionNode;
@@ -133,14 +132,10 @@ class HttpAnnotationStaticAnalyzer implements AnalysisTask<SyntaxNodeAnalysisCon
                 || annotation.parent() == null) {
             return false;
         }
-        NodeList<Node> members = switch (annotation.parent().parent()) {
-            case ServiceDeclarationNode service -> service.members();
-            case ClassDefinitionNode serviceClass -> serviceClass.members();
-            case null, default -> null;
-        };
-        if (members == null) {
+        if (!(annotation.parent().parent() instanceof ServiceDeclarationNode service)) {
             return false;
         }
+        NodeList<Node> members = service.members();
         List<FunctionDefinitionNode> resources = members.stream()
                 .filter(member -> member.kind() == SyntaxKind.RESOURCE_ACCESSOR_DEFINITION)
                 .map(FunctionDefinitionNode.class::cast)

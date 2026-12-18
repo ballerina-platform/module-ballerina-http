@@ -19,7 +19,6 @@ package io.ballerina.stdlib.http.compiler.staticcodeanalyzer.resourcerules;
 
 import io.ballerina.compiler.api.SemanticModel;
 import io.ballerina.compiler.syntax.tree.AnnotationNode;
-import io.ballerina.compiler.syntax.tree.ClassDefinitionNode;
 import io.ballerina.compiler.syntax.tree.ExpressionNode;
 import io.ballerina.compiler.syntax.tree.FunctionDefinitionNode;
 import io.ballerina.compiler.syntax.tree.ListConstructorExpressionNode;
@@ -51,9 +50,9 @@ final class CacheAnalysisSupport {
     }
 
     /**
-     * Authentication is recognised only where it is declared on the resource or on its service, either a service
-     * declaration or a service class. A service that enforces authentication imperatively inside a resource body is
-     * out of scope, deliberately: establishing that from the syntax alone is guesswork.
+     * Authentication is recognised only where it is declared on the resource or on its service declaration, as
+     * {@code @http:ServiceConfig} cannot annotate a service class. A service that enforces authentication imperatively
+     * inside a resource body is out of scope, deliberately: establishing that from the syntax alone is guesswork.
      * <p>
      * {@code auth: []} declares no provider. On a resource it also switches off the service's authentication for that
      * resource, while the {@code Scopes} form only narrows the service's providers.
@@ -68,11 +67,8 @@ final class CacheAnalysisSupport {
         if (definition.isEmpty()) {
             return false;
         }
-        Optional<MetadataNode> serviceMetadata = switch (definition.get().parent()) {
-            case ServiceDeclarationNode serviceDeclaration -> serviceDeclaration.metadata();
-            case ClassDefinitionNode serviceClass -> serviceClass.metadata();
-            default -> Optional.empty();
-        };
+        Optional<MetadataNode> serviceMetadata = definition.get().parent() instanceof ServiceDeclarationNode service
+                ? service.metadata() : Optional.empty();
         return getAuthField(context.semanticModel(), serviceMetadata, SERVICE_CONFIG_ANNOTATION)
                 .map(CacheAnalysisSupport::declaresProvider)
                 .orElse(false);
