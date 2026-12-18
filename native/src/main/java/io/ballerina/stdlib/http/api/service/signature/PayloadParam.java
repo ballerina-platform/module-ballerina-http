@@ -274,11 +274,12 @@ public class PayloadParam implements Parameter {
         return dataSource instanceof BArray bytes && bytes.getElementType().getTag() == TypeTags.BYTE_TAG;
     }
 
-    // Whether a payload of the type is bound from JSON, as opposed to a text, xml or bytes type
+    // Whether a payload of the type is bound from JSON, as opposed to a text, xml or bytes type. A union is, when any
+    // of its members is (`json` has the member `string` too).
     private static boolean isJsonTarget(Type payloadType) {
         Type type = AbstractPayloadBuilder.getNonNilableType(payloadType);
         if (type instanceof UnionType unionType) {
-            return unionType.getMemberTypes().stream().allMatch(PayloadParam::isJsonTarget);
+            return unionType.getMemberTypes().stream().anyMatch(PayloadParam::isJsonTarget);
         }
         return switch (type.getTag()) {
             case TypeTags.STRING_TAG, TypeTags.CHAR_STRING_TAG, TypeTags.FINITE_TYPE_TAG -> false;
