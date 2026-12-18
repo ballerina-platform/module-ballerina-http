@@ -23,6 +23,8 @@ import ballerina/http_test_common as common;
 
 final http:Client dataBindingClient = check new ("http://localhost:" + generalPort.toString(), httpVersion = http:HTTP_1_1);
 
+public type XmlDoc xml;
+
 public type Person record {|
     string name;
     int age;
@@ -51,6 +53,9 @@ service /dataBinding on generalListener {
     resource function post unknownType/finite(@http:Payload "left"|"right" p) returns string => "[" + p + "]";
 
     resource function post unknownType/nilableXml(@http:Payload xml? p) returns string => p is () ? "()" : p.toString();
+
+    resource function post unknownType/nilableXmlAlias(@http:Payload XmlDoc? p) returns string =>
+        p is () ? "()" : p.toString();
 
     resource function post unknownType/nilableBytes(@http:Payload byte[]? p) returns string =>
         p is () ? "()" : p.length().toString();
@@ -380,6 +385,17 @@ function testDataBindingByTypeWhenMediaTypeIsUnknown() returns error? {
     req = new;
     req.setBinaryPayload("<a>b</a>".toBytes(), unknown);
     response = check dataBindingClient->post("/dataBinding/unknownType/nilableXml", req);
+    common:assertTextPayload(response.getTextPayload(), "<a>b</a>");
+
+    // A nilable alias of xml is bound like `xml?`
+    req = new;
+    req.setBinaryPayload("<a>b</a>".toBytes(), unknown);
+    response = check dataBindingClient->post("/dataBinding/unknownType/nilableXmlAlias", req);
+    common:assertTextPayload(response.getTextPayload(), "<a>b</a>");
+
+    req = new;
+    req.setBinaryPayload("<a>b</a>".toBytes(), "application/xml");
+    response = check dataBindingClient->post("/dataBinding/unknownType/nilableXmlAlias", req);
     common:assertTextPayload(response.getTextPayload(), "<a>b</a>");
 
     req = new;

@@ -884,6 +884,10 @@ service http:InterceptableService /t on new http:Listener(preReadPayloadBindingT
 
     resource function post readonlyXmlBody(@http:Payload readonly & xml p) returns string =>
         value:isReadOnly(p).toString();
+
+    resource function post jsonBody(@http:Payload json p) returns json => p;
+
+    resource function post intsBody(@http:Payload int[] p) returns string => p.length().toString();
 }
 
 type PreReadStudent record {|
@@ -1160,6 +1164,57 @@ service http:InterceptableService /t on new http:Listener(preReadBinaryPayloadBi
     resource function post strBody(@http:Payload string p) returns string => "[" + p + "]";
 
     resource function post recordBody(@http:Payload PreReadStudent p) returns json => p;
+
+    resource function post jsonBody(@http:Payload json p) returns json => p;
+
+    resource function post intBody(@http:Payload int p) returns string => p.toString();
+
+    resource function post intsBody(@http:Payload int[] p) returns string => p.length().toString();
+
+    resource function post xmlBody(@http:Payload xml p) returns string => p.toString();
+
+    resource function post readonlyBytesBody(@http:Payload readonly & byte[] p) returns string =>
+        value:isReadOnly(p).toString();
+
+    resource function post readonlyMapBody(@http:Payload readonly & map<json> p) returns string =>
+        value:isReadOnly(p).toString();
+}
+
+// A body that was read as bytes is bound by the media type of the request, and a readonly parameter does not get the
+// value that was read
+@test:Config {}
+function testBindingOfAPayloadReadAsBinaryByMediaType() returns error? {
+    http:Request req = new;
+    req.setPayload("{\"a\":1}", "application/json");
+    http:Response res = check preReadBinaryPayloadBindingClient->post("/t/jsonBody", req);
+    test:assertEquals(res.statusCode, 201);
+    test:assertEquals(check res.getJsonPayload(), {a: 1});
+
+    req = new;
+    req.setPayload("5", "application/json");
+    res = check preReadBinaryPayloadBindingClient->post("/t/intBody", req);
+    common:assertTextPayload(res.getTextPayload(), "5");
+
+    req = new;
+    req.setPayload("[1,2,3]", "application/json");
+    res = check preReadBinaryPayloadBindingClient->post("/t/intsBody", req);
+    common:assertTextPayload(res.getTextPayload(), "3");
+
+    req = new;
+    req.setPayload("<a>b</a>", "application/xml");
+    res = check preReadBinaryPayloadBindingClient->post("/t/xmlBody", req);
+    test:assertEquals(res.statusCode, 201);
+    common:assertTextPayload(res.getTextPayload(), "<a>b</a>");
+
+    req = new;
+    req.setTextPayload("hello");
+    res = check preReadBinaryPayloadBindingClient->post("/t/readonlyBytesBody", req);
+    common:assertTextPayload(res.getTextPayload(), "true");
+
+    req = new;
+    req.setPayload("{\"a\":1}", "application/json");
+    res = check preReadBinaryPayloadBindingClient->post("/t/readonlyMapBody", req);
+    common:assertTextPayload(res.getTextPayload(), "true");
 }
 
 // A text request whose body was read as bytes before the binding is bound as text, like a fresh one
@@ -1174,5 +1229,31 @@ function testTextBindingOfAPayloadReadAsBinary() returns error? {
     req = new;
     req.setTextPayload("{\"name\":\"S\",\"module\":\"M\"}");
     res = check preReadBinaryPayloadBindingClient->post("/t/recordBody", req);
+    test:assertEquals(res.statusCode, 400);
+}
+
+// A JSON text that was read before the binding is parsed for the types that are not records, as when it is read by
+// the resource
+@test:Config {}
+function testBindingOfJsonReadAsText() returns error? {
+    http:Request req = new;
+    req.setPayload("{\"a\":1}", "application/json");
+    http:Response res = check preReadPayloadBindingClient->post("/t/jsonBody", req);
+    test:assertEquals(res.statusCode, 201);
+    test:assertEquals(check res.getJsonPayload(), {a: 1});
+
+    req = new;
+    req.setPayload("5", "application/json");
+    res = check preReadPayloadBindingClient->post("/t/intBody", req);
+    common:assertTextPayload(res.getTextPayload(), "5");
+
+    req = new;
+    req.setPayload("[1,2]", "application/json");
+    res = check preReadPayloadBindingClient->post("/t/intsBody", req);
+    common:assertTextPayload(res.getTextPayload(), "2");
+
+    req = new;
+    req.setPayload("hello", "application/json");
+    res = check preReadPayloadBindingClient->post("/t/intBody", req);
     test:assertEquals(res.statusCode, 400);
 }

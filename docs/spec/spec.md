@@ -720,6 +720,7 @@ For example, for a resource `get albums(string? artist, int[] ids = [], int 'lim
    - A field of a nilable type whose header is a single line with an empty value is `()`, whatever the value of `treatNilableAsOptional`.
    - A field of a nilable type whose header is absent is `()` when `treatNilableAsOptional` is `true`.
    - Default values of the fields are not used, so a field of a type that is not nilable whose header is absent cannot be bound, even when it has a default value.
+   - When none of the headers of the fields is in the request and the record parameter has a default value, the default value of the parameter is used, as in rule 5. When only some of them are, the parameter is bound from those, and the rules above apply to the others.
    - When a field cannot be bound because its header is absent or empty, the parameter is `()` if the record parameter is nilable, and otherwise the result is a `HeaderBindingError` (`400 Bad Request`). With `treatNilableAsOptional` set to `false`, this includes a field of a nilable type whose header is absent.
    - When the value of a field cannot be converted, the result is a `HeaderBindingError` (`400 Bad Request`), even when the record parameter is nilable.
 7. When a value cannot be converted, the result is a `HeaderBindingError` (`400 Bad Request`). When `validation` is enabled, the constraints of the declared type are validated. A violation results in a `HeaderValidationError` (`400 Bad Request`). The default value used for an absent header (rule 5) is not validated.

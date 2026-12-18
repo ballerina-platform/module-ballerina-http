@@ -53,6 +53,29 @@ public class PayloadTypeHelpersTest {
         assertEquals(AbstractPayloadBuilder.isTextMediaType(contentType), expected);
     }
 
+    @DataProvider(name = "jsonOrUnknownMediaTypes")
+    public Object[][] jsonOrUnknownMediaTypes() {
+        return new Object[][]{{"application/json", true}, {"application/vnd.api+json; charset=utf-8", true},
+                {"application/x-unknown", true}, {"", true}, {null, true}, {"text/plain", false},
+                {"application/xml", false}, {"application/x-www-form-urlencoded", false},
+                {"application/octet-stream", false}};
+    }
+
+    @Test(dataProvider = "jsonOrUnknownMediaTypes")
+    public void testIsJsonOrUnknownMediaType(String contentType, boolean expected) {
+        assertEquals(AbstractPayloadBuilder.isJsonOrUnknownMediaType(contentType), expected);
+    }
+
+    @Test
+    public void testIsSubtypeOfAllowedTypeLooksThroughReferences() {
+        Type xmlAlias = TypeCreator.createTypeReferenceType("Doc", null, PredefinedTypes.TYPE_XML, false);
+        Type nilableAlias = TypeCreator.createUnionType(xmlAlias, PredefinedTypes.TYPE_NULL);
+        assertTrue(AbstractPayloadBuilder.isSubtypeOfAllowedType(nilableAlias,
+                PredefinedTypes.TYPE_XML.getTag()));
+        assertFalse(AbstractPayloadBuilder.isSubtypeOfAllowedType(nilableAlias,
+                PredefinedTypes.TYPE_STRING.getTag()));
+    }
+
     @Test
     public void testGetCharset() {
         assertNull(XmlDataSourceBuilder.getCharset(null));

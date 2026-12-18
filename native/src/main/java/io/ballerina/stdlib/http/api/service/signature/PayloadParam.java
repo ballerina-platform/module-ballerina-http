@@ -224,6 +224,18 @@ public class PayloadParam implements Parameter {
             }
             // A payload that was read as JSON is already parsed, any other is raw text or bytes
             boolean parsedJson = Boolean.TRUE.equals(inRequestEntity.getNativeData(MimeConstants.PARSE_AS_JSON));
+            if (!parsedJson && isJsonTarget(payloadType) &&
+                    AbstractPayloadBuilder.isJsonOrUnknownMediaType(contentType) &&
+                    (dataSource instanceof BString || isByteArray(dataSource))) {
+                // As when the payload is read now, the text is parsed as JSON and then converted to the declared type
+                dataSource = toJson(dataSource, false);
+                parsedJson = true;
+            } else if (isByteArray(dataSource) && isXmlType(payloadType)) {
+                BXml xml = getXmlDataSource(inRequestEntity, contentType, dataSource);
+                if (xml != null) {
+                    dataSource = xml;
+                }
+            }
             switch (payloadType.getTag()) {
                 case TypeTags.ARRAY_TAG:
                     paramFeed[index] = validateConstraints(convertAlreadyBuiltArrayPayload((ArrayType) payloadType,
@@ -255,8 +267,23 @@ public class PayloadParam implements Parameter {
             return JsonToRecordConverter.convertJsonValue(payloadType, toJson(dataSource, parsedJson), readonly,
                     laxDataBinding);
         }
-        throw HttpUtil.createHttpError("incompatible element type found inside an array " +
-                                       payloadType.getElementType().getName());
+        return freezeIfReadonly(ValueUtils.convert(toJson(dataSource, parsedJson), payloadType), dataSource);
+    }
+
+    private static boolean isByteArray(Object dataSource) {
+        return dataSource instanceof BArray bytes && bytes.getElementType().getTag() == TypeTags.BYTE_TAG;
+    }
+
+    // Whether a payload of the type is bound from JSON, as opposed to a text, xml or bytes type
+    private static boolean isJsonTarget(Type payloadType) {
+        Type type = AbstractPayloadBuilder.getNonNilableType(payloadType);
+        if (type instanceof UnionType unionType) {
+            return unionType.getMemberTypes().stream().allMatch(PayloadParam::isJsonTarget);
+        }
+        return switch (type.getTag()) {
+            case TypeTags.STRING_TAG, TypeTags.CHAR_STRING_TAG, TypeTags.FINITE_TYPE_TAG -> false;
+            default -> !isXmlType(type) && !isByteArrayType(type);
+        };
     }
 
     // The bytes of a payload that was read earlier as binary or text (UTF-8 encoded), converted to the declared type
@@ -266,9 +293,13 @@ public class PayloadParam implements Parameter {
         return freezeIfReadonly(ValueUtils.convert(bytesSource, declaredType), dataSource);
     }
 
-    // A readonly parameter must not receive a mutable value. A value that is the cached payload itself is left as is.
+    // A readonly parameter must not receive a mutable value. The cached payload itself is copied, not frozen.
     private Object freezeIfReadonly(Object value, Object cachedPayload) {
-        if (readonly && value != cachedPayload && value instanceof BRefValue refValue) {
+        if (readonly && value instanceof BRefValue refValue) {
+            if (value == cachedPayload) {
+                // The value that was read earlier stays mutable for its other users
+                return refValue.frozenCopy(new HashMap<>());
+            }
             refValue.freezeDirect();
         }
         return value;

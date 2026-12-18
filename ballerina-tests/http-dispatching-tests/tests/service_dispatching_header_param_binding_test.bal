@@ -78,6 +78,11 @@ service /headerparamservice on HeaderBindingEP {
     }
 }
 
+public type DefaultableHeaders record {|
+    string x\-default\-id;
+    int x\-default\-count;
+|};
+
 public type RateLimitHeaders record {|
     string x\-rate\-limit\-id;
     int? x\-rate\-limit\-remaining;
@@ -118,6 +123,9 @@ public type ReadonlyTypeHeaders record {|
 |};
 
 service /headerRecord on HeaderBindingEP {
+    resource function get defaultableRecord(@http:Header DefaultableHeaders h = {x\-default\-id: "default", x\-default\-count: 7})
+            returns string => h.x\-default\-id + ":" + h.x\-default\-count.toString();
+
     resource function get rateLimitHeaders(@http:Header RateLimitHeaders rateLimitHeaders) returns json {
         return {
             header1: rateLimitHeaders.x\-rate\-limit\-id,
@@ -795,4 +803,18 @@ function userAgentHeaderBindingTest() returns error? {
 
     response = check headerBindingClient->get("/headerRecord/userAgentWithRequest", {"user-agent": "slbeta4"});
     common:assertJsonValue(response, "hello", "slbeta4");
+}
+
+// The default of a record header parameter is used when none of its headers is in the request
+@test:Config {}
+function testDefaultOfARecordHeaderParam() returns error? {
+    string response = check headerBindingClient->get("/headerRecord/defaultableRecord");
+    test:assertEquals(response, "default:7");
+
+    response = check headerBindingClient->get("/headerRecord/defaultableRecord", {"x-default-id": "a", "x-default-count": "3"});
+    test:assertEquals(response, "a:3");
+
+    // Some of the headers are in the request, so the record is bound from them and the missing one is an error
+    http:Response res = check headerBindingClient->get("/headerRecord/defaultableRecord", {"x-default-id": "a"});
+    test:assertEquals(res.statusCode, 400);
 }

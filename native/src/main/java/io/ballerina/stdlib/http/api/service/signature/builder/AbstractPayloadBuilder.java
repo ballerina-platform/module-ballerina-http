@@ -100,6 +100,22 @@ public abstract class AbstractPayloadBuilder {
         return baseType.matches(TEXT_PATTERN) || baseType.matches(URL_ENCODED_PATTERN);
     }
 
+    /**
+     * Checks whether a text or binary payload of a request that was read earlier is JSON text, which is the case for
+     * a JSON media type and for a media type that has no builder of its own (the type of the parameter decides then).
+     *
+     * @param contentType the content type of the request
+     * @return true if the payload is JSON text
+     */
+    public static boolean isJsonOrUnknownMediaType(String contentType) {
+        if (contentType == null || contentType.isEmpty()) {
+            return true;
+        }
+        String baseType = HeaderUtil.getHeaderValue(contentType.toLowerCase(Locale.getDefault()).trim());
+        return baseType.matches(JSON_PATTERN) || !(baseType.matches(XML_PATTERN) || baseType.matches(TEXT_PATTERN) ||
+                baseType.matches(URL_ENCODED_PATTERN) || baseType.matches(OCTET_STREAM_PATTERN));
+    }
+
     public static AbstractPayloadBuilder getBuilder(String contentType, Type payloadType, boolean laxDataBinding) {
         if (contentType == null || contentType.isEmpty()) {
             return getBuilderFromType(contentType, payloadType, laxDataBinding);
@@ -164,7 +180,9 @@ public abstract class AbstractPayloadBuilder {
                 finiteType.getValueSpace().stream().allMatch(value -> value instanceof BString);
     }
 
-    public static boolean isSubtypeOfAllowedType(Type payloadType, int targetTypeTag) {
+    public static boolean isSubtypeOfAllowedType(Type type, int targetTypeTag) {
+        // Looks through type references, e.g. `Doc?` where `type Doc xml;`
+        Type payloadType = TypeUtils.getImpliedType(type);
         if (payloadType.getTag() == targetTypeTag) {
             return true;
         } else if (payloadType.getTag() == TypeTags.UNION_TAG) {

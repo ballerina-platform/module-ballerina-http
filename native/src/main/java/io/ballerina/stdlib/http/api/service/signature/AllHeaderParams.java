@@ -78,6 +78,11 @@ public class AllHeaderParams implements Parameter {
         for (HeaderParam headerParam : allHeaderParams) {
             int index = headerParam.getIndex();
             if (headerParam.isRecord()) {
+                if (headerParam.isDefaultable() && noRecordHeaderPresent(headerParam, httpHeaders)) {
+                    // The runtime fills in the declared default value.
+                    paramFeed[index] = BNever.getValue();
+                    continue;
+                }
                 Object parsedHeader = processHeaderRecord(headerParam, httpHeaders, treatNilableAsOptional);
                 Object castedHeader;
                 try {
@@ -131,6 +136,20 @@ public class AllHeaderParams implements Parameter {
 
             paramFeed[index] = headerParam.validateConstraints(castedHeaderValue);
         }
+    }
+
+    // Whether none of the headers of the fields of a record header parameter is in the request
+    private static boolean noRecordHeaderPresent(HeaderParam headerParam, HttpHeaders httpHeaders) {
+        HeaderRecordParam headerRecordParam = headerParam.getRecordParam();
+        RecordType recordType = headerRecordParam.getOriginalType();
+        for (String key : headerRecordParam.getKeys()) {
+            String headerName = ExternUtils.getName(StringUtils.fromString(key), recordType,
+                    ANN_NAME_HEADER).getValue();
+            if (!httpHeaders.getAll(headerName).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private BMap<BString, Object> processHeaderRecord(HeaderParam headerParam, HttpHeaders httpHeaders,
