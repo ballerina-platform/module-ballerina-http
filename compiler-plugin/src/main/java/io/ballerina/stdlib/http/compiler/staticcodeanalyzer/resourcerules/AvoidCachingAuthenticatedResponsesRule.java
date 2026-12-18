@@ -20,6 +20,7 @@ package io.ballerina.stdlib.http.compiler.staticcodeanalyzer.resourcerules;
 import io.ballerina.compiler.syntax.tree.AnnotationNode;
 import io.ballerina.compiler.syntax.tree.MappingConstructorExpressionNode;
 import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpResourceRuleContext;
+import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.ScanToolCompatibility;
 
 import java.util.List;
 import java.util.Optional;
@@ -41,6 +42,11 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.resourcerules
  * @since 2.19.0
  */
 public class AvoidCachingAuthenticatedResponsesRule implements HttpResourceRule {
+    private static final String MESSAGE =
+            "`@%s` lets a shared cache store a response that requires authentication.";
+    private static final String HINT =
+            "Set `isPrivate: true` or `noStore: true` in `@%s`.";
+
     private static final List<String> SHARED_STORAGE_OPT_OUTS = List.of("isPrivate", "noStore");
 
     @Override
@@ -52,7 +58,9 @@ public class AvoidCachingAuthenticatedResponsesRule implements HttpResourceRule 
         if (!requiresAuthentication(context)) {
             return;
         }
-        context.reporter().reportIssue(context.document(), cacheAnnotation.get().location(), getRuleId());
+        String annotation = ScanToolCompatibility.code(cacheAnnotation.get().annotReference());
+        ScanToolCompatibility.reportIssue(context.reporter(), context.document(), cacheAnnotation.get().location(),
+                getRuleId(), MESSAGE, annotation, HINT, annotation);
     }
 
     /**

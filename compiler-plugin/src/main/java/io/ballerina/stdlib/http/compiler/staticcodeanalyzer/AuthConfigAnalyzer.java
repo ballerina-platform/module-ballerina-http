@@ -28,9 +28,9 @@ import io.ballerina.projects.Document;
 import io.ballerina.scan.Reporter;
 import io.ballerina.tools.diagnostics.Location;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpRule.AVOID_DISABLED_AUTH_PROVIDER_TLS;
 import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpRule.ENSURE_AUTHORIZATION_SCOPES;
@@ -54,6 +54,17 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
  * @since 2.19.0
  */
 public final class AuthConfigAnalyzer {
+    private static final String DISABLED_TLS_MESSAGE =
+            "`%s` disables TLS certificate validation on the authentication provider client.";
+    private static final String DISABLED_TLS_HINT =
+            "Remove `%s` from the secure socket of the authentication provider client.";
+    private static final String SCOPES_MESSAGE =
+            "The listener authentication configuration sets no `%s`, so every authenticated caller is "
+                    + "authorized.";
+    private static final String SCOPES_HINT =
+            "Set the `%s` that a caller needs, at the service or the resource.";
+    private static final String JWT_MESSAGE = "The JWT validator does not set %s, so it skips %s.";
+    private static final String JWT_HINT = "Set %s in the JWT validator configuration.";
 
     private static final String SECURE_SOCKET = "secureSocket";
     private static final String DISABLE = "disable";
@@ -120,7 +131,9 @@ public final class AuthConfigAnalyzer {
             return;
         }
         if (getBooleanLiteralValue(disable.get().valueExpr().get()).orElse(false)) {
-            reporter.reportIssue(document, locator.apply(disable.get()), AVOID_DISABLED_AUTH_PROVIDER_TLS.getId());
+            String field = ScanToolCompatibility.code(disable.get());
+            ScanToolCompatibility.reportIssue(reporter, document, locator.apply(disable.get()),
+                    AVOID_DISABLED_AUTH_PROVIDER_TLS.getId(), DISABLED_TLS_MESSAGE, field, DISABLED_TLS_HINT, field);
         }
     }
 
@@ -138,7 +151,8 @@ public final class AuthConfigAnalyzer {
     public static void reportMissingScopes(MappingConstructorExpressionNode authConfig, Reporter reporter,
                                            Document document) {
         if (findSpecificField(authConfig, SCOPES).isEmpty() && !hasUnresolvableFields(authConfig)) {
-            reporter.reportIssue(document, authConfig.location(), ENSURE_AUTHORIZATION_SCOPES.getId());
+            ScanToolCompatibility.reportIssue(reporter, document, authConfig.location(),
+                    ENSURE_AUTHORIZATION_SCOPES.getId(), SCOPES_MESSAGE, SCOPES, SCOPES_HINT, SCOPES);
         }
     }
 
@@ -178,11 +192,16 @@ public final class AuthConfigAnalyzer {
         if (hasUnresolvableFields(validatorConfig)) {
             return;
         }
-        for (String field : List.of(SIGNATURE_CONFIG, ISSUER, AUDIENCE)) {
-            if (findSpecificField(validatorConfig, field).isEmpty()) {
-                reporter.reportIssue(document, locator.apply(validatorConfig), ENSURE_JWT_VERIFICATION.getId());
-                return;
-            }
+        String[] missing = Stream.of(SIGNATURE_CONFIG, ISSUER, AUDIENCE)
+                .filter(field -> findSpecificField(validatorConfig, field).isEmpty())
+                .toArray(String[]::new);
+        if (missing.length == 0) {
+            return;
         }
+        String checks = missing.length == 1 ? "that check" : "those checks";
+        ScanToolCompatibility.reportIssue(reporter, document, locator.apply(validatorConfig),
+                ENSURE_JWT_VERIFICATION.getId(),
+                String.format(JWT_MESSAGE, ScanToolCompatibility.quotedList(missing.length, "or"), checks), missing,
+                String.format(JWT_HINT, ScanToolCompatibility.quotedList(missing.length, "and")), missing);
     }
 }

@@ -21,6 +21,7 @@ import io.ballerina.compiler.syntax.tree.AnnotationNode;
 import io.ballerina.compiler.syntax.tree.ExpressionNode;
 import io.ballerina.compiler.syntax.tree.MappingConstructorExpressionNode;
 import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpResourceRuleContext;
+import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.ScanToolCompatibility;
 
 import java.util.List;
 import java.util.Optional;
@@ -45,6 +46,12 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.resourcerules
  * @since 2.19.0
  */
 public class AvoidStaleAuthenticatedResponsesRule implements HttpResourceRule {
+    private static final String MESSAGE =
+            "`mustRevalidate: false` in `@%s` lets a cache serve a stale response that requires "
+                    + "authentication.";
+    private static final String HINT =
+            "Remove `mustRevalidate: false` from `@%s`, or disable caching with `noStore` or `noCache`.";
+
     private static final String MUST_REVALIDATE_FIELD = "mustRevalidate";
     private static final List<String> STALE_REUSE_GUARDS = List.of("noStore", "noCache", "proxyRevalidate");
 
@@ -73,7 +80,9 @@ public class AvoidStaleAuthenticatedResponsesRule implements HttpResourceRule {
         if (staleReuseGuarded || !requiresAuthentication(context)) {
             return;
         }
-        context.reporter().reportIssue(context.document(), mustRevalidate.get().location(), getRuleId());
+        String annotation = ScanToolCompatibility.code(cacheAnnotation.get().annotReference());
+        ScanToolCompatibility.reportIssue(context.reporter(), context.document(), mustRevalidate.get().location(),
+                getRuleId(), MESSAGE, annotation, HINT, annotation);
     }
 
     @Override

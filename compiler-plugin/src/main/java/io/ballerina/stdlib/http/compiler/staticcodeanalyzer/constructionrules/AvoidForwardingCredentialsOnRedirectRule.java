@@ -21,6 +21,7 @@ package io.ballerina.stdlib.http.compiler.staticcodeanalyzer.constructionrules;
 import io.ballerina.compiler.syntax.tree.MappingConstructorExpressionNode;
 import io.ballerina.compiler.syntax.tree.SpecificFieldNode;
 import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpConstructionRuleContext;
+import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.ScanToolCompatibility;
 
 import java.util.Optional;
 
@@ -40,6 +41,10 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
  * @since 2.19.0
  */
 public class AvoidForwardingCredentialsOnRedirectRule implements HttpConstructionRule {
+    private static final String MESSAGE =
+            "`%s` forwards authorization headers when the client follows redirects.";
+    private static final String HINT =
+            "Remove `%s`, so authorization headers are stripped on redirect.";
 
     private static final String FOLLOW_REDIRECTS = "followRedirects";
     private static final String ENABLED = "enabled";
@@ -54,8 +59,9 @@ public class AvoidForwardingCredentialsOnRedirectRule implements HttpConstructio
         }
         Optional<SpecificFieldNode> allowAuthHeaders = findSpecificField(followRedirects.get(), ALLOW_AUTH_HEADERS);
         if (allowAuthHeaders.isPresent() && isLiteralTrue(followRedirects.get(), ALLOW_AUTH_HEADERS)) {
-            context.reporter().reportIssue(context.document(),
-                    context.arguments().issueLocation(allowAuthHeaders.get()), getRuleId());
+            String code = ScanToolCompatibility.code(allowAuthHeaders.get());
+            ScanToolCompatibility.reportIssue(context.reporter(), context.document(),
+                    context.arguments().issueLocation(allowAuthHeaders.get()), getRuleId(), MESSAGE, code, HINT, code);
         }
     }
 

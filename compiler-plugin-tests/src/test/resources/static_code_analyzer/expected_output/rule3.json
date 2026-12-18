@@ -2,241 +2,577 @@
   {
     "location": {
       "filePath": "service.bal",
-      "startLine": 24,
-      "endLine": 24,
-      "startColumn": 47,
-      "endColumn": 53,
+      "startLine": 25,
+      "endLine": 25,
+      "startColumn": 48,
+      "endColumn": 54,
       "startOffset": 967,
-      "length": 6
+      "length": 6,
+      "snippet": "[path]"
     },
     "rule": {
       "id": "ballerina/http:3",
       "numericId": 3,
+      "name": "Server-side requests should not be vulnerable to traversing attacks",
       "description": "A server-side request is sent to a URL derived from user input.",
+      "details": "When user-controlled input determines the target of a server-side request, an attacker can direct the service at internal addresses, cloud metadata endpoints, or arbitrary external hosts, using it as a proxy to reach systems that are otherwise unreachable.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-3",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "ssrf"
+      ],
+      "standards": {
+        "cwe": [
+          918
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule3/service.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal"
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
+    "message": "The request path segment `path` is derived from user input.",
+    "hint": "Validate `path` against an allow-list of permitted values before using it in the request.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "18f635f4a15662899f4e41f75d24d416:1"
+    }
   },
   {
     "location": {
       "filePath": "service.bal",
-      "startLine": 30,
-      "endLine": 30,
-      "startColumn": 47,
-      "endColumn": 61,
+      "startLine": 31,
+      "endLine": 31,
+      "startColumn": 48,
+      "endColumn": 62,
       "startOffset": 1221,
-      "length": 14
+      "length": 14,
+      "snippet": "[payload.path]"
     },
     "rule": {
       "id": "ballerina/http:3",
       "numericId": 3,
+      "name": "Server-side requests should not be vulnerable to traversing attacks",
       "description": "A server-side request is sent to a URL derived from user input.",
+      "details": "When user-controlled input determines the target of a server-side request, an attacker can direct the service at internal addresses, cloud metadata endpoints, or arbitrary external hosts, using it as a proxy to reach systems that are otherwise unreachable.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-3",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "ssrf"
+      ],
+      "standards": {
+        "cwe": [
+          918
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule3/service.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal"
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
+    "message": "The request path segment `payload.path` is derived from user input.",
+    "hint": "Validate `payload.path` against an allow-list of permitted values before using it in the request.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "328569cc3040a18238981830b2926ffd:1"
+    }
   },
   {
     "location": {
       "filePath": "service.bal",
-      "startLine": 39,
-      "endLine": 39,
-      "startColumn": 59,
-      "endColumn": 69,
+      "startLine": 40,
+      "endLine": 40,
+      "startColumn": 60,
+      "endColumn": 70,
       "startOffset": 1562,
-      "length": 10
+      "length": 10,
+      "snippet": "[location]"
     },
     "rule": {
       "id": "ballerina/http:3",
       "numericId": 3,
+      "name": "Server-side requests should not be vulnerable to traversing attacks",
       "description": "A server-side request is sent to a URL derived from user input.",
+      "details": "When user-controlled input determines the target of a server-side request, an attacker can direct the service at internal addresses, cloud metadata endpoints, or arbitrary external hosts, using it as a proxy to reach systems that are otherwise unreachable.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-3",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "ssrf"
+      ],
+      "standards": {
+        "cwe": [
+          918
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule3/service.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal"
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
+    "message": "The request path segment `location` is derived from user input.",
+    "hint": "Validate `location` against an allow-list of permitted values before using it in the request.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "10f620a75fa26ceb6550c93a16ea007b:1"
+    }
   },
   {
     "location": {
       "filePath": "service.bal",
-      "startLine": 44,
-      "endLine": 44,
-      "startColumn": 47,
-      "endColumn": 53,
+      "startLine": 45,
+      "endLine": 45,
+      "startColumn": 48,
+      "endColumn": 54,
       "startOffset": 1756,
-      "length": 6
+      "length": 6,
+      "snippet": "[path]"
     },
     "rule": {
       "id": "ballerina/http:3",
       "numericId": 3,
+      "name": "Server-side requests should not be vulnerable to traversing attacks",
       "description": "A server-side request is sent to a URL derived from user input.",
+      "details": "When user-controlled input determines the target of a server-side request, an attacker can direct the service at internal addresses, cloud metadata endpoints, or arbitrary external hosts, using it as a proxy to reach systems that are otherwise unreachable.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-3",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "ssrf"
+      ],
+      "standards": {
+        "cwe": [
+          918
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule3/service.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal"
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
+    "message": "The request path segment `path` is derived from user input.",
+    "hint": "Validate `path` against an allow-list of permitted values before using it in the request.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "a9538e1b0186e7a8c163343d3817dda9:1"
+    }
   },
   {
     "location": {
       "filePath": "service.bal",
-      "startLine": 48,
-      "endLine": 48,
-      "startColumn": 57,
-      "endColumn": 67,
+      "startLine": 49,
+      "endLine": 49,
+      "startColumn": 58,
+      "endColumn": 68,
       "startOffset": 1899,
-      "length": 10
+      "length": 10,
+      "snippet": "[location]"
     },
     "rule": {
       "id": "ballerina/http:3",
       "numericId": 3,
+      "name": "Server-side requests should not be vulnerable to traversing attacks",
       "description": "A server-side request is sent to a URL derived from user input.",
+      "details": "When user-controlled input determines the target of a server-side request, an attacker can direct the service at internal addresses, cloud metadata endpoints, or arbitrary external hosts, using it as a proxy to reach systems that are otherwise unreachable.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-3",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "ssrf"
+      ],
+      "standards": {
+        "cwe": [
+          918
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule3/service.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal"
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
+    "message": "The request path segment `location` is derived from user input.",
+    "hint": "Validate `location` against an allow-list of permitted values before using it in the request.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "3b61ce82fb30c75b91b074d80d7bab14:1"
+    }
   },
   {
     "location": {
       "filePath": "service.bal",
-      "startLine": 52,
-      "endLine": 52,
-      "startColumn": 57,
-      "endColumn": 67,
+      "startLine": 53,
+      "endLine": 53,
+      "startColumn": 58,
+      "endColumn": 68,
       "startOffset": 2044,
-      "length": 10
+      "length": 10,
+      "snippet": "[location]"
     },
     "rule": {
       "id": "ballerina/http:3",
       "numericId": 3,
+      "name": "Server-side requests should not be vulnerable to traversing attacks",
       "description": "A server-side request is sent to a URL derived from user input.",
+      "details": "When user-controlled input determines the target of a server-side request, an attacker can direct the service at internal addresses, cloud metadata endpoints, or arbitrary external hosts, using it as a proxy to reach systems that are otherwise unreachable.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-3",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "ssrf"
+      ],
+      "standards": {
+        "cwe": [
+          918
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule3/service.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal"
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
+    "message": "The request path segment `location` is derived from user input.",
+    "hint": "Validate `location` against an allow-list of permitted values before using it in the request.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "a962c6d0e60bdbee9b09be770d829a0c:1"
+    }
   },
   {
     "location": {
       "filePath": "service.bal",
-      "startLine": 54,
-      "endLine": 54,
-      "startColumn": 47,
-      "endColumn": 57,
+      "startLine": 55,
+      "endLine": 55,
+      "startColumn": 48,
+      "endColumn": 58,
       "startOffset": 2134,
-      "length": 10
+      "length": 10,
+      "snippet": "[location]"
     },
     "rule": {
       "id": "ballerina/http:3",
       "numericId": 3,
+      "name": "Server-side requests should not be vulnerable to traversing attacks",
       "description": "A server-side request is sent to a URL derived from user input.",
+      "details": "When user-controlled input determines the target of a server-side request, an attacker can direct the service at internal addresses, cloud metadata endpoints, or arbitrary external hosts, using it as a proxy to reach systems that are otherwise unreachable.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-3",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "ssrf"
+      ],
+      "standards": {
+        "cwe": [
+          918
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule3/service.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal"
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
+    "message": "The request path segment `location` is derived from user input.",
+    "hint": "Validate `location` against an allow-list of permitted values before using it in the request.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "fb5a6feff24a6becac92888f2f83654c:1"
+    }
   },
   {
     "location": {
       "filePath": "service.bal",
-      "startLine": 58,
-      "endLine": 58,
-      "startColumn": 37,
-      "endColumn": 48,
+      "startLine": 59,
+      "endLine": 59,
+      "startColumn": 38,
+      "endColumn": 49,
       "startOffset": 2247,
-      "length": 11
+      "length": 11,
+      "snippet": "[condition]"
     },
     "rule": {
       "id": "ballerina/http:3",
       "numericId": 3,
+      "name": "Server-side requests should not be vulnerable to traversing attacks",
       "description": "A server-side request is sent to a URL derived from user input.",
+      "details": "When user-controlled input determines the target of a server-side request, an attacker can direct the service at internal addresses, cloud metadata endpoints, or arbitrary external hosts, using it as a proxy to reach systems that are otherwise unreachable.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-3",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "ssrf"
+      ],
+      "standards": {
+        "cwe": [
+          918
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule3/service.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal"
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
+    "message": "The request path segment `condition` is derived from user input.",
+    "hint": "Validate `condition` against an allow-list of permitted values before using it in the request.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "00b867d5cdfb25b11e19963d0199d46f:1"
+    }
   },
   {
     "location": {
       "filePath": "service.bal",
-      "startLine": 58,
-      "endLine": 58,
-      "startColumn": 49,
-      "endColumn": 59,
+      "startLine": 59,
+      "endLine": 59,
+      "startColumn": 50,
+      "endColumn": 60,
       "startOffset": 2259,
-      "length": 10
+      "length": 10,
+      "snippet": "[location]"
     },
     "rule": {
       "id": "ballerina/http:3",
       "numericId": 3,
+      "name": "Server-side requests should not be vulnerable to traversing attacks",
       "description": "A server-side request is sent to a URL derived from user input.",
+      "details": "When user-controlled input determines the target of a server-side request, an attacker can direct the service at internal addresses, cloud metadata endpoints, or arbitrary external hosts, using it as a proxy to reach systems that are otherwise unreachable.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-3",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "ssrf"
+      ],
+      "standards": {
+        "cwe": [
+          918
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule3/service.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal"
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
+    "message": "The request path segment `location` is derived from user input.",
+    "hint": "Validate `location` against an allow-list of permitted values before using it in the request.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "00b867d5cdfb25b11e19963d0199d46f:2"
+    }
   },
   {
     "location": {
       "filePath": "service.bal",
-      "startLine": 61,
-      "endLine": 61,
-      "startColumn": 34,
-      "endColumn": 40,
+      "startLine": 62,
+      "endLine": 62,
+      "startColumn": 35,
+      "endColumn": 41,
       "startOffset": 2373,
-      "length": 6
+      "length": 6,
+      "snippet": "[path]"
     },
     "rule": {
       "id": "ballerina/http:3",
       "numericId": 3,
+      "name": "Server-side requests should not be vulnerable to traversing attacks",
       "description": "A server-side request is sent to a URL derived from user input.",
+      "details": "When user-controlled input determines the target of a server-side request, an attacker can direct the service at internal addresses, cloud metadata endpoints, or arbitrary external hosts, using it as a proxy to reach systems that are otherwise unreachable.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-3",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "ssrf"
+      ],
+      "standards": {
+        "cwe": [
+          918
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule3/service.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal"
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
+    "message": "The request path segment `path` is derived from user input.",
+    "hint": "Validate `path` against an allow-list of permitted values before using it in the request.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "97a5a4bd358d64d36544909c7fc09538:1"
+    }
   },
   {
     "location": {
       "filePath": "service_class.bal",
-      "startLine": 22,
-      "endLine": 22,
-      "startColumn": 47,
-      "endColumn": 53,
+      "startLine": 23,
+      "endLine": 23,
+      "startColumn": 48,
+      "endColumn": 54,
       "startOffset": 895,
-      "length": 6
+      "length": 6,
+      "snippet": "[path]"
     },
     "rule": {
       "id": "ballerina/http:3",
       "numericId": 3,
+      "name": "Server-side requests should not be vulnerable to traversing attacks",
       "description": "A server-side request is sent to a URL derived from user input.",
+      "details": "When user-controlled input determines the target of a server-side request, an attacker can direct the service at internal addresses, cloud metadata endpoints, or arbitrary external hosts, using it as a proxy to reach systems that are otherwise unreachable.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-3",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "ssrf"
+      ],
+      "standards": {
+        "cwe": [
+          918
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule3/service_class.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service_class.bal"
+    "fileName": "service_class.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service_class.bal",
+    "message": "The request path segment `path` is derived from user input.",
+    "hint": "Validate `path` against an allow-list of permitted values before using it in the request.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "4ecf2e92d3f98f07f5f31683403edf96:1"
+    }
   },
   {
     "location": {
       "filePath": "service_class.bal",
-      "startLine": 28,
-      "endLine": 28,
-      "startColumn": 47,
-      "endColumn": 61,
+      "startLine": 29,
+      "endLine": 29,
+      "startColumn": 48,
+      "endColumn": 62,
       "startOffset": 1149,
-      "length": 14
+      "length": 14,
+      "snippet": "[payload.path]"
     },
     "rule": {
       "id": "ballerina/http:3",
       "numericId": 3,
+      "name": "Server-side requests should not be vulnerable to traversing attacks",
       "description": "A server-side request is sent to a URL derived from user input.",
+      "details": "When user-controlled input determines the target of a server-side request, an attacker can direct the service at internal addresses, cloud metadata endpoints, or arbitrary external hosts, using it as a proxy to reach systems that are otherwise unreachable.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-3",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "ssrf"
+      ],
+      "standards": {
+        "cwe": [
+          918
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule3/service_class.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service_class.bal"
+    "fileName": "service_class.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service_class.bal",
+    "message": "The request path segment `payload.path` is derived from user input.",
+    "hint": "Validate `payload.path` against an allow-list of permitted values before using it in the request.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "dda23d11515f9789a7cc963dc8920a01:1"
+    }
   }
 ]

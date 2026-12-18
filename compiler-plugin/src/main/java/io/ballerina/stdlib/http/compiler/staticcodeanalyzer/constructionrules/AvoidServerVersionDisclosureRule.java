@@ -19,6 +19,7 @@ package io.ballerina.stdlib.http.compiler.staticcodeanalyzer.constructionrules;
 
 import io.ballerina.compiler.syntax.tree.ExpressionNode;
 import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpConstructionRuleContext;
+import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.ScanToolCompatibility;
 
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -32,6 +33,11 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
  * @since 2.19.0
  */
 public class AvoidServerVersionDisclosureRule implements HttpConstructionRule {
+    private static final String MESSAGE =
+            "The server header `%s` discloses a product version.";
+    private static final String HINT =
+            "Remove the version from `%s`.";
+
     private static final String LISTENER = "Listener";
     private static final String SERVER_FIELD = "server";
 
@@ -50,8 +56,9 @@ public class AvoidServerVersionDisclosureRule implements HttpConstructionRule {
             return;
         }
         if (VERSION_TOKEN.matcher(serverValue.get()).find()) {
-            context.reporter().reportIssue(context.document(), context.arguments().issueLocation(serverField.get()),
-                    getRuleId());
+            String code = ScanToolCompatibility.code(serverField.get());
+            ScanToolCompatibility.reportIssue(context.reporter(), context.document(),
+                    context.arguments().issueLocation(serverField.get()), getRuleId(), MESSAGE, code, HINT, code);
         }
     }
 

@@ -2,21 +2,49 @@
   {
     "location": {
       "filePath": "service.bal",
-      "startLine": 35,
-      "endLine": 35,
-      "startColumn": 90,
-      "endColumn": 95,
+      "startLine": 36,
+      "endLine": 36,
+      "startColumn": 91,
+      "endColumn": 96,
       "startOffset": 1172,
-      "length": 5
+      "length": 5,
+      "snippet": "false"
     },
     "rule": {
       "id": "ballerina/http:18",
       "numericId": 18,
+      "name": "Authenticated responses should not be served from a cache without revalidation",
       "description": "A cached response that requires authentication may be served stale without revalidation.",
+      "details": "`mustRevalidate: false` lets a cache keep serving a stored authenticated response after its `maxAge` has expired, for example while the origin is unreachable or when a client accepts stale content, so a caller whose access was revoked may still receive it.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-18",
+      "severity": "LOW",
+      "tags": [
+        "http",
+        "cache"
+      ],
+      "standards": {
+        "cwe": [
+          524
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule18/service.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule18/service.bal"
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule18/service.bal",
+    "message": "`mustRevalidate: false` in `@http:Cache` lets a cache serve a stale response that requires authentication.",
+    "hint": "Remove `mustRevalidate: false` from `@http:Cache`, or disable caching with `noStore` or `noCache`.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "4511b455196c22c713bf9129d181553d:1"
+    }
   }
 ]
