@@ -16,7 +16,7 @@
 
 import ballerina/http;
 
-final http:ClientConfiguration & readonly sharedInsecureConfig = {
+final http:ClientConfiguration sharedInsecureConfig = {
     secureSocket: {
         enable: false
     }

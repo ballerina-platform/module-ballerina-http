@@ -67,7 +67,7 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
  * A record held in an immutable variable is followed to its initializer. An issue found inside such an initializer
  * is reported at the call site, see {@link #issueLocation(Node)}.
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 public final class HttpConstructionArguments {
 

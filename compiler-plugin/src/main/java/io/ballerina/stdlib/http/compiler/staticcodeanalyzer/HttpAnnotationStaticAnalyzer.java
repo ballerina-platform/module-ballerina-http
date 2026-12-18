@@ -19,7 +19,6 @@
 package io.ballerina.stdlib.http.compiler.staticcodeanalyzer;
 
 import io.ballerina.compiler.syntax.tree.AnnotationNode;
-import io.ballerina.compiler.syntax.tree.ClassDefinitionNode;
 import io.ballerina.compiler.syntax.tree.ExpressionNode;
 import io.ballerina.compiler.syntax.tree.FunctionDefinitionNode;
 import io.ballerina.compiler.syntax.tree.ListConstructorExpressionNode;
@@ -54,6 +53,15 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
  * @since 2.15.0
  */
 class HttpAnnotationStaticAnalyzer implements AnalysisTask<SyntaxNodeAnalysisContext> {
+    private static final String PERMISSIVE_CORS_MESSAGE =
+            "Origin `%s` lets any site send cross-origin requests to the service.";
+    private static final String PERMISSIVE_CORS_HINT =
+            "Replace `%s` with the origins that are trusted.";
+    private static final String CREDENTIALED_CORS_MESSAGE =
+            "`%s` is set while any origin is allowed.";
+    private static final String CREDENTIALED_CORS_HINT =
+            "List the trusted origins explicitly while `%s` is set.";
+
     private final Reporter reporter;
     private static final String CORS_FIELD_NAME = "cors";
     private static final String ALLOW_ORIGINS_FIELD_NAME = "allowOrigins";
@@ -124,14 +132,10 @@ class HttpAnnotationStaticAnalyzer implements AnalysisTask<SyntaxNodeAnalysisCon
                 || annotation.parent() == null) {
             return false;
         }
-        NodeList<Node> members = switch (annotation.parent().parent()) {
-            case ServiceDeclarationNode service -> service.members();
-            case ClassDefinitionNode serviceClass -> serviceClass.members();
-            case null, default -> null;
-        };
-        if (members == null) {
+        if (!(annotation.parent().parent() instanceof ServiceDeclarationNode service)) {
             return false;
         }
+        NodeList<Node> members = service.members();
         List<FunctionDefinitionNode> resources = members.stream()
                 .filter(member -> member.kind() == SyntaxKind.RESOURCE_ACCESSOR_DEFINITION)
                 .map(FunctionDefinitionNode.class::cast)
@@ -202,15 +206,19 @@ class HttpAnnotationStaticAnalyzer implements AnalysisTask<SyntaxNodeAnalysisCon
         boolean hasWildcardOrigin = origins.expressions().stream()
                 .anyMatch(exp -> WILDCARD_ORIGIN.matcher(exp.toSourceCode().trim()).find());
         if (hasWildcardOrigin) {
-            this.reporter.reportIssue(document, allowCredentials.get().location(),
-                    AVOID_CREDENTIALED_WILDCARD_CORS.getId());
+            String field = ScanToolCompatibility.code(allowCredentials.get());
+            ScanToolCompatibility.reportIssue(this.reporter, document, allowCredentials.get().location(),
+                    AVOID_CREDENTIALED_WILDCARD_CORS.getId(), CREDENTIALED_CORS_MESSAGE, field, CREDENTIALED_CORS_HINT,
+                    field);
         }
     }
 
     private void checkForPermissiveCors(ListConstructorExpressionNode allowedOrigins, Document document) {
         for (Node exp : allowedOrigins.expressions()) {
             if (WILDCARD_ORIGIN.matcher(exp.toSourceCode().trim()).find()) {
-                this.reporter.reportIssue(document, exp.location(), AVOID_PERMISSIVE_CORS.getId());
+                String origin = ScanToolCompatibility.code(exp);
+                ScanToolCompatibility.reportIssue(this.reporter, document, exp.location(),
+                        AVOID_PERMISSIVE_CORS.getId(), PERMISSIVE_CORS_MESSAGE, origin, PERMISSIVE_CORS_HINT, origin);
             }
         }
     }

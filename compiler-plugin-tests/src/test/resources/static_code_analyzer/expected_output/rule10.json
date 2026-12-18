@@ -2,81 +2,197 @@
   {
     "location": {
       "filePath": "auth_client.bal",
-      "startLine": 27,
-      "endLine": 27,
-      "startColumn": 16,
-      "endColumn": 29,
+      "startLine": 28,
+      "endLine": 28,
+      "startColumn": 17,
+      "endColumn": 30,
       "startOffset": 1026,
-      "length": 13
+      "length": 13,
+      "snippet": "disable: true"
     },
     "rule": {
       "id": "ballerina/http:10",
       "numericId": 10,
+      "name": "TLS validation should not be disabled on authentication provider clients",
       "description": "An authentication provider client disables TLS certificate validation.",
+      "details": "The clients that fetch tokens, introspect them or download JSON Web Key Sets carry their own secure socket. Setting `disable: true` there accepts the identity provider's response from any host able to answer, which undermines every authentication decision made from it.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-10",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "tls",
+        "auth"
+      ],
+      "standards": {
+        "cwe": [
+          295
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule10/auth_client.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule10/auth_client.bal"
+    "fileName": "auth_client.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule10/auth_client.bal",
+    "message": "`disable: true` disables TLS certificate validation on the authentication provider client.",
+    "hint": "Remove `disable: true` from the secure socket of the authentication provider client.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "68ebcea27db05316569d6fcc34e9d600:1"
+    }
   },
   {
     "location": {
       "filePath": "auth_client.bal",
-      "startLine": 42,
-      "endLine": 42,
-      "startColumn": 20,
-      "endColumn": 33,
+      "startLine": 43,
+      "endLine": 43,
+      "startColumn": 21,
+      "endColumn": 34,
       "startOffset": 1500,
-      "length": 13
+      "length": 13,
+      "snippet": "disable: true"
     },
     "rule": {
       "id": "ballerina/http:10",
       "numericId": 10,
+      "name": "TLS validation should not be disabled on authentication provider clients",
       "description": "An authentication provider client disables TLS certificate validation.",
+      "details": "The clients that fetch tokens, introspect them or download JSON Web Key Sets carry their own secure socket. Setting `disable: true` there accepts the identity provider's response from any host able to answer, which undermines every authentication decision made from it.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-10",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "tls",
+        "auth"
+      ],
+      "standards": {
+        "cwe": [
+          295
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule10/auth_client.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule10/auth_client.bal"
+    "fileName": "auth_client.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule10/auth_client.bal",
+    "message": "`disable: true` disables TLS certificate validation on the authentication provider client.",
+    "hint": "Remove `disable: true` from the secure socket of the authentication provider client.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "68ebcea27db05316569d6fcc34e9d600:2"
+    }
   },
   {
     "location": {
       "filePath": "auth_client.bal",
-      "startLine": 74,
-      "endLine": 74,
-      "startColumn": 16,
-      "endColumn": 29,
+      "startLine": 75,
+      "endLine": 75,
+      "startColumn": 17,
+      "endColumn": 30,
       "startOffset": 2451,
-      "length": 13
+      "length": 13,
+      "snippet": "disable: true"
     },
     "rule": {
       "id": "ballerina/http:10",
       "numericId": 10,
+      "name": "TLS validation should not be disabled on authentication provider clients",
       "description": "An authentication provider client disables TLS certificate validation.",
+      "details": "The clients that fetch tokens, introspect them or download JSON Web Key Sets carry their own secure socket. Setting `disable: true` there accepts the identity provider's response from any host able to answer, which undermines every authentication decision made from it.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-10",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "tls",
+        "auth"
+      ],
+      "standards": {
+        "cwe": [
+          295
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule10/auth_client.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule10/auth_client.bal"
+    "fileName": "auth_client.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule10/auth_client.bal",
+    "message": "`disable: true` disables TLS certificate validation on the authentication provider client.",
+    "hint": "Remove `disable: true` from the secure socket of the authentication provider client.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "68ebcea27db05316569d6fcc34e9d600:3"
+    }
   },
   {
     "location": {
       "filePath": "auth_client.bal",
-      "startLine": 86,
-      "endLine": 86,
-      "startColumn": 16,
-      "endColumn": 29,
+      "startLine": 87,
+      "endLine": 87,
+      "startColumn": 17,
+      "endColumn": 30,
       "startOffset": 2809,
-      "length": 13
+      "length": 13,
+      "snippet": "disable: true"
     },
     "rule": {
       "id": "ballerina/http:10",
       "numericId": 10,
+      "name": "TLS validation should not be disabled on authentication provider clients",
       "description": "An authentication provider client disables TLS certificate validation.",
+      "details": "The clients that fetch tokens, introspect them or download JSON Web Key Sets carry their own secure socket. Setting `disable: true` there accepts the identity provider's response from any host able to answer, which undermines every authentication decision made from it.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-10",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "tls",
+        "auth"
+      ],
+      "standards": {
+        "cwe": [
+          295
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule10/auth_client.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule10/auth_client.bal"
+    "fileName": "auth_client.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule10/auth_client.bal",
+    "message": "`disable: true` disables TLS certificate validation on the authentication provider client.",
+    "hint": "Remove `disable: true` from the secure socket of the authentication provider client.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "68ebcea27db05316569d6fcc34e9d600:4"
+    }
   }
 ]

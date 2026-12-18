@@ -21,6 +21,7 @@ package io.ballerina.stdlib.http.compiler.staticcodeanalyzer.constructionrules;
 import io.ballerina.compiler.syntax.tree.ExpressionNode;
 import io.ballerina.compiler.syntax.tree.MappingConstructorExpressionNode;
 import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpConstructionRuleContext;
+import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.ScanToolCompatibility;
 
 import java.util.Locale;
 import java.util.Optional;
@@ -39,9 +40,13 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
  * {@code protocol.versions} decides which versions are negotiated. {@code protocol.name} merely selects the
  * {@code SSLContext}, and in the JDK {@code SSL} is an alias of the {@code TLS} context, so it is not reported.
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 public class AvoidWeakTlsProtocolsRule implements HttpConstructionRule {
+    private static final String MESSAGE =
+            "`%s` is a weak TLS protocol version.";
+    private static final String HINT =
+            "Remove `%s` from the enabled versions, and enable only TLS 1.2 and TLS 1.3.";
 
     private static final String PROTOCOL = "protocol";
     private static final String VERSIONS = "versions";
@@ -67,8 +72,9 @@ public class AvoidWeakTlsProtocolsRule implements HttpConstructionRule {
                     .map(value -> WEAK_VERSIONS.contains(value.trim().toUpperCase(Locale.ROOT)))
                     .orElse(false);
             if (isWeak) {
-                context.reporter().reportIssue(context.document(), context.arguments().issueLocation(version),
-                        getRuleId());
+                String code = ScanToolCompatibility.code(version);
+                ScanToolCompatibility.reportIssue(context.reporter(), context.document(),
+                        context.arguments().issueLocation(version), getRuleId(), MESSAGE, code, HINT, code);
             }
         }
     }

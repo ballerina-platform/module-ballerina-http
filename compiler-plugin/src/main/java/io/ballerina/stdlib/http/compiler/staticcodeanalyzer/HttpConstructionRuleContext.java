@@ -34,7 +34,7 @@ import io.ballerina.scan.Reporter;
  * @param constructedTypeName simple name of the constructed {@code ballerina/http} type, for example {@code Listener}
  * @param arguments           constructor arguments, normalized across positional and named forms
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 public record HttpConstructionRuleContext(Reporter reporter, Document document, SemanticModel semanticModel,
                                           NewExpressionNode construction, String constructedTypeName,

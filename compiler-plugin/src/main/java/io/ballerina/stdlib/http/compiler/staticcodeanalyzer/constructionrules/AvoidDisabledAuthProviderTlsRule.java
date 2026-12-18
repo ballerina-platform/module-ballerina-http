@@ -33,7 +33,7 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpRule.AVOI
  * do by accident and leaves the credential exchange itself unprotected. An auth handler constructed directly takes
  * the same provider configuration as its argument, and is checked the same way.
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 public class AvoidDisabledAuthProviderTlsRule implements HttpConstructionRule {
 

@@ -25,7 +25,10 @@ import io.ballerina.compiler.syntax.tree.NamedArgumentNode;
 import io.ballerina.compiler.syntax.tree.Node;
 import io.ballerina.compiler.syntax.tree.PositionalArgumentNode;
 import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpConstructionRuleContext;
+import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.ScanToolCompatibility;
+import io.ballerina.tools.diagnostics.Location;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -46,9 +49,14 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
  * {@code Request.addCookies}, which serializes only its name and value, is not reported. At most one issue is
  * reported per construction.
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 public class EnsureSecureCookieConfigurationRule implements HttpConstructionRule {
+    private static final String DISABLED_MESSAGE = "The cookie is created with `%s` set to `false`.";
+    private static final String UNSET_MESSAGE = "The cookie is created without setting `%s`.";
+    private static final String HINT = "Set `%s` of the cookie to `true`.";
+    private static final String NOT_ENABLED_MESSAGE = "The cookie is created without enabling `%s` or `%s`.";
+    private static final String NOT_ENABLED_HINT = "Set `%s` and `%s` of the cookie to `true`.";
 
     private static final String COOKIE_TYPE = "Cookie";
     private static final String REQUEST_TYPE = "Request";
@@ -58,25 +66,41 @@ public class EnsureSecureCookieConfigurationRule implements HttpConstructionRule
 
     @Override
     public void analyze(HttpConstructionRuleContext context) {
-        boolean anyFlagUnset = false;
+        // An options record this analysis cannot read may well set the flags, so an absent flag is only a defect
+        // when the whole record is in view
+        boolean unsetIsDefect = !context.arguments().hasUnresolvedConfiguration();
+        List<String> unset = new ArrayList<>();
+        List<String> notEnabled = new ArrayList<>();
+        Optional<ExpressionNode> firstDisabled = Optional.empty();
         for (String flag : List.of(SECURE, HTTP_ONLY)) {
             Optional<ExpressionNode> value = context.arguments().getConfigurationField(flag);
             if (value.isEmpty()) {
-                anyFlagUnset = true;
+                if (unsetIsDefect) {
+                    unset.add(flag);
+                    notEnabled.add(flag);
+                }
                 continue;
             }
             // A non-literal value cannot be resolved here. Treat it as deliberate rather than guessing.
             if (getBooleanLiteralValue(value.get()).filter(enabled -> !enabled).isPresent()) {
-                context.reporter().reportIssue(context.document(), context.arguments().issueLocation(value.get()),
-                        getRuleId());
-                return;
+                notEnabled.add(flag);
+                firstDisabled = firstDisabled.or(() -> value);
             }
         }
-        // An options record this analysis cannot read may well set the flags, so an absent flag is only a defect
-        // when the whole record is in view
-        if (anyFlagUnset && !context.arguments().hasUnresolvedConfiguration()) {
-            context.reporter().reportIssue(context.document(), context.construction().location(), getRuleId());
+        if (notEnabled.isEmpty()) {
+            return;
         }
+        Location location = firstDisabled.map(context.arguments()::issueLocation)
+                .orElseGet(() -> context.construction().location());
+        if (notEnabled.size() > 1) {
+            String[] flags = notEnabled.toArray(String[]::new);
+            ScanToolCompatibility.reportIssue(context.reporter(), context.document(), location, getRuleId(),
+                    NOT_ENABLED_MESSAGE, flags, NOT_ENABLED_HINT, flags);
+            return;
+        }
+        String flag = notEnabled.get(0);
+        ScanToolCompatibility.reportIssue(context.reporter(), context.document(), location, getRuleId(),
+                unset.isEmpty() ? DISABLED_MESSAGE : UNSET_MESSAGE, flag, HINT, flag);
     }
 
     /**

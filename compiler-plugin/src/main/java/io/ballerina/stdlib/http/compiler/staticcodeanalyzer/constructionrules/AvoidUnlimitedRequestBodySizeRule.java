@@ -20,6 +20,7 @@ package io.ballerina.stdlib.http.compiler.staticcodeanalyzer.constructionrules;
 
 import io.ballerina.compiler.syntax.tree.SpecificFieldNode;
 import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpConstructionRuleContext;
+import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.ScanToolCompatibility;
 
 import java.util.Optional;
 
@@ -35,9 +36,13 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
  * explicit negative literal: the field defaults to {@code -1}, and reporting every listener that leaves it alone
  * would fire on essentially all of them.
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 public class AvoidUnlimitedRequestBodySizeRule implements HttpConstructionRule {
+    private static final String MESSAGE =
+            "`%s` lets the listener accept request bodies of unlimited size.";
+    private static final String HINT =
+            "Replace `%s` with a limit that fits the largest body the service expects.";
 
     private static final String REQUEST_LIMITS = "requestLimits";
     private static final String MAX_ENTITY_BODY_SIZE = "maxEntityBodySize";
@@ -51,8 +56,9 @@ public class AvoidUnlimitedRequestBodySizeRule implements HttpConstructionRule {
             return;
         }
         if (getIntegerLiteralValue(maxEntityBodySize.get().valueExpr().get()).filter(size -> size < 0).isPresent()) {
-            context.reporter().reportIssue(context.document(),
-                    context.arguments().issueLocation(maxEntityBodySize.get()), getRuleId());
+            String code = ScanToolCompatibility.code(maxEntityBodySize.get());
+            ScanToolCompatibility.reportIssue(context.reporter(), context.document(),
+                    context.arguments().issueLocation(maxEntityBodySize.get()), getRuleId(), MESSAGE, code, HINT, code);
         }
     }
 
