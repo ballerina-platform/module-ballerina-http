@@ -145,7 +145,7 @@ function testOAuth2HandlerSendsOneGrantForConcurrentFirstCalls() returns error? 
         calls.push(call);
     }
     foreach future<map<string|string[]>|http:ClientAuthError> call in calls {
-        map<string|string[]>|http:ClientAuthError headers = check wait call;
+        map<string|string[]>|http:ClientAuthError headers = wait call;
         if headers is map<string|string[]> {
             test:assertEquals(headers["Authorization"], "Bearer concurrent-token");
         } else {
@@ -174,7 +174,7 @@ function testOAuth2HandlerConcurrentFirstCallsFailTogether() returns error? {
         calls.push(call);
     }
     foreach future<map<string|string[]>|http:ClientAuthError> call in calls {
-        map<string|string[]>|http:ClientAuthError headers = check wait call;
+        map<string|string[]>|http:ClientAuthError headers = wait call;
         test:assertTrue(headers is http:ClientAuthError, "expected a ClientAuthError");
     }
     test:assertTrue(handler.getSecurityHeaders() is http:ClientAuthError, "a later call still fails and does not hang");
