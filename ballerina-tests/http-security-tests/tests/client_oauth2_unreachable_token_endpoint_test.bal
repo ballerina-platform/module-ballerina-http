@@ -141,7 +141,8 @@ function testOAuth2HandlerSendsOneGrantForConcurrentFirstCalls() returns error? 
     });
     future<map<string|string[]>|http:ClientAuthError>[] calls = [];
     foreach int i in 0 ..< CONCURRENT_CALLS {
-        calls.push(start handler.getSecurityHeaders());
+        future<map<string|string[]>|http:ClientAuthError> call = start handler.getSecurityHeaders();
+        calls.push(call);
     }
     foreach future<map<string|string[]>|http:ClientAuthError> call in calls {
         map<string|string[]>|http:ClientAuthError headers = check wait call;
@@ -169,7 +170,8 @@ function testOAuth2HandlerConcurrentFirstCallsFailTogether() returns error? {
     });
     future<map<string|string[]>|http:ClientAuthError>[] calls = [];
     foreach int i in 0 ..< CONCURRENT_CALLS {
-        calls.push(start handler.getSecurityHeaders());
+        future<map<string|string[]>|http:ClientAuthError> call = start handler.getSecurityHeaders();
+        calls.push(call);
     }
     foreach future<map<string|string[]>|http:ClientAuthError> call in calls {
         map<string|string[]>|http:ClientAuthError headers = check wait call;
