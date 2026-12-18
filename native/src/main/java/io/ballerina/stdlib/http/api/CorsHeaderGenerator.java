@@ -138,6 +138,9 @@ public class CorsHeaderGenerator {
         }
         //6.2.4 - get list of request headers.
         List<String> requestHeaders = getHeaderValues(HttpHeaderNames.ACCESS_CONTROL_REQUEST_HEADERS.toString(), cMsg);
+        if (requestHeaders != null) {
+            requestHeaders.removeIf(String::isEmpty);
+        }
         if (!isEffectiveHeader(requestHeaders, resourceCors.getAllowHeaders())) {
             log.warn("{} header field parsing failed", ACTION);
             return null;
@@ -212,8 +215,7 @@ public class CorsHeaderGenerator {
         String value = cMsg.getHeader(key);
         if (value != null) {
             String[] values = fieldCommaPattern.split(value);
-            return Arrays.stream(values).map(String::trim).filter(token -> !token.isEmpty())
-                    .collect(Collectors.toList());
+            return Arrays.stream(values).map(String::trim).collect(Collectors.toList());
         }
         return null;
     }

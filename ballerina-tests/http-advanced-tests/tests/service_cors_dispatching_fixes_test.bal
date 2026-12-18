@@ -188,3 +188,12 @@ function testFractionalMaxAge() returns error? {
     http:Response negative = check corsDispatchingFixesClient->options("/corsNegativeHalf/c", headers);
     test:assertFalse(negative.hasHeader(common:ACCESS_CONTROL_MAX_AGE));
 }
+
+// The response of a CORS-enabled resource varies on Origin even when the request has none (spec 6.6 rule 7)
+@test:Config {}
+function testVaryOriginWithoutOriginHeader() returns error? {
+    http:Response response = check corsDispatchingFixesClient->get("/cors/c");
+    test:assertEquals(response.statusCode, 200);
+    test:assertEquals(check response.getHeader("vary"), "Origin");
+    test:assertFalse(response.hasHeader(common:ACCESS_CONTROL_ALLOW_ORIGIN));
+}

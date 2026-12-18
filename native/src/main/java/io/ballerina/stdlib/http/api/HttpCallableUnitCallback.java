@@ -55,7 +55,7 @@ public class HttpCallableUnitCallback {
         this.returnMediaType = resource.getReturnMediaType();
         this.cacheConfig = resource.getResponseCacheConfig();
         this.links = resource.getLinks();
-        String resourceAccessor = resource.getBalResource().getAccessor().toUpperCase(Locale.getDefault());
+        String resourceAccessor = resource.getBalResource().getAccessor().toUpperCase(Locale.ROOT);
         this.caller = getCaller(requestMessage, resourceAccessor);
         this.isLastService = isLastService;
     }

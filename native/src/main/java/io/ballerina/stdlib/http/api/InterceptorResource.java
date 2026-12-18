@@ -105,7 +105,7 @@ public class InterceptorResource implements Resource {
             // setting method as null means that no specific method. Resource is exposed for any method match
             this.methods = null;
         } else {
-            this.methods = Collections.singletonList(accessor.toUpperCase(Locale.getDefault()));
+            this.methods = Collections.singletonList(accessor.toUpperCase(Locale.ROOT));
         }
     }
 

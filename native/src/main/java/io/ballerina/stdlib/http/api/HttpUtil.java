@@ -117,6 +117,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static io.ballerina.runtime.api.constants.RuntimeConstants.BALLERINA_VERSION;
@@ -196,6 +198,8 @@ import static java.lang.System.err;
  * Utility class providing utility methods.
  */
 public class HttpUtil {
+
+    private static final Pattern UNICODE_ESCAPE = Pattern.compile("\\\\u\\{([0-9a-fA-F]{1,6})\\}");
 
     public static final boolean TRUE = true;
     public static final boolean FALSE = false;
@@ -455,9 +459,8 @@ public class HttpUtil {
     }
 
     private static void addCorsHeaders(HttpCarbonMessage requestMsg, HttpCarbonMessage responseMsg) {
-        if (requestMsg.getHeader(HttpHeaderNames.ORIGIN.toString()) != null) {
-            CorsHeaderGenerator.process(requestMsg, responseMsg, true);
-        }
+        // Also without an Origin: the response of a CORS-enabled resource varies on it (spec 6.6 rule 7)
+        CorsHeaderGenerator.process(requestMsg, responseMsg, true);
     }
 
     /**
@@ -839,7 +842,7 @@ public class HttpUtil {
      * @return {@code true} if the provided `resourceAccessor` is `default`, {@code false} otherwise
      */
     public static boolean isDefaultResource(String resourceAccessor) {
-        return HttpConstants.DEFAULT_HTTP_METHOD.equals(resourceAccessor.toLowerCase(Locale.getDefault()));
+        return HttpConstants.DEFAULT_HTTP_METHOD.equals(resourceAccessor.toLowerCase(Locale.ROOT));
     }
 
     /**
@@ -2036,7 +2039,16 @@ public class HttpUtil {
         if (!segment.contains("\\")) {
             return segment;
         }
-        return segment.replace("\\", "");
+        // A resource name keeps the source escapes of an identifier: `caf\u{E9}` is `café`
+        Matcher unicodeEscape = UNICODE_ESCAPE.matcher(segment);
+        StringBuilder decoded = new StringBuilder();
+        while (unicodeEscape.find()) {
+            int codePoint = Integer.parseInt(unicodeEscape.group(1), 16);
+            unicodeEscape.appendReplacement(decoded, Matcher.quoteReplacement(Character.isValidCodePoint(codePoint) ?
+                    new String(Character.toChars(codePoint)) : unicodeEscape.group()));
+        }
+        unicodeEscape.appendTail(decoded);
+        return decoded.toString().replace("\\", "");
     }
 
     public static String unescapeAndEncodeValue(String value) {

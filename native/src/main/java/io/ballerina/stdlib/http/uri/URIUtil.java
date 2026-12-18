@@ -345,13 +345,6 @@ public final class URIUtil {
 
 
     /**
-     * Splits a request target at the first {@code ?}. A later {@code ?} is part of the query, and an empty query
-     * is dropped.
-     *
-     * @param target the request target
-     * @return the raw path at index 0 and the raw query at index 1, which is {@code null} when there is none
-     */
-    /**
      * Brings the path of a request to the form the registered paths have: empty segments are dropped (a path
      * with `//` is the same as with `/`), the hex digits of percent-escapes are upper-case and non-ASCII
      * characters are percent-encoded as UTF-8. Nothing is decoded.
@@ -389,6 +382,13 @@ public final class URIUtil {
         return sb.toString();
     }
 
+    /**
+     * Splits a request target at the first {@code ?}. A later {@code ?} is part of the query, and an empty query
+     * is dropped.
+     *
+     * @param target the request target
+     * @return the raw path at index 0 and the raw query at index 1, which is {@code null} when there is none
+     */
     public static String[] splitPathAndQuery(String target) {
         int queryIndex = target.indexOf('?');
         if (queryIndex < 0) {

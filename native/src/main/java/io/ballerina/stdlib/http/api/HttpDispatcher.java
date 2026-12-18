@@ -419,7 +419,7 @@ public class HttpDispatcher {
     }
 
     static BObject getCaller(Resource resource, HttpCarbonMessage httpCarbonMessage) {
-        String resourceAccessor = resource.getBalResource().getAccessor().toUpperCase(Locale.getDefault());
+        String resourceAccessor = resource.getBalResource().getAccessor().toUpperCase(Locale.ROOT);
         final BObject httpCaller = Objects.isNull(httpCarbonMessage.getProperty(HttpConstants.CALLER)) ?
                 ValueCreatorUtils.createCallerObject(httpCarbonMessage, resourceAccessor) :
                 (BObject) httpCarbonMessage.getProperty(HttpConstants.CALLER);
