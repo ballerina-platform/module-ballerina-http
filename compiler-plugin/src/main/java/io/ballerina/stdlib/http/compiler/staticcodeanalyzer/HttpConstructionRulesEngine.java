@@ -34,7 +34,7 @@ import java.util.List;
 /**
  * Engine to manage and execute static code analysis rules on HTTP object construction.
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 public class HttpConstructionRulesEngine {
 

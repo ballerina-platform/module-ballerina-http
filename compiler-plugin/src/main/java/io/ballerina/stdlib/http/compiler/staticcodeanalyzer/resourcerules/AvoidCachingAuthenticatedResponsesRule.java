@@ -38,7 +38,7 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.resourcerules
  * response private, or declining to store it, resolves this. {@code noCache} does not: a shared cache may still
  * store the response, it only has to revalidate before reusing it.</p>
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 public class AvoidCachingAuthenticatedResponsesRule implements HttpResourceRule {
     private static final List<String> SHARED_STORAGE_OPT_OUTS = List.of("isPrivate", "noStore");

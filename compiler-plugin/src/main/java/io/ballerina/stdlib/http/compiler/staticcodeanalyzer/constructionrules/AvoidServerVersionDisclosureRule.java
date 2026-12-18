@@ -29,7 +29,7 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
 /**
  * Reports a listener that advertises a product version through the {@code server} response header.
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 public class AvoidServerVersionDisclosureRule implements HttpConstructionRule {
     private static final String LISTENER = "Listener";

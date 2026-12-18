@@ -46,7 +46,7 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
  * {@code Request.addCookies}, which serializes only its name and value, is not reported. At most one issue is
  * reported per construction.
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 public class EnsureSecureCookieConfigurationRule implements HttpConstructionRule {
 

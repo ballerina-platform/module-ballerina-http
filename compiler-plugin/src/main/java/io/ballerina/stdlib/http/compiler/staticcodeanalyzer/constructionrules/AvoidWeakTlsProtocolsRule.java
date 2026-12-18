@@ -39,7 +39,7 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
  * {@code protocol.versions} decides which versions are negotiated. {@code protocol.name} merely selects the
  * {@code SSLContext}, and in the JDK {@code SSL} is an alias of the {@code TLS} context, so it is not reported.
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 public class AvoidWeakTlsProtocolsRule implements HttpConstructionRule {
 

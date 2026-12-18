@@ -37,7 +37,7 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
  * Client, listener and cookie configuration is supplied at construction, so none of it is reachable from the service
  * and annotation analyzers. This task provides the missing entry point.
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 class HttpConstructionStaticAnalyzer implements AnalysisTask<SyntaxNodeAnalysisContext> {
 

@@ -46,7 +46,7 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
  * redirect sink in the module: {@code AvoidUnsecureRedirectionsRule} covers the {@code location} header of a status
  * code response, and this one covers the explicit caller API.
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 public class AvoidUnsecureCallerRedirectionsRule implements HttpResourceRule {
 

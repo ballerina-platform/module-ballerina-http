@@ -42,7 +42,7 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.resourcerules
  * the service. {@code noStore}, {@code noCache} and {@code proxyRevalidate} each remove or narrow that window, so a
  * literal {@code true} on any of them suppresses the issue.</p>
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 public class AvoidStaleAuthenticatedResponsesRule implements HttpResourceRule {
     private static final String MUST_REVALIDATE_FIELD = "mustRevalidate";

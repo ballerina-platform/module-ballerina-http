@@ -39,7 +39,7 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
 /**
  * Shared lookups for the rules that examine response caching on a resource.
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 final class CacheAnalysisSupport {
     static final String CACHE_ANNOTATION = "Cache";

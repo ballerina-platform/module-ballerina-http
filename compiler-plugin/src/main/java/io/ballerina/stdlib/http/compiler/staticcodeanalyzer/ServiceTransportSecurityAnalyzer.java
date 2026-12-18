@@ -50,7 +50,7 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
  * caller's token or password crosses the network in the clear, where anyone on the path can read and replay it.
  * A listener bound to a loopback address is exempt, since credentials sent to it never leave the host.
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 final class ServiceTransportSecurityAnalyzer {
 

@@ -35,7 +35,7 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
  * explicit negative literal: the field defaults to {@code -1}, and reporting every listener that leaves it alone
  * would fire on essentially all of them.
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 public class AvoidUnlimitedRequestBodySizeRule implements HttpConstructionRule {
 

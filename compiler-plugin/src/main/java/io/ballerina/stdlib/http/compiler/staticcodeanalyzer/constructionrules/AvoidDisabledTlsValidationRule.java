@@ -38,7 +38,7 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
  * certificate, so the transport looks secure while providing no authentication of the peer. The secure socket of
  * each {@code targets} entry of a failover or load-balancing client is checked as well.
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 public class AvoidDisabledTlsValidationRule implements HttpConstructionRule {
 

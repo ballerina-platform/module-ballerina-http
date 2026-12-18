@@ -51,7 +51,7 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
  * Each check that reports an absent field skips a record built with spread or computed fields, since those may well
  * supply the field.
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 public final class AuthConfigAnalyzer {
 

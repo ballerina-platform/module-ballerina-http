@@ -28,7 +28,7 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpRule.ENSU
  * verification step. The declarative form in {@code @http:ServiceConfig} is checked by the annotation analyzer; this
  * covers the imperative form, where the validator configuration is the handler's argument.
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 public class EnsureJwtHandlerVerificationRule implements HttpConstructionRule {
 
