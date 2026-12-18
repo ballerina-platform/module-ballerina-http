@@ -82,12 +82,12 @@ final http:CookieOptions & readonly secureOptions = {secure: true, httpOnly: tru
 
 // Negative case - options spread into the argument list
 function optionsAsRestArgument() returns http:Cookie {
-    return new ("session", "abc123", ...secureOptions);
+    return new ("session", "abc123", ...[secureOptions]);
 }
 
 // Negative case - options spread into the options record
 function optionsSpreadIntoRecord() returns http:Cookie {
-    return new ("session", "abc123", {...secureOptions, path: "/"});
+    return new ("session", "abc123", {...secureOptions});
 }
 
 function loadCookieOptions() returns http:CookieOptions|error => {secure: true, httpOnly: true};
