@@ -2039,7 +2039,7 @@ public class HttpUtil {
         if (!segment.contains("\\")) {
             return segment;
         }
-        // A resource name keeps the source escapes of an identifier: `caf\u{E9}` is `café`
+        // A resource name keeps the source escapes of an identifier, so decode the unicode code point escapes
         Matcher unicodeEscape = UNICODE_ESCAPE.matcher(segment);
         StringBuilder decoded = new StringBuilder();
         while (unicodeEscape.find()) {

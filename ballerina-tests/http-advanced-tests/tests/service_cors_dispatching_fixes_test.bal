@@ -197,3 +197,33 @@ function testVaryOriginWithoutOriginHeader() returns error? {
     test:assertEquals(check response.getHeader("vary"), "Origin");
     test:assertFalse(response.hasHeader(common:ACCESS_CONTROL_ALLOW_ORIGIN));
 }
+
+service /mx on corsDispatchingFixesEP {
+    resource function get t/[string person]/u(http:Request req) returns string {
+        map<any> params = req.getMatrixParams("/mx/t/" + person);
+        return string `age=${params["age"].toString()}`;
+    }
+}
+
+service /proxy on corsDispatchingFixesEP {
+    resource function get [string... segments]() returns string => string:'join("|", ...segments);
+}
+
+// Matrix parameters are found when the request has empty path segments (they are ignored, spec 6.1 rule 4)
+@test:Config {}
+function testMatrixParamsWithEmptyPathSegments() returns error? {
+    foreach string path in ["/mx/t/john;age=10/u", "//mx/t/john;age=10/u", "/mx//t/john;age=10/u"] {
+        http:Response response = check corsDispatchingFixesClient->get(path);
+        test:assertEquals(response.statusCode, 200, msg = path);
+        test:assertEquals(check response.getTextPayload(), "age=10", msg = path);
+    }
+}
+
+// A rest parameter receives the segments of the normalized path: an empty segment, as in `http://host`, is dropped.
+// This pins the behaviour so that a change to it is deliberate.
+@test:Config {}
+function testRestParamIgnoresEmptyPathSegments() returns error? {
+    http:Response response = check corsDispatchingFixesClient->get("/proxy/http://host/x");
+    test:assertEquals(response.statusCode, 200);
+    test:assertEquals(check response.getTextPayload(), "http:|host|x");
+}
