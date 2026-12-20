@@ -1,4 +1,4 @@
 # Ensure all Java files use LF.
 *.java eol=lf
-# Ensure all Ballerina files use LF, so that the offsets in the static code analyzer test outputs match on Windows.
-*.bal eol=lf
+# Ensure the static code analyzer test packages use LF, so that the offsets in their expected outputs match on Windows.
+compiler-plugin-tests/src/test/resources/static_code_analyzer/**/*.bal eol=lf
