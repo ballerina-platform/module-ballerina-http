@@ -137,6 +137,39 @@ public class DeferredWriterPauseTest {
         written.forEach(HttpContent::release);
     }
 
+    @Test(description = "A nested write that ends its body drops its pause, so the enclosing write does not wait")
+    public void testNestedLastContentDoesNotPauseTheEnclosingWrite() throws Exception {
+        DefaultBackPressureListener innerListener = new DefaultBackPressureListener();
+        Queue<HttpContent> written = new ConcurrentLinkedQueue<>();
+        HttpCarbonMessage inner = newPausingMessage(innerListener, written);
+        HttpCarbonMessage outer = newRelayingMessage(inner, new DefaultLastHttpContent(), written);
+
+        Thread writer = Thread.ofVirtual().start(() -> outer.addHttpContent(content("chunk")));
+        writer.join(Duration.ofSeconds(5));
+        assertFalse(writer.isAlive(), "The enclosing write waited on the pause of a body that had ended");
+        written.forEach(HttpContent::release);
+    }
+
+    @Test(description = "A nested write's pause is waited on once both message monitors have been released")
+    public void testNestedPauseWaitsOutsideBothMonitors() throws Exception {
+        DefaultBackPressureListener innerListener = new DefaultBackPressureListener();
+        Queue<HttpContent> written = new ConcurrentLinkedQueue<>();
+        HttpCarbonMessage inner = newPausingMessage(innerListener, written);
+        HttpCarbonMessage outer = newRelayingMessage(inner, content("relayed"), written);
+
+        Thread writer = Thread.ofVirtual().start(() -> outer.addHttpContent(content("chunk")));
+        waitUntilParked(writer);
+        assertTrue(CompletableFuture.supplyAsync(inner::getHttpContentAsync).get(5, TimeUnit.SECONDS) != null,
+                   "The paused writer holds the inner message monitor");
+        assertTrue(CompletableFuture.supplyAsync(outer::getHttpContentAsync).get(5, TimeUnit.SECONDS) != null,
+                   "The paused writer holds the outer message monitor");
+
+        innerListener.onWritable();
+        writer.join(Duration.ofSeconds(5));
+        assertFalse(writer.isAlive(), "The writer was not resumed");
+        written.forEach(HttpContent::release);
+    }
+
     @Test(description = "Outside a message, a paused listener still blocks the caller until it is resumed")
     public void testPauseOutsideAMessageBlocksTheCaller() throws Exception {
         DefaultBackPressureListener backPressureListener = new DefaultBackPressureListener();
@@ -192,6 +225,18 @@ public class DeferredWriterPauseTest {
         message.getHttpContentAsync().setMessageListener(httpContent -> {
             written.add(httpContent);
             backPressureListener.onUnWritable();
+        });
+        return message;
+    }
+
+    // A message whose listener writes the given content to another message for each chunk it is handed.
+    private static HttpCarbonMessage newRelayingMessage(HttpCarbonMessage target, HttpContent relayed,
+                                                        Queue<HttpContent> written) {
+        HttpCarbonMessage message = new HttpCarbonRequest(
+                new DefaultHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.POST, "/"));
+        message.getHttpContentAsync().setMessageListener(httpContent -> {
+            written.add(httpContent);
+            target.addHttpContent(relayed);
         });
         return message;
     }

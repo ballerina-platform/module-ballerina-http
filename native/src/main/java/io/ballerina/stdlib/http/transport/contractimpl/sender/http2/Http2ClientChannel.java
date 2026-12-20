@@ -307,8 +307,9 @@ public class Http2ClientChannel {
             // A completed response removes itself from the in-flight map before the stream closes, so anything still
             // registered here is a message the peer never finished - typically a stream the codec aborted locally
             // after a frame error. Terminate it, otherwise the caller waits on a body that can no longer arrive.
-            notifyStreamClosedLocally(stream.id());
+            // Before the caller is told, as a retry clears the error of the request it resends.
             failUnfinishedRequest(stream.id(), STREAM_CLOSED_WHILE_WRITING_OUTBOUND_REQUEST_BODY);
+            notifyStreamClosedLocally(stream.id());
             // Channel is no longer exhausted, so we can return it back to the pool
             http2ClientChannel.removeInFlightMessage(stream.id());
             http2ConnectionManager.markClientChannelAsIdle(http2ClientChannel);

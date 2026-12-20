@@ -109,14 +109,14 @@ public class HttpCarbonMessage {
      * @param httpContent chunks of the payload.
      */
     public void addHttpContent(HttpContent httpContent) {
-        DeferredWriterPause.enter();
+        DefaultBackPressureListener enclosingPause = DeferredWriterPause.enter();
         boolean added = false;
         try {
             addHttpContentUnderMonitor(httpContent);
             added = true;
         } finally {
             // Nothing is written after the last content, and its writer may already be gone, so it does not wait.
-            DeferredWriterPause.exit(added && !(httpContent instanceof LastHttpContent));
+            DeferredWriterPause.exit(enclosingPause, added && !(httpContent instanceof LastHttpContent));
         }
     }
 

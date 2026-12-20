@@ -37,14 +37,14 @@ public class MessageFuture {
     }
 
     public void setMessageListener(MessageListener messageListener) {
-        DeferredWriterPause.enter();
+        DefaultBackPressureListener enclosingPause = DeferredWriterPause.enter();
         boolean set = false;
         boolean bodyEnded = false;
         try {
             bodyEnded = setMessageListenerUnderMonitor(messageListener);
             set = true;
         } finally {
-            DeferredWriterPause.exit(set && !bodyEnded);
+            DeferredWriterPause.exit(enclosingPause, set && !bodyEnded);
         }
     }
 
