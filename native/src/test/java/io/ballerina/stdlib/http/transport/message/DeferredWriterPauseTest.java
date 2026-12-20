@@ -21,6 +21,7 @@ package io.ballerina.stdlib.http.transport.message;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.http.DefaultHttpContent;
 import io.netty.handler.codec.http.DefaultHttpRequest;
+import io.netty.handler.codec.http.DefaultLastHttpContent;
 import io.netty.handler.codec.http.HttpContent;
 import io.netty.handler.codec.http.HttpMethod;
 import io.netty.handler.codec.http.HttpVersion;
@@ -99,6 +100,40 @@ public class DeferredWriterPauseTest {
         Thread.ofVirtual().start(() -> failure.complete(
                 expectThrows(RuntimeException.class, () -> message.addHttpContent(content("chunk")))));
         assertTrue(failure.get(5, TimeUnit.SECONDS).getCause() instanceof IOException);
+        written.forEach(HttpContent::release);
+    }
+
+    @Test(description = "The writer of the last content does not wait, as nothing is written after it")
+    public void testLastContentDoesNotPause() throws Exception {
+        DefaultBackPressureListener backPressureListener = new DefaultBackPressureListener();
+        Queue<HttpContent> written = new ConcurrentLinkedQueue<>();
+        HttpCarbonMessage message = newPausingMessage(backPressureListener, written);
+
+        Thread writer = Thread.ofVirtual().start(() -> message.addHttpContent(new DefaultLastHttpContent(
+                Unpooled.copiedBuffer("end", StandardCharsets.UTF_8))));
+        writer.join(Duration.ofSeconds(5));
+        assertFalse(writer.isAlive(), "The writer of the last content is waiting for a resume that may never come");
+        assertEquals(written.size(), 1);
+        written.forEach(HttpContent::release);
+    }
+
+    @Test(description = "Setting a listener that delivers a whole queued body does not wait after its last content")
+    public void testListenerTakingAWholeBodyDoesNotPause() throws Exception {
+        DefaultBackPressureListener backPressureListener = new DefaultBackPressureListener();
+        Queue<HttpContent> written = new ConcurrentLinkedQueue<>();
+        HttpCarbonMessage message = new HttpCarbonRequest(
+                new DefaultHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.POST, "/"));
+        message.addHttpContent(content("chunk"));
+        message.addHttpContent(new DefaultLastHttpContent());
+
+        Thread writer = Thread.ofVirtual().start(() -> message.getHttpContentAsync().setMessageListener(
+                httpContent -> {
+                    written.add(httpContent);
+                    backPressureListener.onUnWritable();
+                }));
+        writer.join(Duration.ofSeconds(5));
+        assertFalse(writer.isAlive(), "Setting the listener waited after the body had ended");
+        assertEquals(written.size(), 2);
         written.forEach(HttpContent::release);
     }
 

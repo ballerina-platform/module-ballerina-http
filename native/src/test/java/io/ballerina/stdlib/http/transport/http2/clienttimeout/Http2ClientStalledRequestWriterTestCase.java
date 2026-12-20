@@ -29,11 +29,17 @@ import io.ballerina.stdlib.http.transport.contract.config.ListenerConfiguration;
 import io.ballerina.stdlib.http.transport.contractimpl.DefaultHttpWsConnectorFactory;
 import io.ballerina.stdlib.http.transport.contractimpl.common.Util;
 import io.ballerina.stdlib.http.transport.message.HttpCarbonMessage;
+import io.ballerina.stdlib.http.transport.message.HttpCarbonResponse;
 import io.ballerina.stdlib.http.transport.message.HttpMessageDataStreamer;
 import io.ballerina.stdlib.http.transport.util.DefaultHttpConnectorListener;
 import io.ballerina.stdlib.http.transport.util.TestUtil;
 import io.ballerina.stdlib.http.transport.util.client.http2.MessageGenerator;
+import io.netty.buffer.Unpooled;
+import io.netty.handler.codec.http.DefaultHttpContent;
+import io.netty.handler.codec.http.DefaultHttpResponse;
 import io.netty.handler.codec.http.HttpMethod;
+import io.netty.handler.codec.http.HttpResponseStatus;
+import io.netty.handler.codec.http.HttpVersion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.testng.annotations.AfterClass;
@@ -41,6 +47,7 @@ import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -54,7 +61,8 @@ import static org.testng.Assert.assertTrue;
 
 /**
  * Verifies that a request writer paused by the flow control of a backend that never reads the request body is
- * released once the stream times out, instead of waiting for a writability change that never comes.
+ * released and failed once the stream times out, instead of waiting for a writability change that never comes or
+ * sending the rest of the body to the reset stream.
  */
 public class Http2ClientStalledRequestWriterTestCase {
 
@@ -69,11 +77,15 @@ public class Http2ClientStalledRequestWriterTestCase {
     private static final long WRITER_RELEASE_DEADLINE_MILLIS = 10000;
     private static final int TEST_TIME_OUT = 60000;
     private static final int CLEAN_UP_TIME_OUT = 60000;
+    // Tells the backend to start a response before it stalls, so that the client is reading it when it times out.
+    private static final String START_RESPONSE_HEADER = "x-start-response";
 
     private HttpClientConnector h2Client;
     private ServerConnector serverConnector;
     private HttpWsConnectorFactory connectorFactory;
-    private final CountDownLatch requestReceived = new CountDownLatch(1);
+    private volatile CountDownLatch requestReceived;
+    private final AtomicReference<Throwable> writeFailure = new AtomicReference<>();
+    private Thread writer;
 
     @BeforeClass
     public void setup() throws InterruptedException {
@@ -93,6 +105,9 @@ public class Http2ClientStalledRequestWriterTestCase {
         future.setHttpConnectorListener(new HttpConnectorListener() {
             @Override
             public void onMessage(HttpCarbonMessage httpRequest) {
+                if (httpRequest.getHeader(START_RESPONSE_HEADER) != null) {
+                    Thread.startVirtualThread(() -> startResponse(httpRequest));
+                }
                 requestReceived.countDown();
             }
 
@@ -110,13 +125,35 @@ public class Http2ClientStalledRequestWriterTestCase {
           description = "A writer paused on a stream whose backend stopped reading is released when it times out")
     public void testStalledWriterIsReleasedWhenTheStreamTimesOut() throws Exception {
         HttpCarbonMessage request = MessageGenerator.generateDelayedRequest(HttpMethod.POST);
+        DefaultHttpConnectorListener listener = sendAndAwaitOutcome(request);
+
+        Throwable error = listener.getHttpErrorMessage();
+        assertNotNull(error, "Expected the request to time out");
+        assertEquals(error.getMessage(), Constants.IDLE_TIMEOUT_TRIGGERED_WHILE_WRITING_OUTBOUND_REQUEST_BODY);
+        assertWriterFailed();
+    }
+
+    @Test(timeOut = TEST_TIME_OUT,
+          description = "A writer paused while its response is being read is failed when the stream times out")
+    public void testStalledWriterIsFailedWhenTheStreamTimesOutWhileReadingTheResponse() throws Exception {
+        HttpCarbonMessage request = MessageGenerator.generateDelayedRequest(HttpMethod.POST);
+        request.setHeader(START_RESPONSE_HEADER, "true");
+        DefaultHttpConnectorListener listener = sendAndAwaitOutcome(request);
+
+        assertNotNull(listener.getHttpResponseMessage(), "Expected the response to start: "
+                + listener.getHttpErrorMessage());
+        assertWriterFailed();
+    }
+
+    private DefaultHttpConnectorListener sendAndAwaitOutcome(HttpCarbonMessage request) throws Exception {
+        requestReceived = new CountDownLatch(1);
+        writeFailure.set(null);
         CountDownLatch responseLatch = new CountDownLatch(1);
         DefaultHttpConnectorListener listener = new DefaultHttpConnectorListener(responseLatch);
         HttpResponseFuture responseFuture = h2Client.send(request);
         responseFuture.setHttpConnectorListener(listener);
 
-        AtomicReference<Throwable> writeFailure = new AtomicReference<>();
-        Thread writer = Thread.ofVirtual().start(() -> {
+        writer = Thread.ofVirtual().start(() -> {
             try (OutputStream outputStream = new HttpMessageDataStreamer(request).getOutputStream()) {
                 byte[] chunk = new byte[CHUNK_SIZE];
                 for (int written = 0; written < REQUEST_SIZE; written += CHUNK_SIZE) {
@@ -130,14 +167,29 @@ public class Http2ClientStalledRequestWriterTestCase {
         assertTrue(requestReceived.await(TestUtil.HTTP2_RESPONSE_TIME_OUT, TimeUnit.SECONDS),
                    "The request did not reach the backend");
         assertTrue(responseLatch.await(TestUtil.HTTP2_RESPONSE_TIME_OUT, TimeUnit.SECONDS),
-                   "The request did not time out");
-        Throwable error = listener.getHttpErrorMessage();
-        assertNotNull(error, "Expected the request to time out");
-        assertEquals(error.getMessage(), Constants.IDLE_TIMEOUT_TRIGGERED_WHILE_WRITING_OUTBOUND_REQUEST_BODY);
+                   "The request got neither a response nor an error");
+        return listener;
+    }
 
+    // A writer that is released without being failed sends the rest of the body to the reset stream and returns.
+    private void assertWriterFailed() throws InterruptedException {
         writer.join(Duration.ofMillis(WRITER_RELEASE_DEADLINE_MILLIS));
         assertFalse(writer.isAlive(), "The writer is still paused after its stream timed out");
         assertNotNull(writeFailure.get(), "The writer should fail once its stream has timed out");
+    }
+
+    // Sends the response headers and a first chunk, then neither ends the response nor reads the request.
+    private static void startResponse(HttpCarbonMessage httpRequest) {
+        try {
+            HttpCarbonMessage httpResponse = new HttpCarbonResponse(
+                    new DefaultHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK));
+            httpResponse.setHttpStatusCode(HttpResponseStatus.OK.code());
+            httpRequest.respond(httpResponse);
+            httpResponse.addHttpContent(
+                    new DefaultHttpContent(Unpooled.copiedBuffer("partial", StandardCharsets.UTF_8)));
+        } catch (Exception e) {
+            LOG.debug("Failed to start the response", e);
+        }
     }
 
     // alwaysRun: setup() applies the shortened stall cap before it can fail, and that global setting must not leak

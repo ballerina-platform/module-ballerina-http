@@ -39,15 +39,16 @@ public class MessageFuture {
     public void setMessageListener(MessageListener messageListener) {
         DeferredWriterPause.enter();
         boolean set = false;
+        boolean bodyEnded = false;
         try {
-            setMessageListenerUnderMonitor(messageListener);
+            bodyEnded = setMessageListenerUnderMonitor(messageListener);
             set = true;
         } finally {
-            DeferredWriterPause.exit(set);
+            DeferredWriterPause.exit(set && !bodyEnded);
         }
     }
 
-    private void setMessageListenerUnderMonitor(MessageListener messageListener) {
+    private boolean setMessageListenerUnderMonitor(MessageListener messageListener) {
         synchronized (httpCarbonMessage) {
             this.messageListener = messageListener;
             while (!httpCarbonMessage.isEmpty()) {
@@ -55,7 +56,7 @@ public class MessageFuture {
                 notifyMessageListener(httpContent);
                 if (httpContent instanceof LastHttpContent) {
                     this.httpCarbonMessage.removeMessageFuture();
-                    return;
+                    return true;
                 }
             }
 
@@ -64,6 +65,7 @@ public class MessageFuture {
             if (httpCarbonMessage.isPassthrough()) {
                 httpCarbonMessage.removeInboundContentListener();
             }
+            return false;
         }
     }
 

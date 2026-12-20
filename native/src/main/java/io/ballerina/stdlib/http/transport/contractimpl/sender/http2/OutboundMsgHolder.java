@@ -28,6 +28,7 @@ import io.ballerina.stdlib.http.transport.message.Http2PushPromise;
 import io.ballerina.stdlib.http.transport.message.HttpCarbonMessage;
 import io.ballerina.stdlib.http.transport.message.HttpCarbonResponse;
 
+import java.io.IOException;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -247,6 +248,18 @@ public class OutboundMsgHolder {
 
     public BackPressureObservable getBackPressureObservable() {
         return backPressureObservable;
+    }
+
+    /**
+     * Fails a request whose body is still being sent, so that its writer stops instead of sending the rest of the
+     * body to a stream that has ended. An error already set on the request is kept.
+     *
+     * @param reason why the stream ended
+     */
+    void failUnfinishedRequest(String reason) {
+        if (!isRequestWritten() && requestCarbonMessage.getIoException() == null) {
+            requestCarbonMessage.setIoException(new IOException(reason));
+        }
     }
 
     /**

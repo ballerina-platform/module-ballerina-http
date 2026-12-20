@@ -115,7 +115,8 @@ public class HttpCarbonMessage {
             addHttpContentUnderMonitor(httpContent);
             added = true;
         } finally {
-            DeferredWriterPause.exit(added);
+            // Nothing is written after the last content, and its writer may already be gone, so it does not wait.
+            DeferredWriterPause.exit(added && !(httpContent instanceof LastHttpContent));
         }
     }
 
