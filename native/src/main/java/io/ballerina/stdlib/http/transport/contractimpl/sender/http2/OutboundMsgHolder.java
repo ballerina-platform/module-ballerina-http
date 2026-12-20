@@ -57,6 +57,8 @@ public class OutboundMsgHolder {
     private AtomicBoolean streamWritable = new AtomicBoolean(true);
     private final AtomicBoolean streamTerminationNotified = new AtomicBoolean(false);
     private final BackPressureObservable backPressureObservable = new DefaultBackPressureObservable();
+    private volatile boolean blockingWriter;
+    private final AtomicBoolean requestEnded = new AtomicBoolean();
 
     public OutboundMsgHolder(HttpCarbonMessage httpOutboundRequest) {
         this.requestCarbonMessage = httpOutboundRequest;
@@ -252,13 +254,24 @@ public class OutboundMsgHolder {
     }
 
     /**
+     * Marks the request as written by the application, which back pressure blocks. A passthrough request is written
+     * by the inbound connection, which back pressure suspends instead.
+     */
+    void setBlockingWriter() {
+        blockingWriter = true;
+    }
+
+    /**
      * Fails a request whose body is still being written by the application, so that its writer stops instead of
-     * sending the rest of the body to a stream that has ended. An error already set on the request is kept.
+     * sending the rest of the body to a stream that has ended. Only the first call acts, and an error already set on
+     * the request is kept. It must run before the caller learns the outcome: a retry resends the same message after
+     * clearing its error, so a later call would fail the retry.
      *
      * @param reason why the stream ended
      */
-    void failUnfinishedRequest(String reason) {
-        if (hasBlockingWriter() && !isRequestWritten() && requestCarbonMessage.getIoException() == null) {
+    public void failUnfinishedRequest(String reason) {
+        if (blockingWriter && !isRequestWritten() && requestEnded.compareAndSet(false, true)
+                && requestCarbonMessage.getIoException() == null) {
             requestCarbonMessage.setIoException(new IOException(reason));
         }
     }
@@ -276,8 +289,4 @@ public class OutboundMsgHolder {
         }
     }
 
-    // Passthrough requests are written by the inbound connection, which back pressure suspends instead of blocking.
-    private boolean hasBlockingWriter() {
-        return backPressureObservable.getListener() instanceof DefaultBackPressureListener;
-    }
 }

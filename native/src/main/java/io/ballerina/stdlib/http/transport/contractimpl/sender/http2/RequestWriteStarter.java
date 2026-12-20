@@ -58,6 +58,7 @@ public class RequestWriteStarter {
         if (outboundMsgHolder.getRequest().isPassthrough()) {
             setPassthroughBackOffListener();
         } else {
+            outboundMsgHolder.setBlockingWriter();
             outboundMsgHolder.getBackPressureObservable().setListener(new DefaultBackPressureListener());
         }
     }

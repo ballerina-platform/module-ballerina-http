@@ -124,6 +124,7 @@ public class HttpCarbonMessage {
         contentObservable.notifyAddListener(httpContent);
         if (messageFuture != null) {
             if (ioException != null) {
+                releaseRejectedContent(httpContent);
                 blockingEntityCollector.addHttpContent(new DefaultLastHttpContent());
                 messageFuture.notifyMessageListener(blockingEntityCollector.getHttpContent());
                 removeMessageFuture();
@@ -145,12 +146,20 @@ public class HttpCarbonMessage {
             }
         } else {
             if (ioException != null) {
+                releaseRejectedContent(httpContent);
                 blockingEntityCollector.addHttpContent(new DefaultLastHttpContent());
                 throw new RuntimeException(this.getIoException());
             } else {
                 blockingEntityCollector.addHttpContent(httpContent);
             }
         }
+    }
+
+    // The message takes ownership of the content it is given, so content rejected after an I/O error is released
+    // here, as nothing else holds it.
+    private void releaseRejectedContent(HttpContent httpContent) {
+        contentObservable.notifyGetListener(httpContent);
+        httpContent.release();
     }
 
     /**

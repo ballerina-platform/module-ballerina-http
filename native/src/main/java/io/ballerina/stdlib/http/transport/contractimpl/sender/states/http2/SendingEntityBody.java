@@ -126,8 +126,6 @@ public class SendingEntityBody implements SenderState {
     public void handleStreamTimeout(OutboundMsgHolder outboundMsgHolder, boolean serverPush,
             ChannelHandlerContext ctx, int streamId) {
         if (!serverPush) {
-            outboundMsgHolder.getRequest().setIoException(
-                    new IOException(IDLE_TIMEOUT_TRIGGERED_WHILE_WRITING_OUTBOUND_REQUEST_BODY));
             outboundMsgHolder.getResponseFuture().notifyHttpListener(new EndpointTimeOutException(
                     IDLE_TIMEOUT_TRIGGERED_WHILE_WRITING_OUTBOUND_REQUEST_BODY,
                     HttpResponseStatus.INTERNAL_SERVER_ERROR.code()));

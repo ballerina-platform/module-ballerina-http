@@ -125,6 +125,10 @@ public class DefaultHttpResponseFuture implements HttpResponseFuture {
     public void notifyHttpListener(Throwable throwable) {
         responseLock.lock();
         try {
+            if (outboundMsgHolder != null) {
+                // Removing the listener resumes the writer, which must then fail instead of writing on.
+                outboundMsgHolder.failUnfinishedRequest(throwable.getMessage());
+            }
             // For HTTP1.1 we have the listener attached to BackPressureObservable inside the BackPressureHandler.
             // Whereas for HTTP2 we have the listener attached to BackPressureObservable inside the OutboundMsgHolder.
             if (backPressureObservable != null) {

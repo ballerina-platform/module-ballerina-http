@@ -170,6 +170,22 @@ public class DeferredWriterPauseTest {
         written.forEach(HttpContent::release);
     }
 
+    @Test(description = "Content rejected after an I/O error is released, as the message owns it")
+    public void testRejectedContentIsReleased() {
+        HttpContent withListener = content("chunk");
+        HttpCarbonMessage message = newPausingMessage(new DefaultBackPressureListener(), new ConcurrentLinkedQueue<>());
+        message.setIoException(new IOException("stream reset"));
+        expectThrows(RuntimeException.class, () -> message.addHttpContent(withListener));
+        assertEquals(withListener.refCnt(), 0);
+
+        HttpContent withoutListener = content("chunk");
+        HttpCarbonMessage unread = new HttpCarbonRequest(
+                new DefaultHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.POST, "/"));
+        unread.setIoException(new IOException("stream reset"));
+        expectThrows(RuntimeException.class, () -> unread.addHttpContent(withoutListener));
+        assertEquals(withoutListener.refCnt(), 0);
+    }
+
     @Test(description = "Outside a message, a paused listener still blocks the caller until it is resumed")
     public void testPauseOutsideAMessageBlocksTheCaller() throws Exception {
         DefaultBackPressureListener backPressureListener = new DefaultBackPressureListener();

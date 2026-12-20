@@ -18,6 +18,7 @@
 
 package io.ballerina.stdlib.http.transport.contractimpl.sender.http2;
 
+import io.ballerina.stdlib.http.transport.contract.HttpConnectorListener;
 import io.ballerina.stdlib.http.transport.message.BackPressureListener;
 import io.ballerina.stdlib.http.transport.message.DefaultBackPressureListener;
 import io.ballerina.stdlib.http.transport.message.HttpCarbonMessage;
@@ -29,6 +30,7 @@ import org.testng.annotations.Test;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static io.ballerina.stdlib.http.transport.contract.Constants.INBOUND_RESPONSE_ALREADY_RECEIVED;
 import static io.ballerina.stdlib.http.transport.contract.Constants.STREAM_CLOSED_WHILE_WRITING_OUTBOUND_REQUEST_BODY;
@@ -102,10 +104,45 @@ public class OutboundMsgHolderWriterResumeTest {
         assertEquals(holder.getRequest().getIoException().getMessage(), "reset by the peer");
     }
 
+    @Test(description = "A request is failed only once, so a retry that clears the error is not failed again")
+    public void testRequestIsFailedOnlyOnce() {
+        OutboundMsgHolder holder = newHolder(new DefaultBackPressureListener());
+        holder.failUnfinishedRequest(STREAM_CLOSED_WHILE_WRITING_OUTBOUND_REQUEST_BODY);
+        holder.getRequest().setIoException(null);
+        holder.failUnfinishedRequest(STREAM_CLOSED_WHILE_WRITING_OUTBOUND_REQUEST_BODY);
+        holder.resumeBlockedWriter();
+        assertNull(holder.getRequest().getIoException());
+    }
+
+    @Test(description = "An error reported to the caller fails the request first, even though it removes the "
+            + "back-pressure listener that marks the writer")
+    public void testReportedErrorFailsTheRequestBeforeTheCallerIsTold() {
+        OutboundMsgHolder holder = newHolder(new DefaultBackPressureListener());
+        AtomicReference<IOException> errorSeenByTheCaller = new AtomicReference<>();
+        holder.getResponseFuture().setHttpConnectorListener(new HttpConnectorListener() {
+            @Override
+            public void onMessage(HttpCarbonMessage httpMessage) {
+            }
+
+            @Override
+            public void onError(Throwable throwable) {
+                errorSeenByTheCaller.set(holder.getRequest().getIoException());
+            }
+        });
+
+        holder.getResponseFuture().notifyHttpListener(
+                new IOException(STREAM_CLOSED_WHILE_WRITING_OUTBOUND_REQUEST_BODY));
+        assertNull(holder.getBackPressureObservable().getListener());
+        assertEquals(errorSeenByTheCaller.get().getMessage(), STREAM_CLOSED_WHILE_WRITING_OUTBOUND_REQUEST_BODY);
+    }
+
     private static OutboundMsgHolder newHolder(BackPressureListener listener) {
         HttpCarbonMessage request = new HttpCarbonRequest(
                 new DefaultHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.POST, "/"));
         OutboundMsgHolder holder = new OutboundMsgHolder(request);
+        if (listener instanceof DefaultBackPressureListener) {
+            holder.setBlockingWriter();
+        }
         holder.getBackPressureObservable().setListener(listener);
         return holder;
     }
