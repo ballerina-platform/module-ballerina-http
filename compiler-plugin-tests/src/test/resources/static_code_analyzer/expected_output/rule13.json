@@ -1,0 +1,198 @@
+[
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 46,
+      "endLine": 46,
+      "startColumn": 27,
+      "endColumn": 40,
+      "startOffset": 1337,
+      "length": 13,
+      "snippet": "plainListener"
+    },
+    "rule": {
+      "id": "ballerina/http:13",
+      "numericId": 13,
+      "name": "Credentials should not be accepted over a listener without TLS",
+      "description": "A service accepts credentials over a listener that has no TLS configuration.",
+      "details": "A service that authenticates callers over a listener with no `secureSocket` receives tokens and passwords in the clear, where anyone on the network path can read and replay them.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-13",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "tls",
+        "auth"
+      ],
+      "standards": {
+        "cwe": [
+          319
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              4
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule13/service.bal",
+    "message": "The service accepts credentials over `plainListener`, which has no TLS.",
+    "hint": "Configure a secure socket on `plainListener`, or terminate TLS in front of it and bind it to a loopback address.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "df43a85ec4668312ab98213d119f25c0:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 67,
+      "endLine": 67,
+      "startColumn": 28,
+      "endColumn": 51,
+      "startOffset": 1826,
+      "length": 23,
+      "snippet": "new http:Listener(9092)"
+    },
+    "rule": {
+      "id": "ballerina/http:13",
+      "numericId": 13,
+      "name": "Credentials should not be accepted over a listener without TLS",
+      "description": "A service accepts credentials over a listener that has no TLS configuration.",
+      "details": "A service that authenticates callers over a listener with no `secureSocket` receives tokens and passwords in the clear, where anyone on the network path can read and replay them.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-13",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "tls",
+        "auth"
+      ],
+      "standards": {
+        "cwe": [
+          319
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              4
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule13/service.bal",
+    "message": "The service accepts credentials over `new http:Listener(9092)`, which has no TLS.",
+    "hint": "Configure a secure socket on `new http:Listener(9092)`, or terminate TLS in front of it and bind it to a loopback address.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "77711dd285a46a85353e078c1bf44fd1:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 195,
+      "endLine": 195,
+      "startColumn": 23,
+      "endColumn": 40,
+      "startOffset": 5092,
+      "length": 17,
+      "snippet": "nilSocketListener"
+    },
+    "rule": {
+      "id": "ballerina/http:13",
+      "numericId": 13,
+      "name": "Credentials should not be accepted over a listener without TLS",
+      "description": "A service accepts credentials over a listener that has no TLS configuration.",
+      "details": "A service that authenticates callers over a listener with no `secureSocket` receives tokens and passwords in the clear, where anyone on the network path can read and replay them.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-13",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "tls",
+        "auth"
+      ],
+      "standards": {
+        "cwe": [
+          319
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              4
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule13/service.bal",
+    "message": "The service accepts credentials over `nilSocketListener`, which has no TLS.",
+    "hint": "Configure a secure socket on `nilSocketListener`, or terminate TLS in front of it and bind it to a loopback address.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "cae31598144f810c8068a0f7f55287de:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 202,
+      "endLine": 202,
+      "startColumn": 26,
+      "endColumn": 39,
+      "startOffset": 5283,
+      "length": 13,
+      "snippet": "plainListener"
+    },
+    "rule": {
+      "id": "ballerina/http:13",
+      "numericId": 13,
+      "name": "Credentials should not be accepted over a listener without TLS",
+      "description": "A service accepts credentials over a listener that has no TLS configuration.",
+      "details": "A service that authenticates callers over a listener with no `secureSocket` receives tokens and passwords in the clear, where anyone on the network path can read and replay them.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-13",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "tls",
+        "auth"
+      ],
+      "standards": {
+        "cwe": [
+          319
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              4
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule13/service.bal",
+    "message": "The service accepts credentials over `plainListener`, which has no TLS.",
+    "hint": "Configure a secure socket on `plainListener`, or terminate TLS in front of it and bind it to a loopback address.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "9d8d894c9f78faa98c2e3b7932405df1:1"
+    }
+  }
+]

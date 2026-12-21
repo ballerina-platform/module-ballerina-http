@@ -39,6 +39,7 @@ import io.ballerina.stdlib.http.compiler.completion.HttpServiceBodyContextProvid
 import io.ballerina.stdlib.http.compiler.endpointyaml.generator.Endpoint;
 import io.ballerina.stdlib.http.compiler.endpointyaml.generator.ServiceArtifactsLifecycleListener;
 import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticCodeAnalyzer;
+import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.ScanToolCompatibility;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -65,6 +66,7 @@ public class HttpCompilerPlugin extends CompilerPlugin {
         getCompletionProviders().forEach(context::addCompletionProvider);
         Object object = context.userData().get(SCANNER_CONTEXT);
         if (object instanceof ScannerContext scannerContext) {
+            ScanToolCompatibility.warnIfOutdated();
             context.addCodeAnalyzer(new HttpStaticCodeAnalyzer(scannerContext.getReporter()));
         }
     }

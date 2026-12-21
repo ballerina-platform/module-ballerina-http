@@ -1,0 +1,149 @@
+[
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 30,
+      "endLine": 38,
+      "startColumn": 9,
+      "endColumn": 10,
+      "startOffset": 950,
+      "length": 235,
+      "snippet": "{\n            jwtValidatorConfig: {\n                signatureConfig: {\n                    certFile: \"/path/to/public.crt\"\n                },\n                issuer: \"wso2\",\n                audience: \"ballerina\"\n            }\n        }"
+    },
+    "rule": {
+      "id": "ballerina/http:12",
+      "numericId": 12,
+      "name": "Authenticated requests should be authorized with scopes",
+      "description": "A listener authentication configuration authenticates callers without requiring any authorization scopes.",
+      "details": "A listener authentication configuration without `scopes` authorizes every caller it manages to authenticate, so any valid credential issued by the provider grants full access to the service.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-12",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "auth",
+        "authorization"
+      ],
+      "standards": {
+        "cwe": [
+          862
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule12/service.bal",
+    "message": "The listener authentication configuration sets no `scopes`, so every authenticated caller is authorized.",
+    "hint": "Set the `scopes` that a caller needs, at the service or the resource.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "007fbffa828411f6014dfe8380cca5b2:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 50,
+      "endLine": 55,
+      "startColumn": 9,
+      "endColumn": 10,
+      "startOffset": 1407,
+      "length": 171,
+      "snippet": "{\n            oauth2IntrospectionConfig: {\n                url: \"https://idp.example.com/introspect\",\n                tokenTypeHint: \"access_token\"\n            }\n        }"
+    },
+    "rule": {
+      "id": "ballerina/http:12",
+      "numericId": 12,
+      "name": "Authenticated requests should be authorized with scopes",
+      "description": "A listener authentication configuration authenticates callers without requiring any authorization scopes.",
+      "details": "A listener authentication configuration without `scopes` authorizes every caller it manages to authenticate, so any valid credential issued by the provider grants full access to the service.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-12",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "auth",
+        "authorization"
+      ],
+      "standards": {
+        "cwe": [
+          862
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule12/service.bal",
+    "message": "The listener authentication configuration sets no `scopes`, so every authenticated caller is authorized.",
+    "hint": "Set the `scopes` that a caller needs, at the service or the resource.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "007fbffa828411f6014dfe8380cca5b2:2"
+    }
+  },
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 122,
+      "endLine": 130,
+      "startColumn": 9,
+      "endColumn": 10,
+      "startOffset": 3117,
+      "length": 235,
+      "snippet": "{\n            jwtValidatorConfig: {\n                signatureConfig: {\n                    certFile: \"/path/to/public.crt\"\n                },\n                issuer: \"wso2\",\n                audience: \"ballerina\"\n            }\n        }"
+    },
+    "rule": {
+      "id": "ballerina/http:12",
+      "numericId": 12,
+      "name": "Authenticated requests should be authorized with scopes",
+      "description": "A listener authentication configuration authenticates callers without requiring any authorization scopes.",
+      "details": "A listener authentication configuration without `scopes` authorizes every caller it manages to authenticate, so any valid credential issued by the provider grants full access to the service.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-12",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "auth",
+        "authorization"
+      ],
+      "standards": {
+        "cwe": [
+          862
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule12/service.bal",
+    "message": "The listener authentication configuration sets no `scopes`, so every authenticated caller is authorized.",
+    "hint": "Set the `scopes` that a caller needs, at the service or the resource.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "007fbffa828411f6014dfe8380cca5b2:3"
+    }
+  }
+]

@@ -1,0 +1,146 @@
+[
+  {
+    "location": {
+      "filePath": "listener.bal",
+      "startLine": 23,
+      "endLine": 23,
+      "startColumn": 9,
+      "endColumn": 30,
+      "startOffset": 845,
+      "length": 21,
+      "snippet": "maxEntityBodySize: -1"
+    },
+    "rule": {
+      "id": "ballerina/http:15",
+      "numericId": 15,
+      "name": "Request bodies should not be accepted without a size limit",
+      "description": "A listener accepts request bodies of unlimited size.",
+      "details": "A negative `maxEntityBodySize` removes the ceiling on incoming request bodies, so a single request can exhaust the service's memory.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-15",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "dos"
+      ],
+      "standards": {
+        "cwe": [
+          770
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              6
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "listener.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule15/listener.bal",
+    "message": "`maxEntityBodySize: -1` lets the listener accept request bodies of unlimited size.",
+    "hint": "Replace `maxEntityBodySize: -1` with a limit that fits the largest body the service expects.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "db7f083c0556087901b9a93ac7fcd25c:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "listener.bal",
+      "startLine": 32,
+      "endLine": 32,
+      "startColumn": 13,
+      "endColumn": 34,
+      "startOffset": 1091,
+      "length": 21,
+      "snippet": "maxEntityBodySize: -1"
+    },
+    "rule": {
+      "id": "ballerina/http:15",
+      "numericId": 15,
+      "name": "Request bodies should not be accepted without a size limit",
+      "description": "A listener accepts request bodies of unlimited size.",
+      "details": "A negative `maxEntityBodySize` removes the ceiling on incoming request bodies, so a single request can exhaust the service's memory.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-15",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "dos"
+      ],
+      "standards": {
+        "cwe": [
+          770
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              6
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "listener.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule15/listener.bal",
+    "message": "`maxEntityBodySize: -1` lets the listener accept request bodies of unlimited size.",
+    "hint": "Replace `maxEntityBodySize: -1` with a limit that fits the largest body the service expects.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "db7f083c0556087901b9a93ac7fcd25c:2"
+    }
+  },
+  {
+    "location": {
+      "filePath": "listener.bal",
+      "startLine": 47,
+      "endLine": 47,
+      "startColumn": 9,
+      "endColumn": 30,
+      "startOffset": 1476,
+      "length": 21,
+      "snippet": "maxEntityBodySize: -2"
+    },
+    "rule": {
+      "id": "ballerina/http:15",
+      "numericId": 15,
+      "name": "Request bodies should not be accepted without a size limit",
+      "description": "A listener accepts request bodies of unlimited size.",
+      "details": "A negative `maxEntityBodySize` removes the ceiling on incoming request bodies, so a single request can exhaust the service's memory.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-15",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "dos"
+      ],
+      "standards": {
+        "cwe": [
+          770
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              6
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "listener.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule15/listener.bal",
+    "message": "`maxEntityBodySize: -2` lets the listener accept request bodies of unlimited size.",
+    "hint": "Replace `maxEntityBodySize: -2` with a limit that fits the largest body the service expects.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "d18667cb7e684127e8a8b387e4a333b5:1"
+    }
+  }
+]
