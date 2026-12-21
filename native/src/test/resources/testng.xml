@@ -195,6 +195,7 @@
             <class name="io.ballerina.stdlib.http.transport.http2.frameleveltests.client.Http2ChannelCloseAfterConnectionEvictionAfterTcpServerGoAwayScenarioTest"/>
             <class name="io.ballerina.stdlib.http.transport.http2.frameleveltests.server.Http2TcpClientSuccessScenarioTest"/>
             <class name="io.ballerina.stdlib.http.transport.http2.frameleveltests.server.Http2TcpClientGoAwayAfterSendingHeadersScenarioTest"/>
+            <class name="io.ballerina.stdlib.http.transport.http2.frameleveltests.server.Http2TcpClientRstStreamScenarioTest"/>
             <class name="io.ballerina.stdlib.http.transport.http2.frameleveltests.server.Http2SuccessfulResponseBeforeConnectionEvictionAfterTcpClientGoAwayScenarioTest"/>
             <class name="io.ballerina.stdlib.http.transport.http2.frameleveltests.server.Http2ChannelCloseWhenConnectionEvictionAfterTcpClientGoAwayScenarioTest"/>
         </classes>

@@ -117,4 +117,9 @@ public class ResponseCompleted implements ListenerState {
             channelHandlerContext, Http2OutboundRespListener http2OutboundRespListener, Integer streamId) {
         LOG.warn("handleClientGoAway {}", ILLEGAL_STATE_ERROR);
     }
+
+    @Override
+    public void handleClientRstStream(Http2OutboundRespListener http2OutboundRespListener, int streamId) {
+        LOG.debug("RST_STREAM received for stream {} after its response was completed", streamId);
+    }
 }

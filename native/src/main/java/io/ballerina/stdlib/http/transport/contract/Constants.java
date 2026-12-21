@@ -397,6 +397,17 @@ public final class Constants {
             = "Remote client sent GOAWAY before initiating 100 continue response";
     public static final String REMOTE_CLIENT_SENT_GOAWAY_WHILE_WRITING_100_CONTINUE_RESPONSE
             = "Remote client sent GOAWAY while writing 100 continue response";
+    // Client RST_STREAM error scenarios
+    public static final String REMOTE_CLIENT_SENT_RST_STREAM_WHILE_READING_INBOUND_REQUEST_HEADERS
+            = "Remote client sent RST_STREAM while reading inbound request headers";
+    public static final String REMOTE_CLIENT_SENT_RST_STREAM_WHILE_READING_INBOUND_REQUEST_BODY
+            = "Remote client sent RST_STREAM while reading inbound request entity body";
+    public static final String REMOTE_CLIENT_SENT_RST_STREAM_BEFORE_INITIATING_OUTBOUND_RESPONSE
+            = "Remote client sent RST_STREAM before initiating outbound response";
+    public static final String REMOTE_CLIENT_SENT_RST_STREAM_WHILE_WRITING_OUTBOUND_RESPONSE_HEADERS
+            = "Remote client sent RST_STREAM while writing outbound response headers";
+    public static final String REMOTE_CLIENT_SENT_RST_STREAM_WHILE_WRITING_OUTBOUND_RESPONSE_BODY
+            = "Remote client sent RST_STREAM while writing outbound response entity body";
 
     // Server connection closure error scenarios
     public static final String REMOTE_SERVER_CLOSED_BEFORE_INITIATING_OUTBOUND_REQUEST

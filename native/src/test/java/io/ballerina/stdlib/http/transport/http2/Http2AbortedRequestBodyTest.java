@@ -121,7 +121,7 @@ public class Http2AbortedRequestBodyTest {
         Object outcome = requestBodyOutcomes.poll(10, TimeUnit.SECONDS);
         assertTrue(outcome instanceof Exception, "The server read the truncated request as complete: " + outcome);
         assertEquals(((Exception) outcome).getMessage(),
-                     Constants.REMOTE_CLIENT_CLOSED_WHILE_READING_INBOUND_REQUEST_BODY);
+                     Constants.REMOTE_CLIENT_SENT_RST_STREAM_WHILE_READING_INBOUND_REQUEST_BODY);
     }
 
     private static HttpCarbonMessage createRequest() {
