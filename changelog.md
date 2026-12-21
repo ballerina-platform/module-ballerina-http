@@ -4,11 +4,12 @@ This file contains all the notable changes done to the Ballerina HTTP package th
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.18.3] - 2026-11-05
+## [2.19.0] - 2026-11-05
 
 ### Added
 
 - [Add support for binding XML payloads to record types, arrays of records and unions of records in the services and the clients, and for serializing record payloads as XML when the media type is XML, using the `ballerina/data.xmldata` package](https://github.com/ballerina-platform/ballerina-library/issues/9527)
+- [Add a message, a hint and metadata to each static code analysis rule, and name the code of each issue with scan tool 1.0.0 or later](https://github.com/ballerina-platform/module-ballerina-http/pull/2820)
 
 ### Changed
 
@@ -58,6 +59,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - [Fix a `gracefulStop()` or `immediateStop()` that runs while the listener is binding its port leaving the port open, and a listener or connector start leaking resources or panicking when the bind fails early](https://github.com/ballerina-platform/ballerina-library/issues/9550)
 - [Fix `maxPipelinedRequests` allowing one request more than configured, and the HTTP/2 listener settings being accepted with values that cannot work](https://github.com/ballerina-platform/ballerina-library/issues/9552)
 - [Fix the GraalVM native build failing with a `ZstdOptions` object in the image heap when the package also depends on a library that bundles `zstd-jni`, such as `ballerinax/postgresql` through `ballerinax/cdc`](https://github.com/ballerina-platform/ballerina-library/issues/10113)
+- [Fix the pooled buffers of an inbound body never being released when the body fails part-way while it is read as a whole (`json`, `xml`, `string`, `byte[]` and `@http:Payload`), or when parsing a complete body fails before its end](https://github.com/ballerina-platform/ballerina-library/issues/9959)
 
 ### Changed
 

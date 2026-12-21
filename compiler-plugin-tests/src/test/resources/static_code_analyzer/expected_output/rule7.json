@@ -1,0 +1,247 @@
+[
+  {
+    "location": {
+      "filePath": "protocol.bal",
+      "startLine": 37,
+      "endLine": 37,
+      "startColumn": 24,
+      "endColumn": 33,
+      "startOffset": 1239,
+      "length": 9,
+      "snippet": "\"TLSv1.0\""
+    },
+    "rule": {
+      "id": "ballerina/http:7",
+      "numericId": 7,
+      "name": "Weak TLS protocol versions should not be enabled",
+      "description": "A secure socket enables a weak TLS protocol version.",
+      "details": "SSL 3.0, TLS 1.0 and TLS 1.1 are deprecated and rely on weak handshake primitives that are open to downgrade and padding-oracle attacks. Enabling any of them in a secure socket's `versions` allows a connection to be negotiated over a broken protocol.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-7",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "tls"
+      ],
+      "standards": {
+        "cwe": [
+          326,
+          327
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              4
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "protocol.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule7/protocol.bal",
+    "message": "`\"TLSv1.0\"` is a weak TLS protocol version.",
+    "hint": "Remove `\"TLSv1.0\"` from the enabled versions, and enable only TLS 1.2 and TLS 1.3.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "58813ce9f7511f43bef5236e483ceb31:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "protocol.bal",
+      "startLine": 37,
+      "endLine": 37,
+      "startColumn": 35,
+      "endColumn": 44,
+      "startOffset": 1250,
+      "length": 9,
+      "snippet": "\"TLSv1.1\""
+    },
+    "rule": {
+      "id": "ballerina/http:7",
+      "numericId": 7,
+      "name": "Weak TLS protocol versions should not be enabled",
+      "description": "A secure socket enables a weak TLS protocol version.",
+      "details": "SSL 3.0, TLS 1.0 and TLS 1.1 are deprecated and rely on weak handshake primitives that are open to downgrade and padding-oracle attacks. Enabling any of them in a secure socket's `versions` allows a connection to be negotiated over a broken protocol.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-7",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "tls"
+      ],
+      "standards": {
+        "cwe": [
+          326,
+          327
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              4
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "protocol.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule7/protocol.bal",
+    "message": "`\"TLSv1.1\"` is a weak TLS protocol version.",
+    "hint": "Remove `\"TLSv1.1\"` from the enabled versions, and enable only TLS 1.2 and TLS 1.3.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "58813ce9f7511f43bef5236e483ceb31:2"
+    }
+  },
+  {
+    "location": {
+      "filePath": "protocol.bal",
+      "startLine": 51,
+      "endLine": 51,
+      "startColumn": 24,
+      "endColumn": 31,
+      "startOffset": 1625,
+      "length": 7,
+      "snippet": "\"SSLv3\""
+    },
+    "rule": {
+      "id": "ballerina/http:7",
+      "numericId": 7,
+      "name": "Weak TLS protocol versions should not be enabled",
+      "description": "A secure socket enables a weak TLS protocol version.",
+      "details": "SSL 3.0, TLS 1.0 and TLS 1.1 are deprecated and rely on weak handshake primitives that are open to downgrade and padding-oracle attacks. Enabling any of them in a secure socket's `versions` allows a connection to be negotiated over a broken protocol.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-7",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "tls"
+      ],
+      "standards": {
+        "cwe": [
+          326,
+          327
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              4
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "protocol.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule7/protocol.bal",
+    "message": "`\"SSLv3\"` is a weak TLS protocol version.",
+    "hint": "Remove `\"SSLv3\"` from the enabled versions, and enable only TLS 1.2 and TLS 1.3.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "22509799dcccf2acd41443e898a8eb2c:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "protocol.bal",
+      "startLine": 73,
+      "endLine": 73,
+      "startColumn": 24,
+      "endColumn": 36,
+      "startOffset": 2249,
+      "length": 12,
+      "snippet": "\"SSLv2Hello\""
+    },
+    "rule": {
+      "id": "ballerina/http:7",
+      "numericId": 7,
+      "name": "Weak TLS protocol versions should not be enabled",
+      "description": "A secure socket enables a weak TLS protocol version.",
+      "details": "SSL 3.0, TLS 1.0 and TLS 1.1 are deprecated and rely on weak handshake primitives that are open to downgrade and padding-oracle attacks. Enabling any of them in a secure socket's `versions` allows a connection to be negotiated over a broken protocol.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-7",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "tls"
+      ],
+      "standards": {
+        "cwe": [
+          326,
+          327
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              4
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "protocol.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule7/protocol.bal",
+    "message": "`\"SSLv2Hello\"` is a weak TLS protocol version.",
+    "hint": "Remove `\"SSLv2Hello\"` from the enabled versions, and enable only TLS 1.2 and TLS 1.3.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "e5d8319ab1e07bdd0d527d6555a07fc7:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "protocol.bal",
+      "startLine": 84,
+      "endLine": 84,
+      "startColumn": 99,
+      "endColumn": 108,
+      "startOffset": 2637,
+      "length": 9,
+      "snippet": "\"TLSv1.1\""
+    },
+    "rule": {
+      "id": "ballerina/http:7",
+      "numericId": 7,
+      "name": "Weak TLS protocol versions should not be enabled",
+      "description": "A secure socket enables a weak TLS protocol version.",
+      "details": "SSL 3.0, TLS 1.0 and TLS 1.1 are deprecated and rely on weak handshake primitives that are open to downgrade and padding-oracle attacks. Enabling any of them in a secure socket's `versions` allows a connection to be negotiated over a broken protocol.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-7",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "tls"
+      ],
+      "standards": {
+        "cwe": [
+          326,
+          327
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              4
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "protocol.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule7/protocol.bal",
+    "message": "`\"TLSv1.1\"` is a weak TLS protocol version.",
+    "hint": "Remove `\"TLSv1.1\"` from the enabled versions, and enable only TLS 1.2 and TLS 1.3.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "cdd06938216772dfbcbe7e0d672845ef:1"
+    }
+  }
+]
