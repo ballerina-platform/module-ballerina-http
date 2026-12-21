@@ -1,0 +1,102 @@
+[
+  {
+    "location": {
+      "filePath": "redirect.bal",
+      "startLine": 24,
+      "endLine": 24,
+      "startColumn": 9,
+      "endColumn": 31,
+      "startOffset": 892,
+      "length": 22,
+      "snippet": "allowAuthHeaders: true"
+    },
+    "rule": {
+      "id": "ballerina/http:8",
+      "numericId": 8,
+      "name": "Authorization headers should not be forwarded across redirects",
+      "description": "A client forwards authorization headers when following redirects.",
+      "details": "With `allowAuthHeaders: true`, a client that follows redirects resends its `Authorization` and `Proxy-Authorization` headers to whatever host the redirect names. A compromised or misconfigured upstream can harvest the client's credentials by redirecting to a host it controls.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-8",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "redirect",
+        "credentials"
+      ],
+      "standards": {
+        "cwe": [
+          200,
+          522
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              4
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "redirect.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule8/redirect.bal",
+    "message": "`allowAuthHeaders: true` forwards authorization headers when the client follows redirects.",
+    "hint": "Remove `allowAuthHeaders: true`, so authorization headers are stripped on redirect.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "5cc0aec9c67ffabd952f008c102757f2:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "redirect.bal",
+      "startLine": 33,
+      "endLine": 33,
+      "startColumn": 13,
+      "endColumn": 35,
+      "startOffset": 1161,
+      "length": 22,
+      "snippet": "allowAuthHeaders: true"
+    },
+    "rule": {
+      "id": "ballerina/http:8",
+      "numericId": 8,
+      "name": "Authorization headers should not be forwarded across redirects",
+      "description": "A client forwards authorization headers when following redirects.",
+      "details": "With `allowAuthHeaders: true`, a client that follows redirects resends its `Authorization` and `Proxy-Authorization` headers to whatever host the redirect names. A compromised or misconfigured upstream can harvest the client's credentials by redirecting to a host it controls.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-8",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "redirect",
+        "credentials"
+      ],
+      "standards": {
+        "cwe": [
+          200,
+          522
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              4
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "redirect.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule8/redirect.bal",
+    "message": "`allowAuthHeaders: true` forwards authorization headers when the client follows redirects.",
+    "hint": "Remove `allowAuthHeaders: true`, so authorization headers are stripped on redirect.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "5cc0aec9c67ffabd952f008c102757f2:2"
+    }
+  }
+]

@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- [Add static analysis rules for permissive CORS credentials, disabled TLS validation, weak TLS protocols, credentials forwarded on redirects, insecure cookies, insecure authentication providers and JWT validators, scope-less authorization, credentials over plain HTTP, user-controlled caller redirects, unlimited request bodies, cached authenticated responses and server version disclosure](https://github.com/ballerina-platform/module-ballerina-http/pull/2687)
+- [Add a message, a hint and metadata to each static code analysis rule, and name the code of each issue with scan tool 1.0.0 or later](https://github.com/ballerina-platform/module-ballerina-http/pull/2820)
 - [Add the `failedBodyReleaseDelay` configurable, which releases the data of a failed response or request body that nobody reads; by default (`-1`) it is not released](https://github.com/ballerina-platform/ballerina-library/issues/9959)
 
 ### Fixed
