@@ -1,0 +1,290 @@
+[
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 25,
+      "endLine": 25,
+      "startColumn": 68,
+      "endColumn": 74,
+      "startOffset": 960,
+      "length": 6,
+      "snippet": "target"
+    },
+    "rule": {
+      "id": "ballerina/http:14",
+      "numericId": 14,
+      "name": "Caller redirections should not be open to forging attacks",
+      "description": "A caller redirect target is derived from user input.",
+      "details": "When user-controlled input determines the target passed to `Caller.redirect`, an attacker can craft a link on the trusted domain that sends victims to a site under their control, which is widely used for phishing and credential theft.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-14",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "redirect"
+      ],
+      "standards": {
+        "cwe": [
+          601
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule14/service.bal",
+    "message": "The caller redirect target is built from the resource parameter `target`.",
+    "hint": "Redirect to a target the service chooses, or validate `target` against an allow-list.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "8828a5447635255941351fe041775b36:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 31,
+      "endLine": 31,
+      "startColumn": 81,
+      "endColumn": 87,
+      "startOffset": 1234,
+      "length": 6,
+      "snippet": "target"
+    },
+    "rule": {
+      "id": "ballerina/http:14",
+      "numericId": 14,
+      "name": "Caller redirections should not be open to forging attacks",
+      "description": "A caller redirect target is derived from user input.",
+      "details": "When user-controlled input determines the target passed to `Caller.redirect`, an attacker can craft a link on the trusted domain that sends victims to a site under their control, which is widely used for phishing and credential theft.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-14",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "redirect"
+      ],
+      "standards": {
+        "cwe": [
+          601
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule14/service.bal",
+    "message": "The caller redirect target is built from the resource parameter `target`.",
+    "hint": "Redirect to a target the service chooses, or validate `target` against an allow-list.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "cad7aacd81f64c94f80537ebcafb430d:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 37,
+      "endLine": 37,
+      "startColumn": 87,
+      "endColumn": 93,
+      "startOffset": 1524,
+      "length": 6,
+      "snippet": "target"
+    },
+    "rule": {
+      "id": "ballerina/http:14",
+      "numericId": 14,
+      "name": "Caller redirections should not be open to forging attacks",
+      "description": "A caller redirect target is derived from user input.",
+      "details": "When user-controlled input determines the target passed to `Caller.redirect`, an attacker can craft a link on the trusted domain that sends victims to a site under their control, which is widely used for phishing and credential theft.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-14",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "redirect"
+      ],
+      "standards": {
+        "cwe": [
+          601
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule14/service.bal",
+    "message": "The caller redirect target is built from the resource parameter `target`.",
+    "hint": "Redirect to a target the service chooses, or validate `target` against an allow-list.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "e85c14d6a73156a0a27457a12c76f78d:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 43,
+      "endLine": 43,
+      "startColumn": 91,
+      "endColumn": 97,
+      "startOffset": 1816,
+      "length": 6,
+      "snippet": "target"
+    },
+    "rule": {
+      "id": "ballerina/http:14",
+      "numericId": 14,
+      "name": "Caller redirections should not be open to forging attacks",
+      "description": "A caller redirect target is derived from user input.",
+      "details": "When user-controlled input determines the target passed to `Caller.redirect`, an attacker can craft a link on the trusted domain that sends victims to a site under their control, which is widely used for phishing and credential theft.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-14",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "redirect"
+      ],
+      "standards": {
+        "cwe": [
+          601
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule14/service.bal",
+    "message": "The caller redirect target is built from the resource parameter `target`.",
+    "hint": "Redirect to a target the service chooses, or validate `target` against an allow-list.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "f29edc5c9ebd4c82ebe014c67a405dc1:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 61,
+      "endLine": 61,
+      "startColumn": 68,
+      "endColumn": 98,
+      "startOffset": 2784,
+      "length": 30,
+      "snippet": "\"https://example.com\" + target"
+    },
+    "rule": {
+      "id": "ballerina/http:14",
+      "numericId": 14,
+      "name": "Caller redirections should not be open to forging attacks",
+      "description": "A caller redirect target is derived from user input.",
+      "details": "When user-controlled input determines the target passed to `Caller.redirect`, an attacker can craft a link on the trusted domain that sends victims to a site under their control, which is widely used for phishing and credential theft.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-14",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "redirect"
+      ],
+      "standards": {
+        "cwe": [
+          601
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule14/service.bal",
+    "message": "The caller redirect target is built from the resource parameter `target`.",
+    "hint": "Redirect to a target the service chooses, or validate `target` against an allow-list.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "edfebd7c4320ea180091017a11473253:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 67,
+      "endLine": 67,
+      "startColumn": 68,
+      "endColumn": 94,
+      "startOffset": 3108,
+      "length": 26,
+      "snippet": "string `${target}/welcome`"
+    },
+    "rule": {
+      "id": "ballerina/http:14",
+      "numericId": 14,
+      "name": "Caller redirections should not be open to forging attacks",
+      "description": "A caller redirect target is derived from user input.",
+      "details": "When user-controlled input determines the target passed to `Caller.redirect`, an attacker can craft a link on the trusted domain that sends victims to a site under their control, which is widely used for phishing and credential theft.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-14",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "redirect"
+      ],
+      "standards": {
+        "cwe": [
+          601
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "MEDIUM",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule14/service.bal",
+    "message": "The caller redirect target is built from the resource parameter `target`.",
+    "hint": "Redirect to a target the service chooses, or validate `target` against an allow-list.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "4a835ad9cffdb87a7bdd59f213165c0a:1"
+    }
+  }
+]
