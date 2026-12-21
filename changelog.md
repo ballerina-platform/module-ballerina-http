@@ -13,7 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Fixed
 
 - [Fix the client and the listener not releasing the body buffers already received when a message fails part-way, such as a backend closing the connection mid-response or a client disconnecting mid-request, while the payload is read as a whole (for example by binding to `json`), which could pin the direct memory until a restart, report a response body that cannot be decoded, such as one with a malformed chunk, as a failed body and no longer as a complete, truncated one, and release the data of a failed body that nobody reads when `failedBodyReleaseDelay` is set](https://github.com/ballerina-platform/ballerina-library/issues/9959)
-- [Fix a client request or a service response whose body write is paused by back pressure pinning the carrier of its virtual thread, so that enough writes stalled by a backend or client that stops reading freeze every other request in the service, and fix an HTTP/2 client request writer paused on a stream that times out or ends waiting forever](https://github.com/ballerina-platform/ballerina-library/issues/9268)
+- [Fix a streamed body read, such as an SSE stream or `getByteStream()`, or a body write paused by back pressure, such as a client request to a backend or a service response to a client that stops reading, pinning the carrier of its virtual thread, so that concurrent streams stall each other and enough stalled writes freeze every other request in the service, and fix an HTTP/2 client request writer paused on a stream that times out or ends waiting forever](https://github.com/ballerina-platform/ballerina-library/issues/9268)
 
 ## [2.17.5] - 2026-11-23
 
