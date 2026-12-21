@@ -24,9 +24,7 @@ import io.ballerina.compiler.api.symbols.TypeDefinitionSymbol;
 import io.ballerina.compiler.api.symbols.TypeReferenceTypeSymbol;
 import io.ballerina.compiler.api.symbols.TypeSymbol;
 import io.ballerina.compiler.api.symbols.UnionTypeSymbol;
-import io.ballerina.compiler.syntax.tree.BasicLiteralNode;
 import io.ballerina.compiler.syntax.tree.ExpressionNode;
-import io.ballerina.compiler.syntax.tree.IdentifierToken;
 import io.ballerina.compiler.syntax.tree.MappingConstructorExpressionNode;
 import io.ballerina.compiler.syntax.tree.MappingFieldNode;
 import io.ballerina.compiler.syntax.tree.Node;
@@ -34,6 +32,7 @@ import io.ballerina.compiler.syntax.tree.SeparatedNodeList;
 import io.ballerina.compiler.syntax.tree.SpecificFieldNode;
 import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.ExpressionNodeInfo;
 import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpResourceRuleContext;
+import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.ScanToolCompatibility;
 
 import java.util.Map;
 import java.util.Optional;
@@ -42,8 +41,8 @@ import static io.ballerina.compiler.syntax.tree.SyntaxKind.SPECIFIC_FIELD;
 import static io.ballerina.stdlib.http.compiler.Constants.BALLERINA;
 import static io.ballerina.stdlib.http.compiler.Constants.EMPTY;
 import static io.ballerina.stdlib.http.compiler.Constants.HTTP;
-import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAnalysisUtils.getUsedParamName;
-import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAnalysisUtils.unescapeIdentifier;
+import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAnalysisUtils.getRedirectTargetParamNames;
+import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAnalysisUtils.matchesFieldName;
 import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpRule.AVOID_UNSECURE_REDIRECTIONS;
 
 /**
@@ -53,6 +52,10 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpRule.AVOI
  * @since 2.15.0
  */
 public class AvoidUnsecureRedirectionsRule implements HttpResourceRule {
+    private static final String MESSAGE =
+            "The redirect target is built from the resource parameter `%s`.";
+    private static final String HINT =
+            "Validate `%s` against an allow-list of trusted targets before redirecting to it.";
 
     public static final String REDIRECT_STATUS_CODE_RESPONSE_TYPE = "RedirectStatusCodeResponses";
     public static final String HEADERS = "headers";
@@ -106,33 +109,6 @@ public class AvoidUnsecureRedirectionsRule implements HttpResourceRule {
             this.redirectResponseType = typeDefinitionSymbol.typeDescriptor();
         }
         // Will not reach here
-    }
-
-    /**
-     * Check if the given field name node matches the expected field name.
-     * Currently, supports,
-     * - IdentifierToken
-     * - BasicLiteralNode (string literals)
-     *
-     * @param fieldNameNode      The field name node to check.
-     * @param expectedFieldName  The expected field name.
-     * @param ignoreCase         Whether to ignore case when comparing.
-     * @return true if the field name matches, false otherwise.
-     */
-    private boolean matchesFieldName(Node fieldNameNode, String expectedFieldName, boolean ignoreCase) {
-        if (fieldNameNode instanceof IdentifierToken identifierToken) {
-            String fieldName = unescapeIdentifier(identifierToken.text());
-            return ignoreCase ? fieldName.equalsIgnoreCase(expectedFieldName) : fieldName.equals(expectedFieldName);
-        }
-
-        if (fieldNameNode instanceof BasicLiteralNode basicLiteralNode) {
-            String fieldName = basicLiteralNode.literalToken().text();
-            // Removing the additional quotes from the string literal
-            fieldName = fieldName.substring(1, fieldName.length() - 1);
-            return ignoreCase ? fieldName.equalsIgnoreCase(expectedFieldName) : fieldName.equals(expectedFieldName);
-        }
-
-        return false;
     }
 
     private boolean isRedirectResponseValue(SemanticModel semanticModel, ExpressionNodeInfo expressionNodeInfo) {
@@ -217,14 +193,11 @@ public class AvoidUnsecureRedirectionsRule implements HttpResourceRule {
 
         if (locationValue.isPresent()) {
             ExpressionNode expression = locationValue.get();
-            Optional<String> usedParamName = getUsedParamName(expression);
-            if (usedParamName.isPresent() && context.resourceParamNames().contains(usedParamName.get())) {
-                context.reporter().reportIssue(
-                        context.document(),
-                        header.location(),
-                        getRuleId()
-                );
-            }
+            getRedirectTargetParamNames(expression).stream()
+                    .filter(context.resourceParamNames()::contains)
+                    .findFirst()
+                    .ifPresent(param -> ScanToolCompatibility.reportIssue(context.reporter(), context.document(),
+                            header.location(), getRuleId(), MESSAGE, param, HINT, param));
         }
     }
 }

@@ -24,11 +24,11 @@ import io.ballerina.compiler.syntax.tree.ExpressionNode;
 import io.ballerina.compiler.syntax.tree.Node;
 import io.ballerina.compiler.syntax.tree.SeparatedNodeList;
 import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpResourceRuleContext;
+import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.ScanToolCompatibility;
 
 import java.util.List;
-import java.util.Optional;
 
-import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAnalysisUtils.getUsedParamName;
+import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAnalysisUtils.getUsedParamNames;
 import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpRule.AVOID_TRAVERSING_ATTACKS;
 
 /**
@@ -38,6 +38,10 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpRule.AVOI
  * @since 2.15.0
  */
 public class AvoidTraversingAttacksRule implements HttpResourceRule {
+    private static final String MESSAGE =
+            "The request path segment `%s` is derived from user input.";
+    private static final String HINT =
+            "Validate `%s` against an allow-list of permitted values before using it in the request.";
 
     @Override
     public void analyze(HttpResourceRuleContext context) {
@@ -72,13 +76,10 @@ public class AvoidTraversingAttacksRule implements HttpResourceRule {
                 continue;
             }
             ExpressionNode expression = computedResourceAccessSegment.expression();
-            Optional<String> usedParamName = getUsedParamName(expression);
-            if (usedParamName.isPresent() && context.resourceParamNames().contains(usedParamName.get())) {
-                context.reporter().reportIssue(
-                        context.document(),
-                        computedResourceAccessSegment.location(),
-                        getRuleId()
-                );
+            if (getUsedParamNames(expression).stream().anyMatch(context.resourceParamNames()::contains)) {
+                String code = ScanToolCompatibility.code(expression);
+                ScanToolCompatibility.reportIssue(context.reporter(), context.document(),
+                        computedResourceAccessSegment.location(), getRuleId(), MESSAGE, code, HINT, code);
             }
         }
     }

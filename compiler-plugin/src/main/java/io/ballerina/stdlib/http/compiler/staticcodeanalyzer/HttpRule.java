@@ -18,41 +18,36 @@
 
 package io.ballerina.stdlib.http.compiler.staticcodeanalyzer;
 
-import io.ballerina.scan.Rule;
-
-import static io.ballerina.scan.RuleKind.VULNERABILITY;
-import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.RuleFactory.createRule;
-
 /**
- * Represents static code rules specific to the Ballerina Http package.
+ * Identifies the static code rules of the Ballerina http package, which are defined in {@code rules.json}.
  */
 public enum HttpRule {
-    AVOID_DEFAULT_RESOURCE_ACCESSOR(createRule(1, "A resource is declared with the `default` accessor, so it " +
-            "responds to every HTTP method.", VULNERABILITY)),
-    AVOID_PERMISSIVE_CORS(createRule(2, "A Cross-Origin Resource Sharing configuration accepts requests from " +
-            "any origin.", VULNERABILITY)),
-    AVOID_TRAVERSING_ATTACKS(createRule(3, "A server-side request is sent to a URL derived from user input.",
-            VULNERABILITY)),
-    AVOID_UNSECURE_REDIRECTIONS(createRule(4, "A redirect target is derived from user input, allowing " +
-            "redirection to an arbitrary site.", VULNERABILITY));
+    AVOID_DEFAULT_RESOURCE_ACCESSOR(1),
+    AVOID_PERMISSIVE_CORS(2),
+    AVOID_TRAVERSING_ATTACKS(3),
+    AVOID_UNSECURE_REDIRECTIONS(4),
+    AVOID_CREDENTIALED_WILDCARD_CORS(5),
+    AVOID_DISABLED_TLS_VALIDATION(6),
+    AVOID_WEAK_TLS_PROTOCOLS(7),
+    AVOID_FORWARDING_CREDENTIALS_ON_REDIRECT(8),
+    ENSURE_SECURE_COOKIE_CONFIGURATION(9),
+    AVOID_DISABLED_AUTH_PROVIDER_TLS(10),
+    ENSURE_JWT_VERIFICATION(11),
+    ENSURE_AUTHORIZATION_SCOPES(12),
+    AVOID_AUTHENTICATION_OVER_CLEARTEXT(13),
+    AVOID_UNSECURE_CALLER_REDIRECTIONS(14),
+    AVOID_UNLIMITED_REQUEST_BODY_SIZE(15),
+    AVOID_CACHING_AUTHENTICATED_RESPONSES(16),
+    AVOID_SERVER_VERSION_DISCLOSURE(17),
+    AVOID_STALE_AUTHENTICATED_RESPONSES(18);
 
-    private final Rule rule;
+    private final int id;
 
-    HttpRule(Rule rule) {
-        this.rule = rule;
+    HttpRule(int id) {
+        this.id = id;
     }
 
     public int getId() {
-        return this.rule.numericId();
-    }
-
-    public String getDescription() {
-        return this.rule.description();
-    }
-
-    @Override
-    public String toString() {
-        return "{\"id\":" + this.getId() + ", \"kind\":\"" + this.rule.kind() + "\"," +
-                " \"description\" : \"" + this.rule.description() + "\"}";
+        return this.id;
     }
 }
