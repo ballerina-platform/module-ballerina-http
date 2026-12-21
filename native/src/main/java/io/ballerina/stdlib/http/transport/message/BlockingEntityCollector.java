@@ -88,7 +88,7 @@ public class BlockingEntityCollector implements EntityCollector {
 
                 if (httpContent instanceof LastHttpContent) {
                     state = EntityBodyState.CONSUMED;
-                    httpContentQueue.clear();
+                    releaseRemaining();
                 }
 
                 return httpContent;
@@ -180,6 +180,14 @@ public class BlockingEntityCollector implements EntityCollector {
         return size;
     }
 
+    // Anything queued behind the end of the body has no reader.
+    private void releaseRemaining() {
+        HttpContent rest;
+        while ((rest = httpContentQueue.poll()) != null) {
+            ReferenceCountUtil.safeRelease(rest);
+        }
+    }
+
     private void waitForEntity() throws InterruptedException {
         while (httpContentQueue.isEmpty()) {
             if (!readCondition.await(soTimeOut, MILLISECONDS)) {
@@ -203,7 +211,7 @@ public class BlockingEntityCollector implements EntityCollector {
                     if (httpContent instanceof LastHttpContent) {
                         isEndOfMessageProcessed = true;
                         state = EntityBodyState.CONSUMED;
-                        httpContentQueue.clear();
+                        releaseRemaining();
                     }
                     httpContent.release();
                 }
