@@ -2,21 +2,986 @@
   {
     "id": 1,
     "kind": "VULNERABILITY",
-    "description": "Avoid allowing default resource accessor"
+    "severity": "MEDIUM",
+    "name": "Resources should not use the \"default\" accessor",
+    "description": "A resource is declared with the `default` accessor, so it responds to every HTTP method.",
+    "fullDescription": "A resource declared with the `default` accessor answers every HTTP method, including ones it was never meant to serve, which widens the attack surface and can expose state-changing behaviour to requests that bypass method-based protections.",
+    "message": "The resource uses the `default` accessor, so it responds to every HTTP method.",
+    "hint": "Declare only the accessors the resource is intended to support.",
+    "remediationEffort": "EASY",
+    "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-1",
+    "tags": [
+      "http",
+      "csrf"
+    ],
+    "standards": {
+      "cwe": [
+        352,
+        749
+      ],
+      "owasp": [
+        {
+          "year": 2025,
+          "categories": [
+            1
+          ]
+        }
+      ]
+    },
+    "examples": {
+      "noncompliant": [
+        {
+          "code": "import ballerina/http;\n\nlistener http:Listener endpoint = new (8080);\n\nservice / on endpoint {\n    resource function default deleteRequest(http:Request clientRequest, string username) returns string { // Noncompliant: all HTTP methods are allowed\n        // state of the application will be changed here\n        return \"User deleted\";\n    }\n}\n"
+        }
+      ],
+      "compliant": [
+        {
+          "description": "Declare the accessor the resource serves, such as `delete`, instead of `default`.",
+          "code": "import ballerina/http;\n\nlistener http:Listener endpoint = new (8080);\n\nservice / on endpoint {\n    resource function delete deleteRequest(http:Request clientRequest, string username) returns string {\n        // state of the application will be changed here\n        return \"User deleted\";\n    }\n}\n"
+        }
+      ]
+    },
+    "lifecycle": {
+      "added": {
+        "distribution": "2201.11.0",
+        "scanTool": "0.5.0",
+        "library": "2.13.0"
+      }
+    },
+    "extensions": {
+      "sonar": {
+        "cleanCodeAttribute": "TRUSTWORTHY"
+      }
+    }
   },
   {
     "id": 2,
     "kind": "VULNERABILITY",
-    "description": "Avoid permissive Cross-Origin Resource Sharing"
+    "severity": "MEDIUM",
+    "name": "Cross-Origin Resource Sharing should not allow every origin",
+    "description": "A Cross-Origin Resource Sharing configuration accepts requests from any origin.",
+    "fullDescription": "Allowing any origin lets scripts on arbitrary websites read responses from the service, defeating the browser's same-origin protection for every endpoint that returns data without requiring credentials.",
+    "message": "The CORS configuration accepts requests from any origin.",
+    "hint": "Configure the specific origins that are trusted.",
+    "remediationEffort": "TRIVIAL",
+    "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-2",
+    "tags": [
+      "http",
+      "cors"
+    ],
+    "standards": {
+      "cwe": [
+        942
+      ],
+      "owasp": [
+        {
+          "year": 2025,
+          "categories": [
+            2
+          ]
+        }
+      ]
+    },
+    "examples": {
+      "noncompliant": [
+        {
+          "code": "import ballerina/http;\n\nlistener http:Listener endpoint = new (8080);\n\nservice / on endpoint {\n    @http:ResourceConfig {\n        cors: {\n            allowOrigins: [\"*\"] // Noncompliant\n        }\n    }\n\n    resource function get example() returns http:Response|error? {\n        // Return response\n    }\n}\n"
+        }
+      ],
+      "compliant": [
+        {
+          "description": "Allow only the origins that are trusted.",
+          "code": "import ballerina/http;\n\nlistener http:Listener endpoint = new (8080);\n\nservice / on endpoint {\n    @http:ResourceConfig {\n        cors: {\n            allowOrigins: [\"trusted.example.com\"] // Compliant\n        }\n    }\n\n    resource function get example() returns http:Response|error? {\n        // Return response\n    }\n}\n"
+        }
+      ]
+    },
+    "lifecycle": {
+      "added": {
+        "distribution": "2201.11.0",
+        "scanTool": "0.5.0",
+        "library": "2.13.0"
+      }
+    },
+    "extensions": {
+      "sonar": {
+        "cleanCodeAttribute": "TRUSTWORTHY"
+      }
+    }
   },
   {
     "id": 3,
     "kind": "VULNERABILITY",
-    "description": "Server-side requests should not be vulnerable to traversing attacks"
+    "severity": "HIGH",
+    "name": "Server-side requests should not be vulnerable to traversing attacks",
+    "description": "A server-side request is sent to a URL derived from user input.",
+    "fullDescription": "When user-controlled input determines the target of a server-side request, an attacker can direct the service at internal addresses, cloud metadata endpoints, or arbitrary external hosts, using it as a proxy to reach systems that are otherwise unreachable.",
+    "message": "The target of the server-side request is derived from user input.",
+    "hint": "Validate the target against an allow-list of permitted hosts.",
+    "remediationEffort": "MEDIUM",
+    "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-3",
+    "tags": [
+      "http",
+      "ssrf"
+    ],
+    "standards": {
+      "cwe": [
+        918
+      ],
+      "owasp": [
+        {
+          "year": 2025,
+          "categories": [
+            1
+          ]
+        }
+      ]
+    },
+    "examples": {
+      "noncompliant": [
+        {
+          "code": "import ballerina/http;\n\nservice /api/v1 on new http:Listener(8080) {\n    resource function get users(string id) returns http:Response|error {\n        http:Client userClient = check new (\"http://example.com\");\n        // User input is used directly in the URL\n        return userClient->/users/[id]; // Noncompliant\n    }\n}\n"
+        }
+      ],
+      "compliant": [
+        {
+          "description": "Validate the user input before using it in the request path.",
+          "code": "import ballerina/http;\n\nservice /api/v1 on new http:Listener(8080) {\n    resource function get users(string id) returns http:Response|error {\n        // Validate the user input\n        string validatedId = check getValidatedId(id);\n        http:Client userClient = check new (\"http://example.com\");\n        return userClient->/users/[validatedId];\n    }\n}\n"
+        }
+      ]
+    },
+    "lifecycle": {
+      "added": {
+        "distribution": "2201.12.0",
+        "scanTool": "0.10.0",
+        "library": "2.14.7"
+      }
+    },
+    "extensions": {
+      "sonar": {
+        "cleanCodeAttribute": "COMPLETE"
+      }
+    }
   },
   {
     "id": 4,
     "kind": "VULNERABILITY",
-    "description": "HTTP request redirections should not be open to forging attacks"
+    "severity": "MEDIUM",
+    "name": "HTTP request redirections should not be open to forging attacks",
+    "description": "A redirect target is derived from user input.",
+    "fullDescription": "When user-controlled input determines a redirect target, an attacker can craft a link on the trusted domain that sends victims to a site under their control, which is widely used for phishing and credential theft.",
+    "message": "The redirect target is derived from user input.",
+    "hint": "Validate the target against an allow-list, or accept only relative paths.",
+    "remediationEffort": "MEDIUM",
+    "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-4",
+    "tags": [
+      "http",
+      "redirect"
+    ],
+    "standards": {
+      "cwe": [
+        601
+      ],
+      "owasp": [
+        {
+          "year": 2025,
+          "categories": [
+            1
+          ]
+        }
+      ]
+    },
+    "examples": {
+      "noncompliant": [
+        {
+          "code": "import ballerina/http;\n\nservice /api/v1 on new http:Listener(8080) {\n    resource function get redirect(string location) returns http:TemporaryRedirect {\n        return {\n            headers: {\n                // User input is used directly in the Location header\n                \"Location\": location // Noncompliant\n            }\n        };\n    }\n}\n"
+        }
+      ],
+      "compliant": [
+        {
+          "description": "Validate the user input before using it as the redirect target.",
+          "code": "import ballerina/http;\n\nservice /api/v1 on new http:Listener(8080) {\n    resource function get redirect(string location) returns http:TemporaryRedirect|error {\n        // Validate the user input\n        string validatedLocation = check getValidatedLocation(location);\n        return {\n            headers: {\n                \"Location\": validatedLocation\n            }\n        };\n    }\n}\n"
+        }
+      ]
+    },
+    "lifecycle": {
+      "added": {
+        "distribution": "2201.12.0",
+        "scanTool": "0.10.0",
+        "library": "2.14.7"
+      }
+    },
+    "extensions": {
+      "sonar": {
+        "cleanCodeAttribute": "COMPLETE"
+      }
+    }
+  },
+  {
+    "id": 5,
+    "kind": "VULNERABILITY",
+    "severity": "MEDIUM",
+    "name": "Credentials should not be allowed with a wildcard CORS origin",
+    "description": "A Cross-Origin Resource Sharing configuration allows credentials while accepting any origin.",
+    "fullDescription": "Combining a wildcard origin with `allowCredentials: true` invites any site to send credentialed cross-origin requests. Browsers refuse to expose such responses to the calling script, but simple requests still carry the user's cookies and can trigger state-changing behaviour (cross-site request forgery), and a non-browser client is not bound by the restriction at all.",
+    "message": "The CORS configuration allows credentials while accepting any origin.",
+    "hint": "List the trusted origins explicitly when credentials are allowed.",
+    "remediationEffort": "TRIVIAL",
+    "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-5",
+    "tags": [
+      "http",
+      "cors",
+      "csrf"
+    ],
+    "standards": {
+      "cwe": [
+        942,
+        346
+      ],
+      "owasp": [
+        {
+          "year": 2025,
+          "categories": [
+            1
+          ]
+        }
+      ]
+    },
+    "examples": {
+      "noncompliant": [
+        {
+          "code": "import ballerina/http;\n\n@http:ServiceConfig {\n    cors: {\n        allowOrigins: [\"*\"],\n        allowCredentials: true // Noncompliant\n    }\n}\nservice /api on new http:Listener(9090) {\n}\n"
+        }
+      ],
+      "compliant": [
+        {
+          "description": "Name the origins that are allowed to send credentials.",
+          "code": "import ballerina/http;\n\n@http:ServiceConfig {\n    cors: {\n        allowOrigins: [\"https://app.example.com\"],\n        allowCredentials: true\n    }\n}\nservice /api on new http:Listener(9090) {\n}\n"
+        }
+      ]
+    },
+    "lifecycle": {
+      "added": {
+        "distribution": "2201.13.8",
+        "scanTool": "1.1.0",
+        "library": "2.17.6"
+      }
+    },
+    "extensions": {
+      "sonar": {
+        "cleanCodeAttribute": "TRUSTWORTHY"
+      }
+    }
+  },
+  {
+    "id": 6,
+    "kind": "VULNERABILITY",
+    "severity": "HIGH",
+    "name": "TLS certificate and host name validation should not be disabled",
+    "description": "A client secure socket disables certificate or host name validation.",
+    "fullDescription": "`enable: false` on a client secure socket keeps the TLS channel but trusts any certificate, and `verifyHostName: false` accepts a valid certificate issued for a different host. Either way, anyone able to intercept the connection can impersonate the server and read or alter the traffic.",
+    "message": "The secure socket disables certificate or host name validation.",
+    "hint": "Configure a trust store or certificate and keep host name verification enabled.",
+    "remediationEffort": "EASY",
+    "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-6",
+    "tags": [
+      "http",
+      "tls"
+    ],
+    "standards": {
+      "cwe": [
+        295,
+        297
+      ],
+      "owasp": [
+        {
+          "year": 2025,
+          "categories": [
+            7
+          ]
+        }
+      ]
+    },
+    "examples": {
+      "noncompliant": [
+        {
+          "code": "import ballerina/http;\n\nhttp:Client apiClient = check new (\"https://api.example.com\", secureSocket = {\n    enable: false, // Noncompliant\n    verifyHostName: false // Noncompliant\n});\n"
+        }
+      ],
+      "compliant": [
+        {
+          "description": "Leave both at their defaults and supply the certificate the server presents.",
+          "code": "import ballerina/http;\n\nhttp:Client apiClient = check new (\"https://api.example.com\", secureSocket = {\n    cert: \"/path/to/public.crt\"\n});\n"
+        }
+      ]
+    },
+    "lifecycle": {
+      "added": {
+        "distribution": "2201.13.8",
+        "scanTool": "1.1.0",
+        "library": "2.17.6"
+      }
+    },
+    "extensions": {
+      "sonar": {
+        "cleanCodeAttribute": "TRUSTWORTHY"
+      }
+    }
+  },
+  {
+    "id": 7,
+    "kind": "VULNERABILITY",
+    "severity": "MEDIUM",
+    "name": "Weak TLS protocol versions should not be enabled",
+    "description": "A secure socket enables a weak TLS protocol version.",
+    "fullDescription": "SSL 3.0, TLS 1.0 and TLS 1.1 are deprecated and rely on weak handshake primitives that are open to downgrade and padding-oracle attacks. Enabling any of them in a secure socket's `versions` allows a connection to be negotiated over a broken protocol.",
+    "message": "The secure socket enables a weak TLS protocol version.",
+    "hint": "Enable only TLS 1.2 and TLS 1.3.",
+    "remediationEffort": "TRIVIAL",
+    "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-7",
+    "tags": [
+      "http",
+      "tls"
+    ],
+    "standards": {
+      "cwe": [
+        326,
+        327
+      ],
+      "owasp": [
+        {
+          "year": 2025,
+          "categories": [
+            4
+          ]
+        }
+      ]
+    },
+    "examples": {
+      "noncompliant": [
+        {
+          "code": "import ballerina/http;\n\nhttp:Client apiClient = check new (\"https://api.example.com\", secureSocket = {\n    cert: \"/path/to/public.crt\",\n    protocol: {\n        name: http:TLS,\n        versions: [\"TLSv1.0\", \"TLSv1.1\"] // Noncompliant\n    }\n});\n"
+        }
+      ],
+      "compliant": [
+        {
+          "description": "Name only TLS 1.2 and TLS 1.3, or leave `protocol` unset and take the runtime's defaults.",
+          "code": "import ballerina/http;\n\nhttp:Client apiClient = check new (\"https://api.example.com\", secureSocket = {\n    cert: \"/path/to/public.crt\",\n    protocol: {\n        name: http:TLS,\n        versions: [\"TLSv1.2\", \"TLSv1.3\"]\n    }\n});\n"
+        }
+      ]
+    },
+    "lifecycle": {
+      "added": {
+        "distribution": "2201.13.8",
+        "scanTool": "1.1.0",
+        "library": "2.17.6"
+      }
+    },
+    "extensions": {
+      "sonar": {
+        "cleanCodeAttribute": "TRUSTWORTHY"
+      }
+    }
+  },
+  {
+    "id": 8,
+    "kind": "VULNERABILITY",
+    "severity": "MEDIUM",
+    "name": "Authorization headers should not be forwarded across redirects",
+    "description": "A client forwards authorization headers when following redirects.",
+    "fullDescription": "With `allowAuthHeaders: true`, a client that follows redirects resends its `Authorization` and `Proxy-Authorization` headers to whatever host the redirect names. A compromised or misconfigured upstream can harvest the client's credentials by redirecting to a host it controls.",
+    "message": "The client forwards authorization headers when following redirects.",
+    "hint": "Leave authorization headers stripped on redirect.",
+    "remediationEffort": "TRIVIAL",
+    "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-8",
+    "tags": [
+      "http",
+      "redirect",
+      "credentials"
+    ],
+    "standards": {
+      "cwe": [
+        200,
+        522
+      ],
+      "owasp": [
+        {
+          "year": 2025,
+          "categories": [
+            4
+          ]
+        }
+      ]
+    },
+    "examples": {
+      "noncompliant": [
+        {
+          "code": "import ballerina/http;\n\nhttp:Client apiClient = check new (\"https://api.example.com\", followRedirects = {\n    enabled: true,\n    allowAuthHeaders: true // Noncompliant\n});\n"
+        }
+      ],
+      "compliant": [
+        {
+          "description": "Leave `allowAuthHeaders` at its default of `false` and authenticate to the redirect target explicitly if that is genuinely required.",
+          "code": "import ballerina/http;\n\nhttp:Client apiClient = check new (\"https://api.example.com\", followRedirects = {\n    enabled: true\n});\n"
+        }
+      ]
+    },
+    "lifecycle": {
+      "added": {
+        "distribution": "2201.13.8",
+        "scanTool": "1.1.0",
+        "library": "2.17.6"
+      }
+    },
+    "extensions": {
+      "sonar": {
+        "cleanCodeAttribute": "TRUSTWORTHY"
+      }
+    }
+  },
+  {
+    "id": 9,
+    "kind": "VULNERABILITY",
+    "severity": "MEDIUM",
+    "name": "Cookies should be created with the \"secure\" and \"httpOnly\" flags",
+    "description": "A cookie is created without both the secure and httpOnly flags set.",
+    "fullDescription": "Both flags default to `false`. Without `secure` a cookie is also sent over plaintext HTTP, where anyone on the path can read it; without `httpOnly` it is readable from JavaScript, turning any cross-site scripting flaw into session theft.",
+    "message": "The cookie is created without both the `secure` and `httpOnly` flags.",
+    "hint": "Set both flags on cookies sent in responses.",
+    "remediationEffort": "TRIVIAL",
+    "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-9",
+    "tags": [
+      "http",
+      "cookie"
+    ],
+    "standards": {
+      "cwe": [
+        614,
+        1004
+      ],
+      "owasp": [
+        {
+          "year": 2025,
+          "categories": [
+            7
+          ]
+        }
+      ]
+    },
+    "examples": {
+      "noncompliant": [
+        {
+          "code": "import ballerina/http;\n\nfunction createSessionCookie(string sessionId) returns http:Cookie {\n    return new (\"session\", sessionId); // Noncompliant\n}\n"
+        }
+      ],
+      "compliant": [
+        {
+          "description": "Set both flags when creating a cookie.",
+          "code": "import ballerina/http;\n\nfunction createSessionCookie(string sessionId) returns http:Cookie {\n    return new (\"session\", sessionId, secure = true, httpOnly = true);\n}\n"
+        }
+      ]
+    },
+    "lifecycle": {
+      "added": {
+        "distribution": "2201.13.8",
+        "scanTool": "1.1.0",
+        "library": "2.17.6"
+      }
+    },
+    "extensions": {
+      "sonar": {
+        "cleanCodeAttribute": "TRUSTWORTHY"
+      }
+    }
+  },
+  {
+    "id": 10,
+    "kind": "VULNERABILITY",
+    "severity": "HIGH",
+    "name": "TLS validation should not be disabled on authentication provider clients",
+    "description": "An authentication provider client disables TLS certificate validation.",
+    "fullDescription": "The clients that fetch tokens, introspect them or download JSON Web Key Sets carry their own secure socket. Setting `disable: true` there accepts the identity provider's response from any host able to answer, which undermines every authentication decision made from it.",
+    "message": "The authentication provider client disables TLS certificate validation.",
+    "hint": "Keep TLS validation enabled on authentication provider clients.",
+    "remediationEffort": "EASY",
+    "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-10",
+    "tags": [
+      "http",
+      "tls",
+      "auth"
+    ],
+    "standards": {
+      "cwe": [
+        295
+      ],
+      "owasp": [
+        {
+          "year": 2025,
+          "categories": [
+            7
+          ]
+        }
+      ]
+    },
+    "examples": {
+      "noncompliant": [
+        {
+          "code": "import ballerina/http;\n\nconfigurable string clientSecret = ?;\n\nhttp:Client apiClient = check new (\"https://api.example.com\", auth = {\n    tokenUrl: \"https://idp.example.com/token\",\n    clientId: \"client-id\",\n    clientSecret: clientSecret,\n    clientConfig: {secureSocket: {disable: true}} // Noncompliant\n});\n"
+        }
+      ],
+      "compliant": [
+        {
+          "description": "Validate the certificate on the authentication provider's client too.",
+          "code": "import ballerina/http;\n\nconfigurable string clientSecret = ?;\n\nhttp:Client apiClient = check new (\"https://api.example.com\", auth = {\n    tokenUrl: \"https://idp.example.com/token\",\n    clientId: \"client-id\",\n    clientSecret: clientSecret,\n    clientConfig: {secureSocket: {cert: \"/path/to/public.crt\"}}\n});\n"
+        }
+      ]
+    },
+    "lifecycle": {
+      "added": {
+        "distribution": "2201.13.8",
+        "scanTool": "1.1.0",
+        "library": "2.17.6"
+      }
+    },
+    "extensions": {
+      "sonar": {
+        "cleanCodeAttribute": "TRUSTWORTHY"
+      }
+    }
+  },
+  {
+    "id": 11,
+    "kind": "VULNERABILITY",
+    "severity": "HIGH",
+    "name": "JSON Web Token validators should verify the signature, issuer and audience",
+    "description": "A JSON Web Token validator omits signature, issuer or audience verification.",
+    "fullDescription": "`signatureConfig`, `issuer` and `audience` are optional, and leaving one out removes a check rather than applying a safe default. Without `signatureConfig` any self-signed token is accepted; without `issuer` or `audience` a token genuinely issued for another service is accepted.",
+    "message": "The JWT validator omits signature, issuer or audience verification.",
+    "hint": "Configure `signatureConfig`, `issuer` and `audience`.",
+    "remediationEffort": "EASY",
+    "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-11",
+    "tags": [
+      "http",
+      "jwt",
+      "auth"
+    ],
+    "standards": {
+      "cwe": [
+        347
+      ],
+      "owasp": [
+        {
+          "year": 2025,
+          "categories": [
+            7
+          ]
+        }
+      ]
+    },
+    "examples": {
+      "noncompliant": [
+        {
+          "code": "import ballerina/http;\n\nlistener http:Listener securedListener = new (9443, secureSocket = {\n    key: {certFile: \"/path/to/public.crt\", keyFile: \"/path/to/private.key\"}\n});\n\n@http:ServiceConfig {\n    auth: [\n        {\n            jwtValidatorConfig: { // Noncompliant\n                issuer: \"wso2\",\n                audience: \"ballerina\"\n            },\n            scopes: [\"admin\"]\n        }\n    ]\n}\nservice /api on securedListener {\n}\n"
+        }
+      ],
+      "compliant": [
+        {
+          "description": "Configure the signature check and pin both the issuer and the audience.",
+          "code": "import ballerina/http;\n\nlistener http:Listener securedListener = new (9443, secureSocket = {\n    key: {certFile: \"/path/to/public.crt\", keyFile: \"/path/to/private.key\"}\n});\n\n@http:ServiceConfig {\n    auth: [\n        {\n            jwtValidatorConfig: {\n                issuer: \"wso2\",\n                audience: \"ballerina\",\n                signatureConfig: {certFile: \"/path/to/public.crt\"}\n            },\n            scopes: [\"admin\"]\n        }\n    ]\n}\nservice /api on securedListener {\n}\n"
+        }
+      ]
+    },
+    "lifecycle": {
+      "added": {
+        "distribution": "2201.13.8",
+        "scanTool": "1.1.0",
+        "library": "2.17.6"
+      }
+    },
+    "extensions": {
+      "sonar": {
+        "cleanCodeAttribute": "TRUSTWORTHY"
+      }
+    }
+  },
+  {
+    "id": 12,
+    "kind": "VULNERABILITY",
+    "severity": "MEDIUM",
+    "name": "Authenticated requests should be authorized with scopes",
+    "description": "A listener authentication configuration authenticates callers without requiring any authorization scopes.",
+    "fullDescription": "A listener authentication configuration without `scopes` authorizes every caller it manages to authenticate, so any valid credential issued by the provider grants full access to the service.",
+    "message": "The listener authentication configuration requires no authorization scopes.",
+    "hint": "Require the scopes each service or resource needs.",
+    "remediationEffort": "EASY",
+    "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-12",
+    "tags": [
+      "http",
+      "auth",
+      "authorization"
+    ],
+    "standards": {
+      "cwe": [
+        862
+      ],
+      "owasp": [
+        {
+          "year": 2025,
+          "categories": [
+            1
+          ]
+        }
+      ]
+    },
+    "examples": {
+      "noncompliant": [
+        {
+          "code": "import ballerina/http;\n\nlistener http:Listener securedListener = new (9443, secureSocket = {\n    key: {certFile: \"/path/to/public.crt\", keyFile: \"/path/to/private.key\"}\n});\n\n@http:ServiceConfig {\n    auth: [\n        { // Noncompliant\n            jwtValidatorConfig: {\n                issuer: \"wso2\",\n                audience: \"ballerina\",\n                signatureConfig: {certFile: \"/path/to/public.crt\"}\n            }\n        }\n    ]\n}\nservice /api on securedListener {\n}\n"
+        }
+      ],
+      "compliant": [
+        {
+          "description": "Declare the scopes the service requires, at the service or the resource.",
+          "code": "import ballerina/http;\n\nlistener http:Listener securedListener = new (9443, secureSocket = {\n    key: {certFile: \"/path/to/public.crt\", keyFile: \"/path/to/private.key\"}\n});\n\n@http:ServiceConfig {\n    auth: [\n        {\n            jwtValidatorConfig: {\n                issuer: \"wso2\",\n                audience: \"ballerina\",\n                signatureConfig: {certFile: \"/path/to/public.crt\"}\n            },\n            scopes: [\"admin\"]\n        }\n    ]\n}\nservice /api on securedListener {\n}\n"
+        }
+      ]
+    },
+    "lifecycle": {
+      "added": {
+        "distribution": "2201.13.8",
+        "scanTool": "1.1.0",
+        "library": "2.17.6"
+      }
+    },
+    "extensions": {
+      "sonar": {
+        "cleanCodeAttribute": "TRUSTWORTHY"
+      }
+    }
+  },
+  {
+    "id": 13,
+    "kind": "VULNERABILITY",
+    "severity": "HIGH",
+    "name": "Credentials should not be accepted over a listener without TLS",
+    "description": "A service accepts credentials over a listener that has no TLS configuration.",
+    "fullDescription": "A service that authenticates callers over a listener with no `secureSocket` receives tokens and passwords in the clear, where anyone on the network path can read and replay them.",
+    "message": "The service accepts credentials over a listener without TLS.",
+    "hint": "Configure TLS on the listener, or terminate TLS in front of it and bind the listener to a loopback address.",
+    "remediationEffort": "MEDIUM",
+    "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-13",
+    "tags": [
+      "http",
+      "tls",
+      "auth"
+    ],
+    "standards": {
+      "cwe": [
+        319
+      ],
+      "owasp": [
+        {
+          "year": 2025,
+          "categories": [
+            4
+          ]
+        }
+      ]
+    },
+    "examples": {
+      "noncompliant": [
+        {
+          "code": "import ballerina/http;\n\nlistener http:Listener plainListener = new (9090);\n\n@http:ServiceConfig {\n    auth: [{jwtValidatorConfig: {issuer: \"wso2\", audience: \"ballerina\", signatureConfig: {certFile: \"/path/to/public.crt\"}}, scopes: [\"admin\"]}]\n}\nservice /api on plainListener { // Noncompliant\n}\n"
+        }
+      ],
+      "compliant": [
+        {
+          "description": "Give the listener a secure socket, or terminate TLS ahead of it and keep the plaintext listener unauthenticated.",
+          "code": "import ballerina/http;\n\nlistener http:Listener securedListener = new (9090, secureSocket = {\n    key: {certFile: \"/path/to/public.crt\", keyFile: \"/path/to/private.key\"}\n});\n\n@http:ServiceConfig {\n    auth: [{jwtValidatorConfig: {issuer: \"wso2\", audience: \"ballerina\", signatureConfig: {certFile: \"/path/to/public.crt\"}}, scopes: [\"admin\"]}]\n}\nservice /api on securedListener {\n}\n"
+        }
+      ]
+    },
+    "lifecycle": {
+      "added": {
+        "distribution": "2201.13.8",
+        "scanTool": "1.1.0",
+        "library": "2.17.6"
+      }
+    },
+    "extensions": {
+      "sonar": {
+        "cleanCodeAttribute": "TRUSTWORTHY"
+      }
+    }
+  },
+  {
+    "id": 14,
+    "kind": "VULNERABILITY",
+    "severity": "MEDIUM",
+    "name": "Caller redirections should not be open to forging attacks",
+    "description": "A caller redirect target is derived from user input.",
+    "fullDescription": "When user-controlled input determines the target passed to `Caller.redirect`, an attacker can craft a link on the trusted domain that sends victims to a site under their control, which is widely used for phishing and credential theft.",
+    "message": "The caller redirect target is derived from user input.",
+    "hint": "Validate the target against an allow-list, or accept only relative paths.",
+    "remediationEffort": "MEDIUM",
+    "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-14",
+    "tags": [
+      "http",
+      "redirect"
+    ],
+    "standards": {
+      "cwe": [
+        601
+      ],
+      "owasp": [
+        {
+          "year": 2025,
+          "categories": [
+            1
+          ]
+        }
+      ]
+    },
+    "examples": {
+      "noncompliant": [
+        {
+          "code": "import ballerina/http;\n\nservice / on new http:Listener(9090) {\n    resource function get redirect(http:Caller caller, string target) returns error? {\n        http:Response response = new;\n        check caller->redirect(response, http:REDIRECT_FOUND_302, [target]); // Noncompliant\n    }\n}\n"
+        }
+      ],
+      "compliant": [
+        {
+          "description": "Redirect to a target the service chooses, or validate the caller's value against a set of permitted destinations.",
+          "code": "import ballerina/http;\n\nservice / on new http:Listener(9090) {\n    resource function get redirect(http:Caller caller, string target) returns error? {\n        http:Response response = new;\n        string destination = target == \"docs\" ? \"https://example.com/docs\" : \"https://example.com/\";\n        check caller->redirect(response, http:REDIRECT_FOUND_302, [destination]);\n    }\n}\n"
+        }
+      ]
+    },
+    "lifecycle": {
+      "added": {
+        "distribution": "2201.13.8",
+        "scanTool": "1.1.0",
+        "library": "2.17.6"
+      }
+    },
+    "extensions": {
+      "sonar": {
+        "cleanCodeAttribute": "TRUSTWORTHY"
+      }
+    }
+  },
+  {
+    "id": 15,
+    "kind": "VULNERABILITY",
+    "severity": "MEDIUM",
+    "name": "Request bodies should not be accepted without a size limit",
+    "description": "A listener accepts request bodies of unlimited size.",
+    "fullDescription": "A negative `maxEntityBodySize` removes the ceiling on incoming request bodies, so a single request can exhaust the service's memory.",
+    "message": "The listener accepts request bodies of unlimited size.",
+    "hint": "Set a limit that fits the largest body the service expects.",
+    "remediationEffort": "TRIVIAL",
+    "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-15",
+    "tags": [
+      "http",
+      "dos"
+    ],
+    "standards": {
+      "cwe": [
+        770
+      ],
+      "owasp": [
+        {
+          "year": 2025,
+          "categories": [
+            6
+          ]
+        }
+      ]
+    },
+    "examples": {
+      "noncompliant": [
+        {
+          "code": "import ballerina/http;\n\nlistener http:Listener httpListener = new (9090, requestLimits = {\n    maxEntityBodySize: -1 // Noncompliant\n});\n"
+        }
+      ],
+      "compliant": [
+        {
+          "description": "Set a limit that reflects the largest body the service is meant to accept.",
+          "code": "import ballerina/http;\n\nlistener http:Listener httpListener = new (9090, requestLimits = {\n    maxEntityBodySize: 1048576\n});\n"
+        }
+      ]
+    },
+    "lifecycle": {
+      "added": {
+        "distribution": "2201.13.8",
+        "scanTool": "1.1.0",
+        "library": "2.17.6"
+      }
+    },
+    "extensions": {
+      "sonar": {
+        "cleanCodeAttribute": "TRUSTWORTHY"
+      }
+    }
+  },
+  {
+    "id": 16,
+    "kind": "VULNERABILITY",
+    "severity": "MEDIUM",
+    "name": "Responses that require authentication should not be stored by shared caches",
+    "description": "A response that requires authentication may be stored by a shared cache.",
+    "fullDescription": "The `@http:Cache` annotation emits `public` by default, so a response specific to one authenticated caller may be stored by a proxy or CDN and served to another.",
+    "message": "A shared cache may store the response, which requires authentication.",
+    "hint": "Mark the response private, or exclude it from storage with `noStore`.",
+    "remediationEffort": "TRIVIAL",
+    "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-16",
+    "tags": [
+      "http",
+      "cache"
+    ],
+    "standards": {
+      "cwe": [
+        524,
+        525
+      ],
+      "owasp": [
+        {
+          "year": 2025,
+          "categories": [
+            2
+          ]
+        }
+      ]
+    },
+    "examples": {
+      "noncompliant": [
+        {
+          "code": "import ballerina/http;\n\nlistener http:Listener securedListener = new (9443, secureSocket = {\n    key: {certFile: \"/path/to/public.crt\", keyFile: \"/path/to/private.key\"}\n});\n\n@http:ServiceConfig {\n    auth: [{fileUserStoreConfig: {}, scopes: [\"admin\"]}]\n}\nservice /secured on securedListener {\n    resource function get profile() returns @http:Cache {maxAge: 3600} json { // Noncompliant\n        return {name: \"user\"};\n    }\n}\n"
+        }
+      ],
+      "compliant": [
+        {
+          "description": "Mark the response private, so only the requesting client's own cache may store it, or decline storage altogether.",
+          "code": "import ballerina/http;\n\nlistener http:Listener securedListener = new (9443, secureSocket = {\n    key: {certFile: \"/path/to/public.crt\", keyFile: \"/path/to/private.key\"}\n});\n\n@http:ServiceConfig {\n    auth: [{fileUserStoreConfig: {}, scopes: [\"admin\"]}]\n}\nservice /secured on securedListener {\n    resource function get profile() returns @http:Cache {maxAge: 3600, isPrivate: true} json {\n        return {name: \"user\"};\n    }\n}\n"
+        }
+      ]
+    },
+    "lifecycle": {
+      "added": {
+        "distribution": "2201.13.8",
+        "scanTool": "1.1.0",
+        "library": "2.17.6"
+      }
+    },
+    "extensions": {
+      "sonar": {
+        "cleanCodeAttribute": "TRUSTWORTHY"
+      }
+    }
+  },
+  {
+    "id": 17,
+    "kind": "VULNERABILITY",
+    "severity": "LOW",
+    "name": "The \"server\" response header should not disclose a product version",
+    "description": "The server response header discloses a product version.",
+    "fullDescription": "A `server` header that carries a version number tells an attacker exactly which release to look up known vulnerabilities for.",
+    "message": "The server header discloses a product version.",
+    "hint": "Use a value without a version.",
+    "remediationEffort": "TRIVIAL",
+    "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-17",
+    "tags": [
+      "http",
+      "information-disclosure"
+    ],
+    "standards": {
+      "cwe": [
+        200
+      ],
+      "owasp": [
+        {
+          "year": 2025,
+          "categories": [
+            2
+          ]
+        }
+      ]
+    },
+    "examples": {
+      "noncompliant": [
+        {
+          "code": "import ballerina/http;\n\nlistener http:Listener versionedListener = new (9090, server = \"ballerina/2201.13.5\"); // Noncompliant\n"
+        }
+      ],
+      "compliant": [
+        {
+          "description": "Configure a `server` value that carries no version.",
+          "code": "import ballerina/http;\n\nlistener http:Listener namedListener = new (9090, server = \"gateway\");\n"
+        }
+      ]
+    },
+    "lifecycle": {
+      "added": {
+        "distribution": "2201.13.8",
+        "scanTool": "1.1.0",
+        "library": "2.17.6"
+      }
+    },
+    "extensions": {
+      "sonar": {
+        "cleanCodeAttribute": "TRUSTWORTHY"
+      }
+    }
+  },
+  {
+    "id": 18,
+    "kind": "VULNERABILITY",
+    "severity": "LOW",
+    "name": "Authenticated responses should not be served from a cache without revalidation",
+    "description": "A cached response that requires authentication may be served stale without revalidation.",
+    "fullDescription": "`mustRevalidate: false` lets a cache keep serving a stored authenticated response after its `maxAge` has expired, for example while the origin is unreachable or when a client accepts stale content, so a caller whose access was revoked may still receive it.",
+    "message": "A cached response that requires authentication may be served stale without revalidation.",
+    "hint": "Keep `mustRevalidate` enabled, or disable caching with `noStore` or `noCache`.",
+    "remediationEffort": "TRIVIAL",
+    "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-18",
+    "tags": [
+      "http",
+      "cache"
+    ],
+    "standards": {
+      "cwe": [
+        524
+      ],
+      "owasp": [
+        {
+          "year": 2025,
+          "categories": [
+            1
+          ]
+        }
+      ]
+    },
+    "examples": {
+      "noncompliant": [
+        {
+          "code": "import ballerina/http;\n\nlistener http:Listener securedListener = new (9443, secureSocket = {\n    key: {certFile: \"/path/to/public.crt\", keyFile: \"/path/to/private.key\"}\n});\n\n@http:ServiceConfig {\n    auth: [{fileUserStoreConfig: {}, scopes: [\"admin\"]}]\n}\nservice /secured on securedListener {\n    resource function get profile() returns @http:Cache {isPrivate: true, mustRevalidate: false} json { // Noncompliant\n        return {name: \"user\"};\n    }\n}\n"
+        }
+      ],
+      "compliant": [
+        {
+          "description": "Leave revalidation at its default, or set it explicitly where the intent should be visible in the code, and keep `maxAge` short for responses whose access can be revoked.",
+          "code": "import ballerina/http;\n\nlistener http:Listener securedListener = new (9443, secureSocket = {\n    key: {certFile: \"/path/to/public.crt\", keyFile: \"/path/to/private.key\"}\n});\n\n@http:ServiceConfig {\n    auth: [{fileUserStoreConfig: {}, scopes: [\"admin\"]}]\n}\nservice /secured on securedListener {\n    resource function get profile() returns @http:Cache {isPrivate: true} json {\n        return {name: \"user\"};\n    }\n}\n"
+        }
+      ]
+    },
+    "lifecycle": {
+      "added": {
+        "distribution": "2201.13.8",
+        "scanTool": "1.1.0",
+        "library": "2.17.6"
+      }
+    },
+    "extensions": {
+      "sonar": {
+        "cleanCodeAttribute": "TRUSTWORTHY"
+      }
+    }
   }
 ]

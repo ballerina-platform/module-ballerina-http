@@ -1,0 +1,149 @@
+[
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 38,
+      "endLine": 38,
+      "startColumn": 45,
+      "endColumn": 71,
+      "startOffset": 1143,
+      "length": 26,
+      "snippet": "@http:Cache {maxAge: 3600}"
+    },
+    "rule": {
+      "id": "ballerina/http:16",
+      "numericId": 16,
+      "name": "Responses that require authentication should not be stored by shared caches",
+      "description": "A response that requires authentication may be stored by a shared cache.",
+      "details": "The `@http:Cache` annotation emits `public` by default, so a response specific to one authenticated caller may be stored by a proxy or CDN and served to another.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-16",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "cache"
+      ],
+      "standards": {
+        "cwe": [
+          524,
+          525
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              2
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule16/service.bal",
+    "message": "`@http:Cache` lets a shared cache store a response that requires authentication.",
+    "hint": "Set `isPrivate: true` or `noStore: true` in `@http:Cache`.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "16d4262b25f6dac957e2ccff4ce48c43:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 43,
+      "endLine": 43,
+      "startColumn": 46,
+      "endColumn": 57,
+      "startOffset": 1335,
+      "length": 11,
+      "snippet": "@http:Cache"
+    },
+    "rule": {
+      "id": "ballerina/http:16",
+      "numericId": 16,
+      "name": "Responses that require authentication should not be stored by shared caches",
+      "description": "A response that requires authentication may be stored by a shared cache.",
+      "details": "The `@http:Cache` annotation emits `public` by default, so a response specific to one authenticated caller may be stored by a proxy or CDN and served to another.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-16",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "cache"
+      ],
+      "standards": {
+        "cwe": [
+          524,
+          525
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              2
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule16/service.bal",
+    "message": "`@http:Cache` lets a shared cache store a response that requires authentication.",
+    "hint": "Set `isPrivate: true` or `noStore: true` in `@http:Cache`.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "1b30c817827d342eb834a2ec2229dd98:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 58,
+      "endLine": 58,
+      "startColumn": 49,
+      "endColumn": 76,
+      "startOffset": 1910,
+      "length": 27,
+      "snippet": "@http:Cache {noCache: true}"
+    },
+    "rule": {
+      "id": "ballerina/http:16",
+      "numericId": 16,
+      "name": "Responses that require authentication should not be stored by shared caches",
+      "description": "A response that requires authentication may be stored by a shared cache.",
+      "details": "The `@http:Cache` annotation emits `public` by default, so a response specific to one authenticated caller may be stored by a proxy or CDN and served to another.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-16",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "cache"
+      ],
+      "standards": {
+        "cwe": [
+          524,
+          525
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              2
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule16/service.bal",
+    "message": "`@http:Cache` lets a shared cache store a response that requires authentication.",
+    "hint": "Set `isPrivate: true` or `noStore: true` in `@http:Cache`.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "f1a175b7b96e6b6799b5fd0d72269f78:1"
+    }
+  }
+]
