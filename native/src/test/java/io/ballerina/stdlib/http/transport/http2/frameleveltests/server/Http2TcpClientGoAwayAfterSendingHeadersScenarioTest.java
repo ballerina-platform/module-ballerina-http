@@ -53,7 +53,8 @@ import java.util.concurrent.Semaphore;
 import static org.testng.Assert.assertEquals;
 
 /**
- * This contains a test case where the tcp client send a GO_AWAY after sending headers.
+ * This contains a test case where the tcp client send a GO_AWAY after sending headers. The GO_AWAY does not fail
+ * the client's open streams: the incomplete stream fails only when the client closes the connection.
  */
 public class Http2TcpClientGoAwayAfterSendingHeadersScenarioTest {
 
@@ -62,7 +63,7 @@ public class Http2TcpClientGoAwayAfterSendingHeadersScenarioTest {
     private ServerConnector serverConnector;
     private HttpWsConnectorFactory connectorFactory;
     private Semaphore semaphore = new Semaphore(1);
-    private String serverError = "";
+    private volatile String serverError = "";
     String requestData = "";
 
     @BeforeClass
@@ -87,8 +88,10 @@ public class Http2TcpClientGoAwayAfterSendingHeadersScenarioTest {
         sendGoAwayAfterSendingHeaders(outputStream);
         Thread.sleep(2000);
         assertEquals(requestData, FrameLevelTestUtils.DATA_VALUE_HELLO_WORLD_03);
+        assertEquals(serverError, "");
+        socket.close();
         semaphore.acquire();
-        assertEquals(serverError, Constants.REMOTE_CLIENT_SENT_GOAWAY_WHILE_READING_INBOUND_REQUEST_BODY);
+        assertEquals(serverError, Constants.REMOTE_CLIENT_CLOSED_WHILE_READING_INBOUND_REQUEST_BODY);
     }
 
     public static void sendGoAwayAfterSendingHeaders(OutputStream outputStream) throws IOException,

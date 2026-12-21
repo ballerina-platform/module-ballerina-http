@@ -57,6 +57,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - [Fix a `gracefulStop()` or `immediateStop()` that runs while the listener is binding its port leaving the port open, and a listener or connector start leaking resources or panicking when the bind fails early](https://github.com/ballerina-platform/ballerina-library/issues/9550)
 - [Fix `maxPipelinedRequests` allowing one request more than configured, and the HTTP/2 listener settings being accepted with values that cannot work](https://github.com/ballerina-platform/ballerina-library/issues/9552)
 - [Fix the pooled buffers of an inbound body never being released when the body fails part-way while it is read as a whole (`json`, `xml`, `string`, `byte[]` and `@http:Payload`), or when parsing a complete body fails before its end](https://github.com/ballerina-platform/ballerina-library/issues/9959)
+- [Fix the HTTP/2 listener failing the in-flight requests of a client that sends a GOAWAY frame while it keeps sending their bodies; the requests now complete, and a push promise sent after the GOAWAY is refused without closing the connection](https://github.com/ballerina-platform/ballerina-library/issues/10082)
 
 ### Changed
 

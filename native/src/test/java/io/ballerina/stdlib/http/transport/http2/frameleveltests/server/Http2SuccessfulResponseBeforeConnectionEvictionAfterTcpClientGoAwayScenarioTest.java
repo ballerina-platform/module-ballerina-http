@@ -91,7 +91,7 @@ public class Http2SuccessfulResponseBeforeConnectionEvictionAfterTcpClientGoAway
         Thread.sleep(2000);
         assertEquals(requestData, FrameLevelTestUtils.DATA_VALUE_HELLO_WORLD_03);
         semaphore.acquire();
-        assertEquals(serverError, Constants.REMOTE_CLIENT_SENT_GOAWAY_WHILE_READING_INBOUND_REQUEST_BODY);
+        assertEquals(serverError, Constants.REMOTE_CLIENT_CLOSED_WHILE_READING_INBOUND_REQUEST_BODY);
     }
 
     public static void sendGoAwayAfterSendingHeaders(OutputStream outputStream) throws IOException,
