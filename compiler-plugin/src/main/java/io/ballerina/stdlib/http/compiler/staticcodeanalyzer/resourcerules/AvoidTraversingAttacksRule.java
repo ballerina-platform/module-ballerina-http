@@ -24,6 +24,7 @@ import io.ballerina.compiler.syntax.tree.ExpressionNode;
 import io.ballerina.compiler.syntax.tree.Node;
 import io.ballerina.compiler.syntax.tree.SeparatedNodeList;
 import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpResourceRuleContext;
+import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.ScanToolCompatibility;
 
 import java.util.List;
 
@@ -37,6 +38,10 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpRule.AVOI
  * @since 2.15.0
  */
 public class AvoidTraversingAttacksRule implements HttpResourceRule {
+    private static final String MESSAGE =
+            "The request path segment `%s` is derived from user input.";
+    private static final String HINT =
+            "Validate `%s` against an allow-list of permitted values before using it in the request.";
 
     @Override
     public void analyze(HttpResourceRuleContext context) {
@@ -72,11 +77,9 @@ public class AvoidTraversingAttacksRule implements HttpResourceRule {
             }
             ExpressionNode expression = computedResourceAccessSegment.expression();
             if (getUsedParamNames(expression).stream().anyMatch(context.resourceParamNames()::contains)) {
-                context.reporter().reportIssue(
-                        context.document(),
-                        computedResourceAccessSegment.location(),
-                        getRuleId()
-                );
+                String code = ScanToolCompatibility.code(expression);
+                ScanToolCompatibility.reportIssue(context.reporter(), context.document(),
+                        computedResourceAccessSegment.location(), getRuleId(), MESSAGE, code, HINT, code);
             }
         }
     }

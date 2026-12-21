@@ -2,161 +2,393 @@
   {
     "location": {
       "filePath": "client.bal",
-      "startLine": 22,
-      "endLine": 22,
-      "startColumn": 8,
-      "endColumn": 21,
+      "startLine": 23,
+      "endLine": 23,
+      "startColumn": 9,
+      "endColumn": 22,
       "startOffset": 829,
-      "length": 13
+      "length": 13,
+      "snippet": "enable: false"
     },
     "rule": {
       "id": "ballerina/http:6",
       "numericId": 6,
+      "name": "TLS certificate and host name validation should not be disabled",
       "description": "A client secure socket disables certificate or host name validation.",
+      "details": "`enable: false` on a client secure socket keeps the TLS channel but trusts any certificate, and `verifyHostName: false` accepts a valid certificate issued for a different host. Either way, anyone able to intercept the connection can impersonate the server and read or alter the traffic.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-6",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "tls"
+      ],
+      "standards": {
+        "cwe": [
+          295,
+          297
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule6/client.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule6/client.bal"
+    "fileName": "client.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule6/client.bal",
+    "message": "`enable: false` disables certificate or host name validation of the secure socket.",
+    "hint": "Remove `enable: false`, and configure a trust store or certificate.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "52ab3595bcf113cb90b13c34c6ae560f:1"
+    }
   },
   {
     "location": {
       "filePath": "client.bal",
-      "startLine": 30,
-      "endLine": 30,
-      "startColumn": 8,
-      "endColumn": 29,
+      "startLine": 31,
+      "endLine": 31,
+      "startColumn": 9,
+      "endColumn": 30,
       "startOffset": 1088,
-      "length": 21
+      "length": 21,
+      "snippet": "verifyHostName: false"
     },
     "rule": {
       "id": "ballerina/http:6",
       "numericId": 6,
+      "name": "TLS certificate and host name validation should not be disabled",
       "description": "A client secure socket disables certificate or host name validation.",
+      "details": "`enable: false` on a client secure socket keeps the TLS channel but trusts any certificate, and `verifyHostName: false` accepts a valid certificate issued for a different host. Either way, anyone able to intercept the connection can impersonate the server and read or alter the traffic.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-6",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "tls"
+      ],
+      "standards": {
+        "cwe": [
+          295,
+          297
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule6/client.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule6/client.bal"
-  },
-  {
-    "location": {
-      "filePath": "client.bal",
-      "startLine": 38,
-      "endLine": 38,
-      "startColumn": 12,
-      "endColumn": 25,
-      "startOffset": 1332,
-      "length": 13
-    },
-    "rule": {
-      "id": "ballerina/http:6",
-      "numericId": 6,
-      "description": "A client secure socket disables certificate or host name validation.",
-      "ruleKind": "VULNERABILITY"
-    },
-    "source": "BUILT_IN",
-    "fileName": "rule6/client.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule6/client.bal"
+    "fileName": "client.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule6/client.bal",
+    "message": "`verifyHostName: false` disables certificate or host name validation of the secure socket.",
+    "hint": "Remove `verifyHostName: false`, and configure a trust store or certificate.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "a98164fa78967b86e2ea66435ae0d5e2:1"
+    }
   },
   {
     "location": {
       "filePath": "client.bal",
       "startLine": 39,
       "endLine": 39,
-      "startColumn": 12,
-      "endColumn": 33,
+      "startColumn": 13,
+      "endColumn": 26,
+      "startOffset": 1332,
+      "length": 13,
+      "snippet": "enable: false"
+    },
+    "rule": {
+      "id": "ballerina/http:6",
+      "numericId": 6,
+      "name": "TLS certificate and host name validation should not be disabled",
+      "description": "A client secure socket disables certificate or host name validation.",
+      "details": "`enable: false` on a client secure socket keeps the TLS channel but trusts any certificate, and `verifyHostName: false` accepts a valid certificate issued for a different host. Either way, anyone able to intercept the connection can impersonate the server and read or alter the traffic.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-6",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "tls"
+      ],
+      "standards": {
+        "cwe": [
+          295,
+          297
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "client.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule6/client.bal",
+    "message": "`enable: false` disables certificate or host name validation of the secure socket.",
+    "hint": "Remove `enable: false`, and configure a trust store or certificate.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "b87b10366d136bb2b98a0e5ae24c39e7:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "client.bal",
+      "startLine": 40,
+      "endLine": 40,
+      "startColumn": 13,
+      "endColumn": 34,
       "startOffset": 1359,
-      "length": 21
+      "length": 21,
+      "snippet": "verifyHostName: false"
     },
     "rule": {
       "id": "ballerina/http:6",
       "numericId": 6,
+      "name": "TLS certificate and host name validation should not be disabled",
       "description": "A client secure socket disables certificate or host name validation.",
+      "details": "`enable: false` on a client secure socket keeps the TLS channel but trusts any certificate, and `verifyHostName: false` accepts a valid certificate issued for a different host. Either way, anyone able to intercept the connection can impersonate the server and read or alter the traffic.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-6",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "tls"
+      ],
+      "standards": {
+        "cwe": [
+          295,
+          297
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule6/client.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule6/client.bal"
+    "fileName": "client.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule6/client.bal",
+    "message": "`verifyHostName: false` disables certificate or host name validation of the secure socket.",
+    "hint": "Remove `verifyHostName: false`, and configure a trust store or certificate.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "a98164fa78967b86e2ea66435ae0d5e2:2"
+    }
   },
   {
     "location": {
       "filePath": "client.bal",
-      "startLine": 65,
-      "endLine": 65,
-      "startColumn": 63,
-      "endColumn": 76,
+      "startLine": 66,
+      "endLine": 66,
+      "startColumn": 64,
+      "endColumn": 77,
       "startOffset": 2220,
-      "length": 13
+      "length": 13,
+      "snippet": "enable: false"
     },
     "rule": {
       "id": "ballerina/http:6",
       "numericId": 6,
+      "name": "TLS certificate and host name validation should not be disabled",
       "description": "A client secure socket disables certificate or host name validation.",
+      "details": "`enable: false` on a client secure socket keeps the TLS channel but trusts any certificate, and `verifyHostName: false` accepts a valid certificate issued for a different host. Either way, anyone able to intercept the connection can impersonate the server and read or alter the traffic.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-6",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "tls"
+      ],
+      "standards": {
+        "cwe": [
+          295,
+          297
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule6/client.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule6/client.bal"
+    "fileName": "client.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule6/client.bal",
+    "message": "`enable: false` disables certificate or host name validation of the secure socket.",
+    "hint": "Remove `enable: false`, and configure a trust store or certificate.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "6ef80c07c431b2a5ebf63593d6b9c1d3:1"
+    }
   },
   {
     "location": {
       "filePath": "client.bal",
-      "startLine": 74,
-      "endLine": 74,
-      "startColumn": 12,
-      "endColumn": 33,
+      "startLine": 75,
+      "endLine": 75,
+      "startColumn": 13,
+      "endColumn": 34,
       "startOffset": 2471,
-      "length": 21
+      "length": 21,
+      "snippet": "verifyHostName: false"
     },
     "rule": {
       "id": "ballerina/http:6",
       "numericId": 6,
+      "name": "TLS certificate and host name validation should not be disabled",
       "description": "A client secure socket disables certificate or host name validation.",
+      "details": "`enable: false` on a client secure socket keeps the TLS channel but trusts any certificate, and `verifyHostName: false` accepts a valid certificate issued for a different host. Either way, anyone able to intercept the connection can impersonate the server and read or alter the traffic.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-6",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "tls"
+      ],
+      "standards": {
+        "cwe": [
+          295,
+          297
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule6/client.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule6/client.bal"
+    "fileName": "client.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule6/client.bal",
+    "message": "`verifyHostName: false` disables certificate or host name validation of the secure socket.",
+    "hint": "Remove `verifyHostName: false`, and configure a trust store or certificate.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "a98164fa78967b86e2ea66435ae0d5e2:3"
+    }
   },
   {
     "location": {
       "filePath": "client.bal",
-      "startLine": 83,
-      "endLine": 83,
-      "startColumn": 58,
-      "endColumn": 72,
+      "startLine": 84,
+      "endLine": 84,
+      "startColumn": 59,
+      "endColumn": 73,
       "startOffset": 2808,
-      "length": 14
+      "length": 14,
+      "snippet": "insecureSocket"
     },
     "rule": {
       "id": "ballerina/http:6",
       "numericId": 6,
+      "name": "TLS certificate and host name validation should not be disabled",
       "description": "A client secure socket disables certificate or host name validation.",
+      "details": "`enable: false` on a client secure socket keeps the TLS channel but trusts any certificate, and `verifyHostName: false` accepts a valid certificate issued for a different host. Either way, anyone able to intercept the connection can impersonate the server and read or alter the traffic.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-6",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "tls"
+      ],
+      "standards": {
+        "cwe": [
+          295,
+          297
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule6/client.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule6/client.bal"
+    "fileName": "client.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule6/client.bal",
+    "message": "`enable: false` disables certificate or host name validation of the secure socket.",
+    "hint": "Remove `enable: false`, and configure a trust store or certificate.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "2777c3c0ae8dc624a7fce5d0b6af0d40:1"
+    }
   },
   {
     "location": {
       "filePath": "client.bal",
-      "startLine": 88,
-      "endLine": 88,
-      "startColumn": 43,
-      "endColumn": 63,
+      "startLine": 89,
+      "endLine": 89,
+      "startColumn": 44,
+      "endColumn": 64,
       "startOffset": 3028,
-      "length": 20
+      "length": 20,
+      "snippet": "sharedInsecureConfig"
     },
     "rule": {
       "id": "ballerina/http:6",
       "numericId": 6,
+      "name": "TLS certificate and host name validation should not be disabled",
       "description": "A client secure socket disables certificate or host name validation.",
+      "details": "`enable: false` on a client secure socket keeps the TLS channel but trusts any certificate, and `verifyHostName: false` accepts a valid certificate issued for a different host. Either way, anyone able to intercept the connection can impersonate the server and read or alter the traffic.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-6",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "tls"
+      ],
+      "standards": {
+        "cwe": [
+          295,
+          297
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule6/client.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule6/client.bal"
+    "fileName": "client.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule6/client.bal",
+    "message": "`enable: false` disables certificate or host name validation of the secure socket.",
+    "hint": "Remove `enable: false`, and configure a trust store or certificate.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "f5ded03e8667d92e4b2cc6d2fb4d7941:1"
+    }
   }
 ]

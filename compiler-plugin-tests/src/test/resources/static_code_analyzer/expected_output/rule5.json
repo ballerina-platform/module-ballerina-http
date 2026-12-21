@@ -2,101 +2,245 @@
   {
     "location": {
       "filePath": "service.bal",
-      "startLine": 21,
-      "endLine": 21,
-      "startColumn": 23,
-      "endColumn": 26,
+      "startLine": 22,
+      "endLine": 22,
+      "startColumn": 24,
+      "endColumn": 27,
       "startOffset": 769,
-      "length": 3
+      "length": 3,
+      "snippet": "\"*\""
     },
     "rule": {
       "id": "ballerina/http:2",
       "numericId": 2,
+      "name": "Cross-Origin Resource Sharing should not allow every origin",
       "description": "A Cross-Origin Resource Sharing configuration accepts requests from any origin.",
+      "details": "Allowing any origin lets scripts on arbitrary websites read responses from the service, defeating the browser's same-origin protection for every endpoint that returns data without requiring credentials.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-2",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "cors"
+      ],
+      "standards": {
+        "cwe": [
+          942
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              2
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule5/service.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule5/service.bal"
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule5/service.bal",
+    "message": "Origin `\"*\"` lets any site send cross-origin requests to the service.",
+    "hint": "Replace `\"*\"` with the origins that are trusted.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "491481b117c809276cf2bd8812a3af27:1"
+    }
   },
   {
     "location": {
       "filePath": "service.bal",
-      "startLine": 22,
-      "endLine": 22,
-      "startColumn": 8,
-      "endColumn": 30,
+      "startLine": 23,
+      "endLine": 23,
+      "startColumn": 9,
+      "endColumn": 31,
       "startOffset": 783,
-      "length": 22
+      "length": 22,
+      "snippet": "allowCredentials: true"
     },
     "rule": {
       "id": "ballerina/http:5",
       "numericId": 5,
+      "name": "Credentials should not be allowed with a wildcard CORS origin",
       "description": "A Cross-Origin Resource Sharing configuration allows credentials while accepting any origin.",
+      "details": "Combining a wildcard origin with `allowCredentials: true` invites any site to send credentialed cross-origin requests. Browsers refuse to expose such responses to the calling script, but simple requests still carry the user's cookies and can trigger state-changing behaviour (cross-site request forgery), and a non-browser client is not bound by the restriction at all.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-5",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "cors",
+        "csrf"
+      ],
+      "standards": {
+        "cwe": [
+          942,
+          346
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule5/service.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule5/service.bal"
-  },
-  {
-    "location": {
-      "filePath": "service.bal",
-      "startLine": 28,
-      "endLine": 28,
-      "startColumn": 27,
-      "endColumn": 30,
-      "startOffset": 935,
-      "length": 3
-    },
-    "rule": {
-      "id": "ballerina/http:2",
-      "numericId": 2,
-      "description": "A Cross-Origin Resource Sharing configuration accepts requests from any origin.",
-      "ruleKind": "VULNERABILITY"
-    },
-    "source": "BUILT_IN",
-    "fileName": "rule5/service.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule5/service.bal"
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule5/service.bal",
+    "message": "`allowCredentials: true` is set while any origin is allowed.",
+    "hint": "List the trusted origins explicitly while `allowCredentials: true` is set.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "87861f4f0b4cdecf5ea1843052e3c794:1"
+    }
   },
   {
     "location": {
       "filePath": "service.bal",
       "startLine": 29,
       "endLine": 29,
-      "startColumn": 12,
-      "endColumn": 34,
-      "startOffset": 953,
-      "length": 22
-    },
-    "rule": {
-      "id": "ballerina/http:5",
-      "numericId": 5,
-      "description": "A Cross-Origin Resource Sharing configuration allows credentials while accepting any origin.",
-      "ruleKind": "VULNERABILITY"
-    },
-    "source": "BUILT_IN",
-    "fileName": "rule5/service.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule5/service.bal"
-  },
-  {
-    "location": {
-      "filePath": "service.bal",
-      "startLine": 40,
-      "endLine": 40,
-      "startColumn": 23,
-      "endColumn": 26,
-      "startOffset": 1212,
-      "length": 3
+      "startColumn": 28,
+      "endColumn": 31,
+      "startOffset": 935,
+      "length": 3,
+      "snippet": "\"*\""
     },
     "rule": {
       "id": "ballerina/http:2",
       "numericId": 2,
+      "name": "Cross-Origin Resource Sharing should not allow every origin",
       "description": "A Cross-Origin Resource Sharing configuration accepts requests from any origin.",
+      "details": "Allowing any origin lets scripts on arbitrary websites read responses from the service, defeating the browser's same-origin protection for every endpoint that returns data without requiring credentials.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-2",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "cors"
+      ],
+      "standards": {
+        "cwe": [
+          942
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              2
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule5/service.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule5/service.bal"
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule5/service.bal",
+    "message": "Origin `\"*\"` lets any site send cross-origin requests to the service.",
+    "hint": "Replace `\"*\"` with the origins that are trusted.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "491481b117c809276cf2bd8812a3af27:2"
+    }
+  },
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 30,
+      "endLine": 30,
+      "startColumn": 13,
+      "endColumn": 35,
+      "startOffset": 953,
+      "length": 22,
+      "snippet": "allowCredentials: true"
+    },
+    "rule": {
+      "id": "ballerina/http:5",
+      "numericId": 5,
+      "name": "Credentials should not be allowed with a wildcard CORS origin",
+      "description": "A Cross-Origin Resource Sharing configuration allows credentials while accepting any origin.",
+      "details": "Combining a wildcard origin with `allowCredentials: true` invites any site to send credentialed cross-origin requests. Browsers refuse to expose such responses to the calling script, but simple requests still carry the user's cookies and can trigger state-changing behaviour (cross-site request forgery), and a non-browser client is not bound by the restriction at all.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-5",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "cors",
+        "csrf"
+      ],
+      "standards": {
+        "cwe": [
+          942,
+          346
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              1
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule5/service.bal",
+    "message": "`allowCredentials: true` is set while any origin is allowed.",
+    "hint": "List the trusted origins explicitly while `allowCredentials: true` is set.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "87861f4f0b4cdecf5ea1843052e3c794:2"
+    }
+  },
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 41,
+      "endLine": 41,
+      "startColumn": 24,
+      "endColumn": 27,
+      "startOffset": 1212,
+      "length": 3,
+      "snippet": "\"*\""
+    },
+    "rule": {
+      "id": "ballerina/http:2",
+      "numericId": 2,
+      "name": "Cross-Origin Resource Sharing should not allow every origin",
+      "description": "A Cross-Origin Resource Sharing configuration accepts requests from any origin.",
+      "details": "Allowing any origin lets scripts on arbitrary websites read responses from the service, defeating the browser's same-origin protection for every endpoint that returns data without requiring credentials.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-2",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "cors"
+      ],
+      "standards": {
+        "cwe": [
+          942
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              2
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule5/service.bal",
+    "message": "Origin `\"*\"` lets any site send cross-origin requests to the service.",
+    "hint": "Replace `\"*\"` with the origins that are trusted.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "491481b117c809276cf2bd8812a3af27:3"
+    }
   }
 ]

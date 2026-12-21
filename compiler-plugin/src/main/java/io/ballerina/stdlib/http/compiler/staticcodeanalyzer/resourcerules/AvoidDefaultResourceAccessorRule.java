@@ -19,6 +19,7 @@
 package io.ballerina.stdlib.http.compiler.staticcodeanalyzer.resourcerules;
 
 import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpResourceRuleContext;
+import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.ScanToolCompatibility;
 import io.ballerina.tools.diagnostics.Location;
 
 import java.util.Optional;
@@ -33,6 +34,10 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
  * @since 2.13.0
  */
 public class AvoidDefaultResourceAccessorRule implements HttpResourceRule {
+    private static final String MESSAGE =
+            "The `%s` accessor makes the resource respond to every HTTP method.";
+    private static final String HINT =
+            "Replace `%s` with the HTTP methods the resource is meant to support.";
 
     @Override
     public void analyze(HttpResourceRuleContext context) {
@@ -41,7 +46,9 @@ public class AvoidDefaultResourceAccessorRule implements HttpResourceRule {
         if (resourceMethodOptional.isPresent() &&
                 DEFAULT.equalsIgnoreCase(unescapeIdentifier(resourceMethodOptional.get()))) {
             Location accessorLocation = context.resourceFunction().functionName().location();
-            context.reporter().reportIssue(context.document(), accessorLocation, getRuleId());
+            String accessor = ScanToolCompatibility.code(context.resourceFunction().functionName());
+            ScanToolCompatibility.reportIssue(context.reporter(), context.document(), accessorLocation, getRuleId(),
+                    MESSAGE, accessor, HINT, accessor);
         }
     }
 

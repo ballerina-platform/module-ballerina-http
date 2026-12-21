@@ -4,26 +4,26 @@ This document describes the static code rules that the HTTP library provides to 
 
 | Id               | Kind          | Description                                                                                                                                     |
 |------------------|---------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
-| ballerina/http:1 | VULNERABILITY | [Avoid allowing default resource accessor](#1-avoid-allowing-default-resource-accessor)                                                       |
-| ballerina/http:2 | VULNERABILITY | [Avoid permissive Cross-Origin Resource Sharing](#2-avoid-permissive-cross-origin-resource-sharing)                                           |
+| ballerina/http:1 | VULNERABILITY | [Resources should not use the "default" accessor](#1-resources-should-not-use-the-default-accessor)                                                       |
+| ballerina/http:2 | VULNERABILITY | [Cross-Origin Resource Sharing should not allow every origin](#2-cross-origin-resource-sharing-should-not-allow-every-origin)                                           |
 | ballerina/http:3 | VULNERABILITY | [Server-side requests should not be vulnerable to traversing attacks](#3-server-side-requests-should-not-be-vulnerable-to-traversing-attacks) |
 | ballerina/http:4 | VULNERABILITY | [HTTP request redirections should not be open to forging attacks](#4-http-request-redirections-should-not-be-open-to-forging-attacks)         |
-| ballerina/http:5 | VULNERABILITY | [Avoid allowing credentials with a wildcard Cross-Origin Resource Sharing origin](#5-avoid-allowing-credentials-with-a-wildcard-cross-origin-resource-sharing-origin) |
-| ballerina/http:6 | VULNERABILITY | [Avoid disabling TLS certificate or host name validation](#6-avoid-disabling-tls-certificate-or-host-name-validation) |
-| ballerina/http:7 | VULNERABILITY | [Avoid using weak TLS protocol versions](#7-avoid-using-weak-tls-protocol-versions) |
-| ballerina/http:8 | VULNERABILITY | [Avoid forwarding authorization headers across redirects](#8-avoid-forwarding-authorization-headers-across-redirects) |
-| ballerina/http:9 | VULNERABILITY | [Avoid creating cookies without the secure and httpOnly flags](#9-avoid-creating-cookies-without-the-secure-and-httponly-flags) |
-| ballerina/http:10 | VULNERABILITY | [Avoid disabling TLS validation on the authentication provider client](#10-avoid-disabling-tls-validation-on-the-authentication-provider-client) |
-| ballerina/http:11 | VULNERABILITY | [Avoid accepting JSON Web Tokens without verification](#11-avoid-accepting-json-web-tokens-without-verification) |
-| ballerina/http:12 | VULNERABILITY | [Avoid authenticating requests without authorizing them](#12-avoid-authenticating-requests-without-authorizing-them) |
-| ballerina/http:13 | VULNERABILITY | [Avoid accepting credentials over a listener without TLS](#13-avoid-accepting-credentials-over-a-listener-without-tls) |
+| ballerina/http:5 | VULNERABILITY | [Credentials should not be allowed with a wildcard CORS origin](#5-credentials-should-not-be-allowed-with-a-wildcard-cors-origin) |
+| ballerina/http:6 | VULNERABILITY | [TLS certificate and host name validation should not be disabled](#6-tls-certificate-and-host-name-validation-should-not-be-disabled) |
+| ballerina/http:7 | VULNERABILITY | [Weak TLS protocol versions should not be enabled](#7-weak-tls-protocol-versions-should-not-be-enabled) |
+| ballerina/http:8 | VULNERABILITY | [Authorization headers should not be forwarded across redirects](#8-authorization-headers-should-not-be-forwarded-across-redirects) |
+| ballerina/http:9 | VULNERABILITY | [Cookies should be created with the "secure" and "httpOnly" flags](#9-cookies-should-be-created-with-the-secure-and-httponly-flags) |
+| ballerina/http:10 | VULNERABILITY | [TLS validation should not be disabled on authentication provider clients](#10-tls-validation-should-not-be-disabled-on-authentication-provider-clients) |
+| ballerina/http:11 | VULNERABILITY | [JSON Web Token validators should verify the signature, issuer and audience](#11-json-web-token-validators-should-verify-the-signature-issuer-and-audience) |
+| ballerina/http:12 | VULNERABILITY | [Authenticated requests should be authorized with scopes](#12-authenticated-requests-should-be-authorized-with-scopes) |
+| ballerina/http:13 | VULNERABILITY | [Credentials should not be accepted over a listener without TLS](#13-credentials-should-not-be-accepted-over-a-listener-without-tls) |
 | ballerina/http:14 | VULNERABILITY | [Caller redirections should not be open to forging attacks](#14-caller-redirections-should-not-be-open-to-forging-attacks) |
-| ballerina/http:15 | VULNERABILITY | [Avoid accepting request bodies of unlimited size](#15-avoid-accepting-request-bodies-of-unlimited-size) |
-| ballerina/http:16 | VULNERABILITY | [Avoid allowing shared caches to store responses that require authentication](#16-avoid-allowing-shared-caches-to-store-responses-that-require-authentication) |
-| ballerina/http:17 | VULNERABILITY | [Avoid disclosing the server product version in the server response header](#17-avoid-disclosing-the-server-product-version-in-the-server-response-header) |
-| ballerina/http:18 | VULNERABILITY | [Avoid serving authenticated responses from a cache without revalidation](#18-avoid-serving-authenticated-responses-from-a-cache-without-revalidation) |
+| ballerina/http:15 | VULNERABILITY | [Request bodies should not be accepted without a size limit](#15-request-bodies-should-not-be-accepted-without-a-size-limit) |
+| ballerina/http:16 | VULNERABILITY | [Responses that require authentication should not be stored by shared caches](#16-responses-that-require-authentication-should-not-be-stored-by-shared-caches) |
+| ballerina/http:17 | VULNERABILITY | [The "server" response header should not disclose a product version](#17-the-server-response-header-should-not-disclose-a-product-version) |
+| ballerina/http:18 | VULNERABILITY | [Authenticated responses should not be served from a cache without revalidation](#18-authenticated-responses-should-not-be-served-from-a-cache-without-revalidation) |
 
-## 1. Avoid allowing default resource accessor
+## 1. Resources should not use the "default" accessor
 
 Using a default resource accessor allows resources to handle any HTTP method, creating CSRF vulnerabilities.
 
@@ -79,7 +79,7 @@ service / on new http:Listener(9090) {
 - CWE - [CWE-352 - Cross-Site Request Forgery (CSRF)](https://cwe.mitre.org/data/definitions/352)
 - [OWASP: Cross-Site Request Forgery](https://owasp.org/www-community/attacks/csrf)
 
-## 2. Avoid permissive Cross-Origin Resource Sharing
+## 2. Cross-Origin Resource Sharing should not allow every origin
 
 Permissive CORS configuration allowing any origin can expose resources to unauthorized access.
 
@@ -296,7 +296,7 @@ service /api/v1 on new http:Listener(8080) {
 - CWE - [CWE-20 - Improper Input Validation](https://cwe.mitre.org/data/definitions/20)
 - CWE - [CWE-601 - URL Redirection to Untrusted Site ('Open Redirect')](https://cwe.mitre.org/data/definitions/601)
 
-## 5. Avoid allowing credentials with a wildcard Cross-Origin Resource Sharing origin
+## 5. Credentials should not be allowed with a wildcard CORS origin
 
 A wildcard origin combined with credentials lets any site make authenticated cross-origin requests.
 
@@ -351,7 +351,7 @@ service /api on new http:Listener(9090) {
 - [CWE-346: Origin Validation Error](https://cwe.mitre.org/data/definitions/346.html)
 - [OWASP Top 10:2025 A01 Broken Access Control](https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/)
 
-## 6. Avoid disabling TLS certificate or host name validation
+## 6. TLS certificate and host name validation should not be disabled
 
 Switching off either check leaves the connection open to interception while it still looks encrypted.
 
@@ -397,7 +397,7 @@ http:Client apiClient = check new ("https://api.example.com", secureSocket = {
 - [CWE-297: Improper Validation of Certificate with Host Mismatch](https://cwe.mitre.org/data/definitions/297.html)
 - [OWASP Top 10:2025 A07 Authentication Failures](https://owasp.org/Top10/2025/A07_2025-Authentication_Failures/)
 
-## 7. Avoid using weak TLS protocol versions
+## 7. Weak TLS protocol versions should not be enabled
 
 TLS 1.0, TLS 1.1 and every SSL version are withdrawn and should not be enabled.
 
@@ -452,7 +452,7 @@ http:Client apiClient = check new ("https://api.example.com", secureSocket = {
 - [CWE-327: Use of a Broken or Risky Cryptographic Algorithm](https://cwe.mitre.org/data/definitions/327.html)
 - [OWASP Top 10:2025 A04 Cryptographic Failures](https://owasp.org/Top10/2025/A04_2025-Cryptographic_Failures/)
 
-## 8. Avoid forwarding authorization headers across redirects
+## 8. Authorization headers should not be forwarded across redirects
 
 The redirect target is chosen by the server being called, not by the caller.
 
@@ -498,7 +498,7 @@ http:Client apiClient = check new ("https://api.example.com", followRedirects = 
 - [CWE-522: Insufficiently Protected Credentials](https://cwe.mitre.org/data/definitions/522.html)
 - [OWASP Top 10:2025 A04 Cryptographic Failures](https://owasp.org/Top10/2025/A04_2025-Cryptographic_Failures/)
 
-## 9. Avoid creating cookies without the secure and httpOnly flags
+## 9. Cookies should be created with the "secure" and "httpOnly" flags
 
 Both flags default to `false`, so omitting them is as much a defect as disabling them.
 
@@ -543,7 +543,7 @@ http:Cookie sessionCookie = new ("session", sessionId, secure = true, httpOnly =
 - [CWE-1004: Sensitive Cookie Without 'HttpOnly' Flag](https://cwe.mitre.org/data/definitions/1004.html)
 - [OWASP Top 10:2025 A07 Authentication Failures](https://owasp.org/Top10/2025/A07_2025-Authentication_Failures/)
 
-## 10. Avoid disabling TLS validation on the authentication provider client
+## 10. TLS validation should not be disabled on authentication provider clients
 
 The token endpoint client has its own secure socket, separate from the client's own.
 
@@ -573,7 +573,7 @@ http:Client apiClient = check new ("https://api.example.com", auth = {
     tokenUrl: "https://idp.example.com/token",
     clientId: "client-id",
     clientSecret: clientSecret,
-    secureSocket: {disable: true}
+    clientConfig: {secureSocket: {disable: true}}
 });
 ```
 
@@ -584,7 +584,7 @@ http:Client apiClient = check new ("https://api.example.com", auth = {
     tokenUrl: "https://idp.example.com/token",
     clientId: "client-id",
     clientSecret: clientSecret,
-    secureSocket: {cert: "/path/to/public.crt"}
+    clientConfig: {secureSocket: {cert: "/path/to/public.crt"}}
 });
 ```
 
@@ -593,7 +593,7 @@ http:Client apiClient = check new ("https://api.example.com", auth = {
 - [CWE-295: Improper Certificate Validation](https://cwe.mitre.org/data/definitions/295.html)
 - [OWASP Top 10:2025 A07 Authentication Failures](https://owasp.org/Top10/2025/A07_2025-Authentication_Failures/)
 
-## 11. Avoid accepting JSON Web Tokens without verification
+## 11. JSON Web Token validators should verify the signature, issuer and audience
 
 Each omitted field removes a check rather than defaulting to a safe value.
 
@@ -660,7 +660,7 @@ service /api on securedListener {
 - [CWE-347: Improper Verification of Cryptographic Signature](https://cwe.mitre.org/data/definitions/347.html)
 - [OWASP Top 10:2025 A07 Authentication Failures](https://owasp.org/Top10/2025/A07_2025-Authentication_Failures/)
 
-## 12. Avoid authenticating requests without authorizing them
+## 12. Authenticated requests should be authorized with scopes
 
 Authentication establishes who the caller is; it does not decide what they may do.
 
@@ -727,7 +727,7 @@ service /api on securedListener {
 - [CWE-862: Missing Authorization](https://cwe.mitre.org/data/definitions/862.html)
 - [OWASP Top 10:2025 A01 Broken Access Control](https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/)
 
-## 13. Avoid accepting credentials over a listener without TLS
+## 13. Credentials should not be accepted over a listener without TLS
 
 Credentials on a plaintext listener cross the network in the clear.
 
@@ -834,7 +834,7 @@ resource function get redirect(http:Caller caller, string target) returns error?
 - [CWE-601: URL Redirection to Untrusted Site](https://cwe.mitre.org/data/definitions/601.html)
 - [OWASP Top 10:2025 A01 Broken Access Control](https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/)
 
-## 15. Avoid accepting request bodies of unlimited size
+## 15. Request bodies should not be accepted without a size limit
 
 A negative `maxEntityBodySize` removes the ceiling on an incoming request body.
 
@@ -878,7 +878,7 @@ listener http:Listener httpListener = new (9090, requestLimits = {
 - [CWE-770: Allocation of Resources Without Limits or Throttling](https://cwe.mitre.org/data/definitions/770.html)
 - [OWASP Top 10:2025 A06 Insecure Design](https://owasp.org/Top10/2025/A06_2025-Insecure_Design/)
 
-## 16. Avoid allowing shared caches to store responses that require authentication
+## 16. Responses that require authentication should not be stored by shared caches
 
 The `@http:Cache` annotation advertises a response as cacheable by shared caches unless told otherwise.
 
@@ -942,7 +942,7 @@ service /secured on securedListener {
 - [OWASP Top 10:2025 A02 Security Misconfiguration](https://owasp.org/Top10/2025/A02_2025-Security_Misconfiguration/)
 - [MDN: Cache-Control](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control)
 
-## 17. Avoid disclosing the server product version in the server response header
+## 17. The "server" response header should not disclose a product version
 
 A `server` response header carrying a product version names the exact release that is running.
 
@@ -985,7 +985,7 @@ listener http:Listener namedListener = new (9090, server = "gateway");
 - [OWASP Top 10:2025 A02 Security Misconfiguration](https://owasp.org/Top10/2025/A02_2025-Security_Misconfiguration/)
 - [OWASP Secure Headers Project](https://owasp.org/www-project-secure-headers/)
 
-## 18. Avoid serving authenticated responses from a cache without revalidation
+## 18. Authenticated responses should not be served from a cache without revalidation
 
 `mustRevalidate: false` lets a cache serve a stored authenticated response after it has gone stale.
 

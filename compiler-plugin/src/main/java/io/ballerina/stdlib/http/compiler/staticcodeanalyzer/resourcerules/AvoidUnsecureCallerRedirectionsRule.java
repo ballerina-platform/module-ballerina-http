@@ -25,6 +25,7 @@ import io.ballerina.compiler.syntax.tree.NamedArgumentNode;
 import io.ballerina.compiler.syntax.tree.PositionalArgumentNode;
 import io.ballerina.compiler.syntax.tree.RemoteMethodCallActionNode;
 import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpResourceRuleContext;
+import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.ScanToolCompatibility;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,9 +47,13 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
  * redirect sink in the module: {@code AvoidUnsecureRedirectionsRule} covers the {@code location} header of a status
  * code response, and this one covers the explicit caller API.
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 public class AvoidUnsecureCallerRedirectionsRule implements HttpResourceRule {
+    private static final String MESSAGE =
+            "The caller redirect target is built from the resource parameter `%s`.";
+    private static final String HINT =
+            "Redirect to a target the service chooses, or validate `%s` against an allow-list.";
 
     private static final String CALLER_TYPE = "Caller";
     private static final String REDIRECT_METHOD = "redirect";
@@ -98,9 +103,11 @@ public class AvoidUnsecureCallerRedirectionsRule implements HttpResourceRule {
             targets.add(locations.get());
         }
         for (ExpressionNode target : targets) {
-            if (getRedirectTargetParamNames(target).stream().anyMatch(context.resourceParamNames()::contains)) {
-                context.reporter().reportIssue(context.document(), target.location(), getRuleId());
-            }
+            getRedirectTargetParamNames(target).stream()
+                    .filter(context.resourceParamNames()::contains)
+                    .findFirst()
+                    .ifPresent(param -> ScanToolCompatibility.reportIssue(context.reporter(), context.document(),
+                            target.location(), getRuleId(), MESSAGE, param, HINT, param));
         }
     }
 

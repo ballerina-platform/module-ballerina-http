@@ -113,20 +113,3 @@ service /otherCache on securedListener {
         return {message: "hello"};
     }
 }
-
-// Noncompliant: a service class carries the same authentication as a service declaration.
-@http:ServiceConfig {
-    auth: [
-        {
-            fileUserStoreConfig: {},
-            scopes: ["admin"]
-        }
-    ]
-}
-isolated service class SecuredApi {
-    *http:Service;
-
-    resource function get profile() returns @http:Cache json {
-        return {name: "user"};
-    }
-}

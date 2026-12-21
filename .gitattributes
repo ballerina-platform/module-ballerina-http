@@ -1,4 +1,7 @@
 # Ensure all Java files use LF.
 *.java eol=lf
-# Ensure the static code analyzer test packages use LF, so that the offsets in their expected outputs match on Windows.
-compiler-plugin-tests/src/test/resources/static_code_analyzer/**/*.bal eol=lf
+
+# Ensure the scan rule fixtures and their expected output use LF, so the character offsets
+# recorded in the expected output do not depend on the checkout platform.
+compiler-plugin-tests/src/test/resources/static_code_analyzer/** text eol=lf
+compiler-plugin/src/main/resources/rules.json text eol=lf

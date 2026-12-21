@@ -32,6 +32,7 @@ import io.ballerina.compiler.syntax.tree.SeparatedNodeList;
 import io.ballerina.compiler.syntax.tree.SpecificFieldNode;
 import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.ExpressionNodeInfo;
 import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpResourceRuleContext;
+import io.ballerina.stdlib.http.compiler.staticcodeanalyzer.ScanToolCompatibility;
 
 import java.util.Map;
 import java.util.Optional;
@@ -51,6 +52,10 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpRule.AVOI
  * @since 2.15.0
  */
 public class AvoidUnsecureRedirectionsRule implements HttpResourceRule {
+    private static final String MESSAGE =
+            "The redirect target is built from the resource parameter `%s`.";
+    private static final String HINT =
+            "Validate `%s` against an allow-list of trusted targets before redirecting to it.";
 
     public static final String REDIRECT_STATUS_CODE_RESPONSE_TYPE = "RedirectStatusCodeResponses";
     public static final String HEADERS = "headers";
@@ -188,13 +193,11 @@ public class AvoidUnsecureRedirectionsRule implements HttpResourceRule {
 
         if (locationValue.isPresent()) {
             ExpressionNode expression = locationValue.get();
-            if (getRedirectTargetParamNames(expression).stream().anyMatch(context.resourceParamNames()::contains)) {
-                context.reporter().reportIssue(
-                        context.document(),
-                        header.location(),
-                        getRuleId()
-                );
-            }
+            getRedirectTargetParamNames(expression).stream()
+                    .filter(context.resourceParamNames()::contains)
+                    .findFirst()
+                    .ifPresent(param -> ScanToolCompatibility.reportIssue(context.reporter(), context.document(),
+                            header.location(), getRuleId(), MESSAGE, param, HINT, param));
         }
     }
 }

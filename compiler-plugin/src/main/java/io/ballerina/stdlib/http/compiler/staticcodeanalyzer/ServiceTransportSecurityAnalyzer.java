@@ -50,9 +50,15 @@ import static io.ballerina.stdlib.http.compiler.staticcodeanalyzer.HttpStaticAna
  * caller's token or password crosses the network in the clear, where anyone on the path can read and replay it.
  * A listener bound to a loopback address is exempt, since credentials sent to it never leave the host.
  *
- * @since 2.18.2
+ * @since 2.19.0
  */
 final class ServiceTransportSecurityAnalyzer {
+    private static final String MESSAGE =
+            "The service accepts credentials over `%s`, which has no TLS.";
+    private static final String HINT =
+            "Configure a secure socket on `%s`, or terminate TLS in front of it and bind it to a loopback "
+                    + "address.";
+
 
     private static final String AUTH_FIELD_NAME = "auth";
     private static final String SECURE_SOCKET = "secureSocket";
@@ -125,7 +131,9 @@ final class ServiceTransportSecurityAnalyzer {
         }
         Optional<ExpressionNode> secureSocket = arguments.getConfigurationField(SECURE_SOCKET);
         if (secureSocket.isEmpty() || getEffectiveExpression(secureSocket.get()) instanceof NilLiteralNode) {
-            reporter.reportIssue(document, listener.location(), AVOID_AUTHENTICATION_OVER_CLEARTEXT.getId());
+            String code = ScanToolCompatibility.code(listener);
+            ScanToolCompatibility.reportIssue(reporter, document, listener.location(),
+                    AVOID_AUTHENTICATION_OVER_CLEARTEXT.getId(), MESSAGE, code, HINT, code);
         }
     }
 

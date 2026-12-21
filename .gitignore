@@ -54,3 +54,5 @@ compiler-plugin-tests/**/target
 
 # integration-tests related ignores
 integration-tests/lib
+compiler-plugin-tests/**/Dependencies.toml
+compiler-plugin-tests/**/Dependencies.toml

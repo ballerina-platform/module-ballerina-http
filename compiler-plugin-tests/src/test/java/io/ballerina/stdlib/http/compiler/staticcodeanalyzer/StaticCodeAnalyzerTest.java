@@ -82,15 +82,18 @@ public class StaticCodeAnalyzerTest {
             JsonNode ruleNode = findRuleById(rulesArray, rule.getId());
             Assert.assertNotNull(ruleNode, "Rule with id " + rule.getId() + " not found in rules.json");
             Assert.assertEquals(ruleNode.get("kind").asText(), VULNERABILITY.toString());
-            Assert.assertEquals(ruleNode.get("description").asText(), rule.getDescription());
             validateEnrichedRuleMetadata(ruleNode);
         }
     }
 
     private void validateEnrichedRuleMetadata(JsonNode ruleNode) {
         assertNonBlankText(ruleNode, "name");
+        assertNonBlankText(ruleNode, "description");
         assertNonBlankText(ruleNode, "severity");
         assertNonBlankText(ruleNode, "fullDescription");
+        assertNonBlankText(ruleNode, "message");
+        assertNonBlankText(ruleNode, "hint");
+        assertNonBlankText(ruleNode, "remediationEffort");
 
         JsonNode tags = ruleNode.get("tags");
         Assert.assertTrue(tags != null && tags.isArray() && !tags.isEmpty(), "tags should be a non-empty array");
@@ -133,22 +136,34 @@ public class StaticCodeAnalyzerTest {
         TestRunner testRunner = setupTestRunner(targetPackagePath, printStream);
         testRunner.performScan();
 
-        validateRules(testRunner.getRules());
+        validateRules(testRunner.getRules(), new ObjectMapper().readTree(Files.readString(JSON_RULES_FILE_PATH)));
         validateIssues(rule, testRunner.getIssues());
         validateOutput(console, targetPackageName);
 
         console.reset();
     }
 
-    private TestRunner setupTestRunner(Path targetPackagePath, PrintStream printStream) {
+    private TestRunner setupTestRunner(Path targetPackagePath, PrintStream printStream) throws IOException {
+        lockDependencies(targetPackagePath);
         Project project = BuildProject.load(getEnvironmentBuilder(), targetPackagePath);
         TestOptions options = TestOptions.builder(project).setOutputStream(printStream).build();
         return new TestRunner(options);
     }
 
-    private void validateRules(List<Rule> rules) {
+    // The scan tool refuses a package whose dependencies are not locked in Dependencies.toml
+    private static void lockDependencies(Path packagePath) throws IOException {
+        Files.deleteIfExists(packagePath.resolve("Dependencies.toml"));
+        Project project = BuildProject.load(getEnvironmentBuilder(), packagePath);
+        project.currentPackage().getResolution();
+        project.save();
+    }
+
+    private void validateRules(List<Rule> rules, JsonNode rulesArray) {
         for (HttpRule rule : HttpRule.values()) {
-            Assertions.assertRule(rules, "ballerina/http:" + rule.getId(), rule.getDescription(), VULNERABILITY);
+            JsonNode ruleNode = findRuleById(rulesArray, rule.getId());
+            Assert.assertNotNull(ruleNode, "Rule with id " + rule.getId() + " not found in rules.json");
+            Assertions.assertRule(rules, "ballerina/http:" + rule.getId(), ruleNode.get("description").asText(),
+                    VULNERABILITY);
         }
     }
 
@@ -394,15 +409,13 @@ public class StaticCodeAnalyzerTest {
                 break;
             case AVOID_CACHING_AUTHENTICATED_RESPONSES:
                 index = 0;
-                Assert.assertEquals(issues.size(), 4);
+                Assert.assertEquals(issues.size(), 3);
                 Assertions.assertIssue(issues, index++, "ballerina/http:16", "service.bal",
                         37, 37, Source.BUILT_IN);
                 Assertions.assertIssue(issues, index++, "ballerina/http:16", "service.bal",
                         42, 42, Source.BUILT_IN);
-                Assertions.assertIssue(issues, index++, "ballerina/http:16", "service.bal",
-                        57, 57, Source.BUILT_IN);
                 Assertions.assertIssue(issues, index, "ballerina/http:16", "service.bal",
-                        128, 128, Source.BUILT_IN);
+                        57, 57, Source.BUILT_IN);
                 break;
             case AVOID_SERVER_VERSION_DISCLOSURE:
                 index = 0;

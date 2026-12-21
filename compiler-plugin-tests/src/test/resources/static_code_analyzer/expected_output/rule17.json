@@ -2,41 +2,97 @@
   {
     "location": {
       "filePath": "listener.bal",
-      "startLine": 18,
-      "endLine": 18,
-      "startColumn": 63,
-      "endColumn": 84,
+      "startLine": 19,
+      "endLine": 19,
+      "startColumn": 64,
+      "endColumn": 85,
       "startOffset": 777,
-      "length": 21
+      "length": 21,
+      "snippet": "\"ballerina/2201.13.5\""
     },
     "rule": {
       "id": "ballerina/http:17",
       "numericId": 17,
+      "name": "The \"server\" response header should not disclose a product version",
       "description": "The server response header discloses a product version.",
+      "details": "A `server` header that carries a version number tells an attacker exactly which release to look up known vulnerabilities for.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-17",
+      "severity": "LOW",
+      "tags": [
+        "http",
+        "information-disclosure"
+      ],
+      "standards": {
+        "cwe": [
+          200
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              2
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule17/listener.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule17/listener.bal"
+    "fileName": "listener.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule17/listener.bal",
+    "message": "The server header `\"ballerina/2201.13.5\"` discloses a product version.",
+    "hint": "Remove the version from `\"ballerina/2201.13.5\"`.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "28467c30d1607948f4a18f258ee2557e:1"
+    }
   },
   {
     "location": {
       "filePath": "listener.bal",
-      "startLine": 21,
-      "endLine": 21,
-      "startColumn": 64,
-      "endColumn": 78,
+      "startLine": 22,
+      "endLine": 22,
+      "startColumn": 65,
+      "endColumn": 79,
       "startOffset": 933,
-      "length": 14
+      "length": 14,
+      "snippet": "\"nginx/1.25.3\""
     },
     "rule": {
       "id": "ballerina/http:17",
       "numericId": 17,
+      "name": "The \"server\" response header should not disclose a product version",
       "description": "The server response header discloses a product version.",
+      "details": "A `server` header that carries a version number tells an attacker exactly which release to look up known vulnerabilities for.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-17",
+      "severity": "LOW",
+      "tags": [
+        "http",
+        "information-disclosure"
+      ],
+      "standards": {
+        "cwe": [
+          200
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              2
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "rule17/listener.bal",
-    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule17/listener.bal"
+    "fileName": "listener.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule17/listener.bal",
+    "message": "The server header `\"nginx/1.25.3\"` discloses a product version.",
+    "hint": "Remove the version from `\"nginx/1.25.3\"`.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "c68a7aaa52cb99c33ff997fe3a499082:1"
+    }
   }
 ]
