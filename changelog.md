@@ -56,6 +56,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - [Fix the listener setting the process-wide `jdk.tls.namedGroups` system property; when that property is unset, the default named groups are now applied to every TLS listener and client, per SSL context on OpenSSL and per connection on other engines](https://github.com/ballerina-platform/ballerina-library/issues/9551)
 - [Fix a `gracefulStop()` or `immediateStop()` that runs while the listener is binding its port leaving the port open, and a listener or connector start leaking resources or panicking when the bind fails early](https://github.com/ballerina-platform/ballerina-library/issues/9550)
 - [Fix `maxPipelinedRequests` allowing one request more than configured, and the HTTP/2 listener settings being accepted with values that cannot work](https://github.com/ballerina-platform/ballerina-library/issues/9552)
+- [Fix the pooled buffers of an inbound body never being released when the body fails part-way while it is read as a whole (`json`, `xml`, `string`, `byte[]` and `@http:Payload`), or when parsing a complete body fails before its end](https://github.com/ballerina-platform/ballerina-library/issues/9959)
 
 ### Changed
 
