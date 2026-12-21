@@ -70,6 +70,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - [Return an error from `getByteStream(arraySize)` for a non-positive `arraySize`, instead of an endless stream of empty arrays or a failure on the first read](https://github.com/ballerina-platform/ballerina-library/issues/9267)
 - [Rewrite the HTTP specification as a normative contract, following the library specification guide. The previous statements that path parameter conversion failures return `500`, that `@http:Payload` media types are validated at runtime, and that the client `timeout` defaults to `60` and caching is opt-in, are corrected](https://github.com/ballerina-platform/module-ballerina-http/pull/2768)
 - [Document the retry behaviour of the HTTP client in the specification and the `RetryConfig` API docs](https://github.com/ballerina-platform/module-ballerina-http/pull/2766)
+- [Fix a request without a `Content-Type` header not being treated as `application/octet-stream` when it is matched against the `consumes` of a resource; it returned `415`](https://github.com/ballerina-platform/ballerina-library/issues/9563)
+- [Fix CORS responses, including the preflight responses, not carrying `Vary: Origin`](https://github.com/ballerina-platform/ballerina-library/issues/9564)
+- [Fix a preflight response sending `Access-Control-Max-Age: -1` when `maxAge` is not configured; the header is now sent only when `maxAge` is `0` or greater. A fractional `maxAge` is rounded to whole seconds, half to even, and a negative one means not set](https://github.com/ballerina-platform/ballerina-library/issues/9565)
+- [Fix a preflight request being rejected when `Access-Control-Request-Headers` has spaces after the commas](https://github.com/ballerina-platform/ballerina-library/issues/9566)
+- [Fix an `Allow` header in the request making any unmatched `OPTIONS` request return `204`; it now returns `404`](https://github.com/ballerina-platform/ballerina-library/issues/9567)
+- [Fix several differences of the request dispatching from the specification: an `Accept` media range is matched case-insensitively, `OPTIONS` on a service path with a query string, empty path segments such as `//` are ignored (a rest parameter no longer receives them), non-ASCII path literals match in every percent-encoding and as raw UTF-8, a resource segment that ends with `*` is a plain literal and not a prefix wildcard, and the accessor is upper-cased independently of the default locale](https://github.com/ballerina-platform/ballerina-library/issues/9569)
 
 ## [2.18.1] - 2026-10-16
 
