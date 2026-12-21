@@ -55,3 +55,6 @@ const int backend_http11_http_port = 9632;
 const int payloadReleaseTestPort = 9655;
 const int truncatedResponseReleaseTestPort = 9657;
 const int streamCloseReleaseTestPort = 9658;
+const int discardBodyTestPort = 9659;
+const int discardBodyHttp2TestPort = 9660;
+const int discardBodyProxyTestPort = 9661;

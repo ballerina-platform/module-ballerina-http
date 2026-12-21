@@ -42,6 +42,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotNull;
 import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.expectThrows;
@@ -352,6 +353,83 @@ public class InboundBodyReleaseTest {
         HttpContent end = message.getHttpContent();
         assertTrue(end instanceof LastHttpContent);
         assertEquals(end.decoderResult().cause().getMessage(), "unexpected token");
+    }
+
+    @Test(timeOut = 10000)
+    public void testDiscardUnreadBodyReleasesItAndMarksItReleased() {
+        CountingListener listener = new CountingListener();
+        HttpCarbonMessage message = new HttpCarbonMessage(
+                new DefaultHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK), listener);
+        ByteBuf first = queueChunk(message);
+        ByteBuf second = queueChunk(message);
+
+        assertTrue(message.discardUnreadBody());
+
+        assertEquals(first.refCnt(), 0);
+        assertEquals(second.refCnt(), 0);
+        assertEquals(listener.queuedBytes.get(), 0, "Dropped content must be reported so reading resumes");
+        assertTrue(message.isContentReleased(), "A later read must report the content as released");
+        ByteBuf late = newChunk();
+        message.addHttpContent(new DefaultLastHttpContent(late));
+        assertEquals(late.refCnt(), 0, "Content arriving after the discard has no reader");
+        assertTrue(message.getHttpContent() instanceof LastHttpContent, "The end of the body stays observable");
+    }
+
+    @Test(timeOut = 10000)
+    public void testDiscardUnreadBodyCancelsTheStreamOnce() {
+        HttpCarbonMessage message = newInboundMessage();
+        AtomicInteger cancels = new AtomicInteger();
+        message.setStreamCanceller(cancels::incrementAndGet);
+        queueChunk(message);
+
+        assertTrue(message.discardUnreadBody());
+        assertFalse(message.discardUnreadBody(), "A second discard must do nothing");
+
+        assertEquals(cancels.get(), 1);
+    }
+
+    @Test(timeOut = 10000)
+    public void testDiscardUnreadBodyLeavesForwardedBodyAlone() {
+        HttpCarbonMessage message = newInboundMessage();
+        AtomicInteger cancels = new AtomicInteger();
+        message.setStreamCanceller(cancels::incrementAndGet);
+        message.setPassthrough(true);
+        List<HttpContent> forwarded = new ArrayList<>();
+        message.getHttpContentAsync().setMessageListener(forwarded::add);
+        ByteBuf chunk = queueChunk(message);
+
+        assertFalse(message.discardUnreadBody(), "A body that is being forwarded must not be cut off");
+
+        assertEquals(forwarded.size(), 1);
+        assertEquals(chunk.refCnt(), 1, "The forwarded chunk belongs to the forwarder");
+        assertFalse(message.isContentReleased());
+        assertEquals(cancels.get(), 0);
+        forwarded.forEach(HttpContent::release);
+    }
+
+    @Test(timeOut = 10000)
+    public void testDiscardUnreadBodyAfterReleaseDoesNothing() {
+        HttpCarbonMessage message = newInboundMessage();
+        AtomicInteger cancels = new AtomicInteger();
+        message.setStreamCanceller(cancels::incrementAndGet);
+        message.addHttpContent(new DefaultLastHttpContent());
+        message.waitAndReleaseAllEntities();
+
+        assertFalse(message.discardUnreadBody());
+        assertEquals(cancels.get(), 0);
+    }
+
+    @Test(timeOut = 10000)
+    public void testClosingStreamEarlyCancelsTheStream() throws IOException {
+        HttpCarbonMessage message = newInboundMessage();
+        AtomicInteger cancels = new AtomicInteger();
+        message.setStreamCanceller(cancels::incrementAndGet);
+        queueChunk(message);
+        queueChunk(message);
+
+        new HttpMessageDataStreamer(message).getInputStream().close();
+
+        assertEquals(cancels.get(), 1, "A stream closed early must stop the rest of the body");
     }
 
     private static UncheckedIOException rejectAfterIoError(HttpCarbonMessage message) {

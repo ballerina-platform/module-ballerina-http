@@ -60,6 +60,7 @@ public client isolated class Client {
     }
 
     # The client resource function to send HTTP GET requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + headers - The entity headers
@@ -79,6 +80,7 @@ public client isolated class Client {
     } external;
 
     # Retrieve a representation of a specified resource from an HTTP endpoint.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + headers - The entity headers
@@ -106,6 +108,7 @@ public client isolated class Client {
     }
 
     # The client resource function to send HTTP POST requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + message - An HTTP outbound request or any allowed payload
@@ -127,6 +130,7 @@ public client isolated class Client {
     } external;
 
     # Create a new resource or submit data to a resource for processing.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + message - An HTTP outbound request or any allowed payload
@@ -158,6 +162,7 @@ public client isolated class Client {
     }
 
     # The client resource function to send HTTP PUT requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + message - An HTTP outbound request or any allowed payload
@@ -179,6 +184,7 @@ public client isolated class Client {
     } external;
 
     # Create a new resource or replace a representation of a specified resource.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + message - An HTTP outbound request or any allowed payload
@@ -210,6 +216,7 @@ public client isolated class Client {
     }
 
     # The client resource function to send HTTP DELETE requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + message - An optional HTTP outbound request or any allowed payload
@@ -231,6 +238,7 @@ public client isolated class Client {
     } external;
 
     # Remove a specified resource from an HTTP endpoint.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + message - An optional HTTP outbound request message or any allowed payload
@@ -262,6 +270,7 @@ public client isolated class Client {
     }
 
     # The client resource function to send HTTP PATCH requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + message - An HTTP outbound request or any allowed payload
@@ -283,6 +292,7 @@ public client isolated class Client {
     } external;
 
     # Partially update an existing resource in an HTTP endpoint.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + message - An HTTP outbound request or any allowed payload
@@ -314,6 +324,7 @@ public client isolated class Client {
     }
 
     # The client resource function to send HTTP HEAD requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + headers - The entity headers
@@ -326,6 +337,7 @@ public client isolated class Client {
     } external;
 
     # Get the metadata of a resource in the form of headers without the body. Often used for testing the resource existence or finding recent modifications.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Resource path
     # + headers - The entity headers
@@ -340,6 +352,7 @@ public client isolated class Client {
     }
 
     # The client resource function to send HTTP OPTIONS requests to HTTP endpoints.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + headers - The entity headers
@@ -359,6 +372,7 @@ public client isolated class Client {
     } external;
 
     # Get the communication options for a specified resource.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + headers - The entity headers
@@ -386,6 +400,7 @@ public client isolated class Client {
     }
 
     # Send a request using any HTTP method. Can be used to invoke the endpoint with a custom or less common HTTP method.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + httpVerb - HTTP verb value
     # + path - Resource path
@@ -419,6 +434,7 @@ public client isolated class Client {
     }
 
     # Forward an incoming request to another endpoint using the same HTTP method. Can be used in proxy or gateway scenarios.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + path - Request path
     # + request - An HTTP inbound request message
@@ -457,6 +473,7 @@ public client isolated class Client {
     }
 
     # Get the response from a previously submitted asynchronous request. Can be used after calling `submit()` action to retrieve the actual response.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + httpFuture - The `http:HttpFuture` related to a previous asynchronous invocation
     # + return - An `http:Response` message or else an `http: ClientError` if the invocation fails
@@ -488,6 +505,7 @@ public client isolated class Client {
     }
 
     # Get the actual response data from a server push promise. Can be used to receive resources that the server proactively sends.
+    # The body of a returned `http:Response` must be read, bound, or released with `discardBody()`.
     #
     # + promise - The related `http:PushPromise`
     # + return - A promised `http:Response` message or else an `http:ClientError` if the invocation fails

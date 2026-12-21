@@ -389,6 +389,15 @@ public class Response {
         }
     }
 
+    # Discards the body of a received response that is not going to be read, so that its buffers are released and the
+    # connection can be reused. The body of a received response must be read, bound to a type, or discarded. Over HTTP/2,
+    # the stream is reset, so that the server stops sending the body. Reading the body afterwards returns an error, and a
+    # byte stream already obtained ends. This does nothing for a response created by the application, for a body that
+    # has already been read, or for a body that is being forwarded.
+    public isolated function discardBody() {
+        externDiscardResBody(self);
+    }
+
     # Sets a `json` as the payload. If the content-type header is not set then this method set content-type
     # headers with the default content-type, which is `application/json`. Any existing content-type can be
     # overridden by passing the content-type as an optional parameter.
@@ -685,6 +694,11 @@ isolated function externGetResEntityWithBodyAndWithoutHeaders(Response response)
 @java:Method {
     'class: "io.ballerina.stdlib.http.api.nativeimpl.ExternResponse",
     name: "getEntityWithBodyAndWithoutHeaders"
+} external;
+
+isolated function externDiscardResBody(Response response) = @java:Method {
+    'class: "io.ballerina.stdlib.http.api.nativeimpl.ExternResponse",
+    name: "discardBody"
 } external;
 
 // HTTP header related external functions
