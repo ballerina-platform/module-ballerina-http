@@ -12,9 +12,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - [Add a message, a hint and metadata to each static code analysis rule, and name the code of each issue with scan tool 1.0.0 or later](https://github.com/ballerina-platform/module-ballerina-http/pull/2820)
 - [Add the `failedBodyReleaseDelay` configurable, which releases the data of a failed response or request body that nobody reads; by default (`-1`) it is not released](https://github.com/ballerina-platform/ballerina-library/issues/9959)
 
+### Changed
+
+- [An HTTP/1.1 listener now compresses responses only with `gzip` or `deflate`, as the HTTP/2 listener does; previously it also negotiated `snappy`, and `zstd` or `br` when `zstd-jni` or `brotli4j` was on the classpath, so `Accept-Encoding: *` is now answered with `gzip` instead of `snappy`](https://github.com/ballerina-platform/ballerina-library/issues/10113)
+
 ### Fixed
 
 - [Fix the client and the listener not releasing the body buffers already received when a message fails part-way, such as a backend closing the connection mid-response or a client disconnecting mid-request, while the payload is read as a whole (for example by binding to `json`), which could pin the direct memory until a restart, report a response body that cannot be decoded, such as one with a malformed chunk, as a failed body and no longer as a complete, truncated one, and release the data of a failed body that nobody reads when `failedBodyReleaseDelay` is set](https://github.com/ballerina-platform/ballerina-library/issues/9959)
+- [Fix the GraalVM native build failing with a `ZstdOptions` object in the image heap when the package also depends on a library that bundles `zstd-jni`, such as `ballerinax/postgresql` through `ballerinax/cdc`](https://github.com/ballerina-platform/ballerina-library/issues/10113)
 
 ## [2.18.3] - 2026-11-23
 

@@ -1,6 +1,7 @@
 package io.ballerina.stdlib.http.transport.contractimpl.listener;
 
 import io.netty.channel.ChannelHandlerContext;
+import io.netty.handler.codec.compression.StandardCompressionOptions;
 import io.netty.handler.codec.http.HttpContentCompressor;
 import io.netty.handler.codec.http.HttpHeaderNames;
 import io.netty.handler.codec.http.HttpMethod;
@@ -17,7 +18,8 @@ public class CustomHttpContentCompressor extends HttpContentCompressor {
     private HttpMethod method;
 
     public CustomHttpContentCompressor() {
-        super();
+        // Pin the codecs so the negotiated encodings match HTTP/2 and do not depend on optional jars like zstd-jni.
+        super(0, StandardCompressionOptions.gzip(), StandardCompressionOptions.deflate());
     }
 
     @Override

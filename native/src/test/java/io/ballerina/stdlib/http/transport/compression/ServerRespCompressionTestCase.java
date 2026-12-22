@@ -94,6 +94,18 @@ public class ServerRespCompressionTestCase {
         assertNull(httpResponse.headers().get(HttpHeaderNames.CONTENT_ENCODING));
     }
 
+    @Test
+    public void testRespCompressionNegotiatesOnlyGzipOrDeflate() {
+        whenLargeReqWithAcceptEncodingIsSent("*");
+        thenRespShouldContainHeaderValue(Constants.ENCODING_GZIP);
+
+        whenLargeReqWithAcceptEncodingIsSent("snappy, gzip");
+        thenRespShouldContainHeaderValue(Constants.ENCODING_GZIP);
+
+        whenLargeReqWithAcceptEncodingIsSent("br, zstd, snappy");
+        assertNull(httpResponse.headers().get(HttpHeaderNames.CONTENT_ENCODING));
+    }
+
     @AfterClass
     public void cleanUp() throws ServerConnectorException {
         serverConnector.stop();
@@ -144,6 +156,14 @@ public class ServerRespCompressionTestCase {
         httpRequest = new DefaultFullHttpRequest(HttpVersion.HTTP_1_1,
                                                  HttpMethod.POST, "/", getContent(TestUtil.largeEntity));
         httpRequest.headers().set(HttpHeaderNames.ACCEPT_ENCODING, Constants.ENCODING_DEFLATE);
+        httpResponse = httpClient.sendRequest(httpRequest);
+    }
+
+    private void whenLargeReqWithAcceptEncodingIsSent(String acceptEncoding) {
+        httpClient = new HttpClient(TestUtil.TEST_HOST, TestUtil.SERVER_CONNECTOR_PORT);
+        httpRequest = new DefaultFullHttpRequest(HttpVersion.HTTP_1_1,
+                                                 HttpMethod.POST, "/", getContent(TestUtil.largeEntity));
+        httpRequest.headers().set(HttpHeaderNames.ACCEPT_ENCODING, acceptEncoding);
         httpResponse = httpClient.sendRequest(httpRequest);
     }
 
