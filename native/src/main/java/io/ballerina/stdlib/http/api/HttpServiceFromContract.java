@@ -62,7 +62,7 @@ public class HttpServiceFromContract extends HttpService {
             Object basePathFromAnnotation = serviceConfig.get(HttpConstants.ANN_CONFIG_BASE_PATH);
             if (Objects.nonNull(basePathFromAnnotation)) {
                 // The dispatcher compares with the normalized request path, so the base path must be in that form too
-                this.setBasePath(URIUtil.normalizeRequestPath(basePathFromAnnotation.toString()));
+                this.setBasePath(URIUtil.normalizeUnicodePath(basePathFromAnnotation.toString()));
             }
         }
         super.populateServiceConfig(serviceConfig);

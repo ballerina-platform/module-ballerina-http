@@ -378,6 +378,17 @@ public final class URIUtil {
         return sb.toString();
     }
 
+    /**
+     * Normalizes a path that comes from a Ballerina string, such as the base path of a service contract. The
+     * characters are real Unicode ones, unlike the bytes of a request line, so they are encoded as UTF-8 first.
+     *
+     * @param path the path as a string
+     * @return the path in the form of a normalized request path
+     */
+    public static String normalizeUnicodePath(String path) {
+        return normalizeRequestPath(new String(path.getBytes(StandardCharsets.UTF_8), StandardCharsets.ISO_8859_1));
+    }
+
     private static boolean isPercentEscape(String path, int index) {
         return path.charAt(index) == '%' && index + 2 < path.length()
                 && Character.digit(path.charAt(index + 1), 16) >= 0

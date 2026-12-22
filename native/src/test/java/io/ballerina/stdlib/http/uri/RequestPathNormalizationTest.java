@@ -58,6 +58,15 @@ public class RequestPathNormalizationTest {
         assertEquals(URIUtil.normalizeRequestPath(path), expected);
     }
 
+    @Test(description = "A path from a Ballerina string is encoded as UTF-8, so it matches the request bytes")
+    public void testNormalizeUnicodePath() {
+        assertEquals(URIUtil.normalizeUnicodePath("/b\u00e9"), "/b%C3%A9");
+        assertEquals(URIUtil.normalizeUnicodePath("/b\u00e9"), URIUtil.normalizeRequestPath("/b\u00c3\u00a9"));
+        assertEquals(URIUtil.normalizeUnicodePath("/\u20ac/x"), "/%E2%82%AC/x");
+        assertEquals(URIUtil.normalizeUnicodePath("//store/%c3%a9"), "/store/%C3%A9");
+        assertEquals(URIUtil.normalizeUnicodePath("/store"), "/store");
+    }
+
     @Test(description = "Matrix parameters are stored under the path without empty segments")
     public void testMatrixParamKeysIgnoreEmptySegments() {
         for (String path : new String[]{"/mx/t/john;age=10/u", "//mx/t/john;age=10/u", "/mx//t/john;age=10/u"}) {
