@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Changed
 
 - [A `map<anydata>` or a record payload (including the body of an `http:StatusCodeResponse` and of an error relayed from a backend) of a response or a request with an XML media type, such as `application/xml`, is now serialized as XML instead of JSON. A payload which cannot be represented as XML, such as a map with a key that is not a valid XML name, now results in a `500` response](https://github.com/ballerina-platform/ballerina-library/issues/9527)
+- [An HTTP/1.1 listener now compresses responses only with `gzip` or `deflate`, as the HTTP/2 listener does; previously it also negotiated `snappy`, and `zstd` or `br` when `zstd-jni` or `brotli4j` was on the classpath, so `Accept-Encoding: *` is now answered with `gzip` instead of `snappy`](https://github.com/ballerina-platform/ballerina-library/issues/10113)
 
 ### Fixed
 
@@ -57,6 +58,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - [Fix the listener setting the process-wide `jdk.tls.namedGroups` system property; when that property is unset, the default named groups are now applied to every TLS listener and client, per SSL context on OpenSSL and per connection on other engines](https://github.com/ballerina-platform/ballerina-library/issues/9551)
 - [Fix a `gracefulStop()` or `immediateStop()` that runs while the listener is binding its port leaving the port open, and a listener or connector start leaking resources or panicking when the bind fails early](https://github.com/ballerina-platform/ballerina-library/issues/9550)
 - [Fix `maxPipelinedRequests` allowing one request more than configured, and the HTTP/2 listener settings being accepted with values that cannot work](https://github.com/ballerina-platform/ballerina-library/issues/9552)
+- [Fix the GraalVM native build failing with a `ZstdOptions` object in the image heap when the package also depends on a library that bundles `zstd-jni`, such as `ballerinax/postgresql` through `ballerinax/cdc`](https://github.com/ballerina-platform/ballerina-library/issues/10113)
 - [Fix the pooled buffers of an inbound body never being released when the body fails part-way while it is read as a whole (`json`, `xml`, `string`, `byte[]` and `@http:Payload`), or when parsing a complete body fails before its end](https://github.com/ballerina-platform/ballerina-library/issues/9959)
 - [Fix the content that arrives for an inbound body after the body failed, or that is queued behind the end of the body, never being released](https://github.com/ballerina-platform/ballerina-library/issues/10079)
 
