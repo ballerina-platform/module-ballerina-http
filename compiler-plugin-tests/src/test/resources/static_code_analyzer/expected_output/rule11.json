@@ -1,0 +1,247 @@
+[
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 31,
+      "endLine": 34,
+      "startColumn": 33,
+      "endColumn": 14,
+      "startOffset": 984,
+      "length": 85,
+      "snippet": "{\n                issuer: \"wso2\",\n                audience: \"ballerina\"\n            }"
+    },
+    "rule": {
+      "id": "ballerina/http:11",
+      "numericId": 11,
+      "name": "JSON Web Token validators should verify the signature, issuer and audience",
+      "description": "A JSON Web Token validator omits signature, issuer or audience verification.",
+      "details": "`signatureConfig`, `issuer` and `audience` are optional, and leaving one out removes a check rather than applying a safe default. Without `signatureConfig` any self-signed token is accepted; without `issuer` or `audience` a token genuinely issued for another service is accepted.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-11",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "jwt",
+        "auth"
+      ],
+      "standards": {
+        "cwe": [
+          347
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule11/service.bal",
+    "message": "The JWT validator does not set `signatureConfig`, so it skips that check.",
+    "hint": "Set `signatureConfig` in the JWT validator configuration.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "26d6d85c0cbf8677bc28bae146259deb:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 49,
+      "endLine": 54,
+      "startColumn": 33,
+      "endColumn": 14,
+      "startOffset": 1404,
+      "length": 159,
+      "snippet": "{\n                signatureConfig: {\n                    certFile: \"/path/to/public.crt\"\n                },\n                audience: \"ballerina\"\n            }"
+    },
+    "rule": {
+      "id": "ballerina/http:11",
+      "numericId": 11,
+      "name": "JSON Web Token validators should verify the signature, issuer and audience",
+      "description": "A JSON Web Token validator omits signature, issuer or audience verification.",
+      "details": "`signatureConfig`, `issuer` and `audience` are optional, and leaving one out removes a check rather than applying a safe default. Without `signatureConfig` any self-signed token is accepted; without `issuer` or `audience` a token genuinely issued for another service is accepted.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-11",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "jwt",
+        "auth"
+      ],
+      "standards": {
+        "cwe": [
+          347
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule11/service.bal",
+    "message": "The JWT validator does not set `issuer`, so it skips that check.",
+    "hint": "Set `issuer` in the JWT validator configuration.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "26d6d85c0cbf8677bc28bae146259deb:2"
+    }
+  },
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 69,
+      "endLine": 74,
+      "startColumn": 33,
+      "endColumn": 14,
+      "startOffset": 1869,
+      "length": 152,
+      "snippet": "{\n                signatureConfig: {\n                    certFile: \"/path/to/public.crt\"\n                },\n                issuer: \"wso2\"\n            }"
+    },
+    "rule": {
+      "id": "ballerina/http:11",
+      "numericId": 11,
+      "name": "JSON Web Token validators should verify the signature, issuer and audience",
+      "description": "A JSON Web Token validator omits signature, issuer or audience verification.",
+      "details": "`signatureConfig`, `issuer` and `audience` are optional, and leaving one out removes a check rather than applying a safe default. Without `signatureConfig` any self-signed token is accepted; without `issuer` or `audience` a token genuinely issued for another service is accepted.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-11",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "jwt",
+        "auth"
+      ],
+      "standards": {
+        "cwe": [
+          347
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule11/service.bal",
+    "message": "The JWT validator does not set `audience`, so it skips that check.",
+    "hint": "Set `audience` in the JWT validator configuration.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "26d6d85c0cbf8677bc28bae146259deb:3"
+    }
+  },
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 110,
+      "endLine": 110,
+      "startColumn": 33,
+      "endColumn": 35,
+      "startOffset": 2858,
+      "length": 2,
+      "snippet": "{}"
+    },
+    "rule": {
+      "id": "ballerina/http:11",
+      "numericId": 11,
+      "name": "JSON Web Token validators should verify the signature, issuer and audience",
+      "description": "A JSON Web Token validator omits signature, issuer or audience verification.",
+      "details": "`signatureConfig`, `issuer` and `audience` are optional, and leaving one out removes a check rather than applying a safe default. Without `signatureConfig` any self-signed token is accepted; without `issuer` or `audience` a token genuinely issued for another service is accepted.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-11",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "jwt",
+        "auth"
+      ],
+      "standards": {
+        "cwe": [
+          347
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule11/service.bal",
+    "message": "The JWT validator does not set `signatureConfig`, `issuer` or `audience`, so it skips those checks.",
+    "hint": "Set `signatureConfig`, `issuer` and `audience` in the JWT validator configuration.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "097f9023e39c0fc811100ee2fb65b0ad:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "service.bal",
+      "startLine": 123,
+      "endLine": 126,
+      "startColumn": 17,
+      "endColumn": 6,
+      "startOffset": 3195,
+      "length": 61,
+      "snippet": "{\n        issuer: \"wso2\",\n        audience: \"ballerina\"\n    }"
+    },
+    "rule": {
+      "id": "ballerina/http:11",
+      "numericId": 11,
+      "name": "JSON Web Token validators should verify the signature, issuer and audience",
+      "description": "A JSON Web Token validator omits signature, issuer or audience verification.",
+      "details": "`signatureConfig`, `issuer` and `audience` are optional, and leaving one out removes a check rather than applying a safe default. Without `signatureConfig` any self-signed token is accepted; without `issuer` or `audience` a token genuinely issued for another service is accepted.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-11",
+      "severity": "HIGH",
+      "tags": [
+        "http",
+        "jwt",
+        "auth"
+      ],
+      "standards": {
+        "cwe": [
+          347
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "EASY",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "service.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule11/service.bal",
+    "message": "The JWT validator does not set `signatureConfig`, so it skips that check.",
+    "hint": "Set `signatureConfig` in the JWT validator configuration.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "9cb79963fbf9ca2da3041cd97d9045d9:1"
+    }
+  }
+]

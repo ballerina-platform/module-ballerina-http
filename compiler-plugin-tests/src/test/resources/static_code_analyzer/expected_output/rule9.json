@@ -1,0 +1,345 @@
+[
+  {
+    "location": {
+      "filePath": "cookie.bal",
+      "startLine": 22,
+      "endLine": 22,
+      "startColumn": 12,
+      "endColumn": 37,
+      "startOffset": 772,
+      "length": 25,
+      "snippet": "new (\"session\", \"abc123\")"
+    },
+    "rule": {
+      "id": "ballerina/http:9",
+      "numericId": 9,
+      "name": "Cookies should be created with the \"secure\" and \"httpOnly\" flags",
+      "description": "A cookie is created without both the secure and httpOnly flags set.",
+      "details": "Both flags default to `false`. Without `secure` a cookie is also sent over plaintext HTTP, where anyone on the path can read it; without `httpOnly` it is readable from JavaScript, turning any cross-site scripting flaw into session theft.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-9",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "cookie"
+      ],
+      "standards": {
+        "cwe": [
+          614,
+          1004
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "cookie.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule9/cookie.bal",
+    "message": "The cookie is created without enabling `secure` or `httpOnly`.",
+    "hint": "Set `secure` and `httpOnly` of the cookie to `true`.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "c03301ca385570459c1f62a00f09e335:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "cookie.bal",
+      "startLine": 27,
+      "endLine": 27,
+      "startColumn": 47,
+      "endColumn": 52,
+      "startOffset": 939,
+      "length": 5,
+      "snippet": "false"
+    },
+    "rule": {
+      "id": "ballerina/http:9",
+      "numericId": 9,
+      "name": "Cookies should be created with the \"secure\" and \"httpOnly\" flags",
+      "description": "A cookie is created without both the secure and httpOnly flags set.",
+      "details": "Both flags default to `false`. Without `secure` a cookie is also sent over plaintext HTTP, where anyone on the path can read it; without `httpOnly` it is readable from JavaScript, turning any cross-site scripting flaw into session theft.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-9",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "cookie"
+      ],
+      "standards": {
+        "cwe": [
+          614,
+          1004
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "cookie.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule9/cookie.bal",
+    "message": "The cookie is created with `secure` set to `false`.",
+    "hint": "Set `secure` of the cookie to `true`.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "6931005ab1e5c049905b3e5200c493cd:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "cookie.bal",
+      "startLine": 34,
+      "endLine": 34,
+      "startColumn": 19,
+      "endColumn": 24,
+      "startOffset": 1169,
+      "length": 5,
+      "snippet": "false"
+    },
+    "rule": {
+      "id": "ballerina/http:9",
+      "numericId": 9,
+      "name": "Cookies should be created with the \"secure\" and \"httpOnly\" flags",
+      "description": "A cookie is created without both the secure and httpOnly flags set.",
+      "details": "Both flags default to `false`. Without `secure` a cookie is also sent over plaintext HTTP, where anyone on the path can read it; without `httpOnly` it is readable from JavaScript, turning any cross-site scripting flaw into session theft.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-9",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "cookie"
+      ],
+      "standards": {
+        "cwe": [
+          614,
+          1004
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "cookie.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule9/cookie.bal",
+    "message": "The cookie is created with `httpOnly` set to `false`.",
+    "hint": "Set `httpOnly` of the cookie to `true`.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "a2b1d9e6dc755101a1f636e0374884bf:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "cookie.bal",
+      "startLine": 40,
+      "endLine": 40,
+      "startColumn": 12,
+      "endColumn": 52,
+      "startOffset": 1327,
+      "length": 40,
+      "snippet": "new (\"session\", \"abc123\", secure = true)"
+    },
+    "rule": {
+      "id": "ballerina/http:9",
+      "numericId": 9,
+      "name": "Cookies should be created with the \"secure\" and \"httpOnly\" flags",
+      "description": "A cookie is created without both the secure and httpOnly flags set.",
+      "details": "Both flags default to `false`. Without `secure` a cookie is also sent over plaintext HTTP, where anyone on the path can read it; without `httpOnly` it is readable from JavaScript, turning any cross-site scripting flaw into session theft.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-9",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "cookie"
+      ],
+      "standards": {
+        "cwe": [
+          614,
+          1004
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "cookie.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule9/cookie.bal",
+    "message": "The cookie is created without setting `httpOnly`.",
+    "hint": "Set `httpOnly` of the cookie to `true`.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "3b60cae6104553975d14b08dd91c8eb1:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "cookie.bal",
+      "startLine": 55,
+      "endLine": 55,
+      "startColumn": 38,
+      "endColumn": 53,
+      "startOffset": 1818,
+      "length": 15,
+      "snippet": "declaredOptions"
+    },
+    "rule": {
+      "id": "ballerina/http:9",
+      "numericId": 9,
+      "name": "Cookies should be created with the \"secure\" and \"httpOnly\" flags",
+      "description": "A cookie is created without both the secure and httpOnly flags set.",
+      "details": "Both flags default to `false`. Without `secure` a cookie is also sent over plaintext HTTP, where anyone on the path can read it; without `httpOnly` it is readable from JavaScript, turning any cross-site scripting flaw into session theft.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-9",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "cookie"
+      ],
+      "standards": {
+        "cwe": [
+          614,
+          1004
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "cookie.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule9/cookie.bal",
+    "message": "The cookie is created with `httpOnly` set to `false`.",
+    "hint": "Set `httpOnly` of the cookie to `true`.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "9aee9553735ce69bb36b47d71481b62e:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "cookie.bal",
+      "startLine": 65,
+      "endLine": 65,
+      "startColumn": 47,
+      "endColumn": 52,
+      "startOffset": 2240,
+      "length": 5,
+      "snippet": "false"
+    },
+    "rule": {
+      "id": "ballerina/http:9",
+      "numericId": 9,
+      "name": "Cookies should be created with the \"secure\" and \"httpOnly\" flags",
+      "description": "A cookie is created without both the secure and httpOnly flags set.",
+      "details": "Both flags default to `false`. Without `secure` a cookie is also sent over plaintext HTTP, where anyone on the path can read it; without `httpOnly` it is readable from JavaScript, turning any cross-site scripting flaw into session theft.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-9",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "cookie"
+      ],
+      "standards": {
+        "cwe": [
+          614,
+          1004
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "cookie.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule9/cookie.bal",
+    "message": "The cookie is created without enabling `secure` or `httpOnly`.",
+    "hint": "Set `secure` and `httpOnly` of the cookie to `true`.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "cf6227c3c768eab3ba6434cd8a473597:1"
+    }
+  },
+  {
+    "location": {
+      "filePath": "cookie.bal",
+      "startLine": 72,
+      "endLine": 72,
+      "startColumn": 17,
+      "endColumn": 22,
+      "startOffset": 2455,
+      "length": 5,
+      "snippet": "false"
+    },
+    "rule": {
+      "id": "ballerina/http:9",
+      "numericId": 9,
+      "name": "Cookies should be created with the \"secure\" and \"httpOnly\" flags",
+      "description": "A cookie is created without both the secure and httpOnly flags set.",
+      "details": "Both flags default to `false`. Without `secure` a cookie is also sent over plaintext HTTP, where anyone on the path can read it; without `httpOnly` it is readable from JavaScript, turning any cross-site scripting flaw into session theft.",
+      "helpUri": "https://ballerina.io/learn/scan-rules/#ballerina-http-9",
+      "severity": "MEDIUM",
+      "tags": [
+        "http",
+        "cookie"
+      ],
+      "standards": {
+        "cwe": [
+          614,
+          1004
+        ],
+        "owasp": [
+          {
+            "year": 2025,
+            "categories": [
+              7
+            ]
+          }
+        ]
+      },
+      "remediationEffort": "TRIVIAL",
+      "ruleKind": "VULNERABILITY"
+    },
+    "source": "BUILT_IN",
+    "fileName": "cookie.bal",
+    "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule9/cookie.bal",
+    "message": "The cookie is created with `secure` set to `false`.",
+    "hint": "Set `secure` of the cookie to `true`.",
+    "partialFingerprints": {
+      "ballerinaScanHash/v1": "26b88e598f513663b78b780878a32dc0:1"
+    }
+  }
+]

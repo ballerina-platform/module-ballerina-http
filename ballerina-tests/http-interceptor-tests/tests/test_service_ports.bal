@@ -69,3 +69,4 @@ const int preReadLaxPayloadBindingTestPort = 9681;
 const int preReadJsonPayloadBindingTestPort = 9682;
 const int preReadXmlPayloadBindingTestPort = 9683;
 const int preReadBinaryPayloadBindingTestPort = 9684;
+const int bodyReleaseTestPort = 9656;
