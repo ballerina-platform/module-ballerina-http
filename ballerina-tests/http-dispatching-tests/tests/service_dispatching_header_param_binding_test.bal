@@ -78,6 +78,11 @@ service /headerparamservice on HeaderBindingEP {
     }
 }
 
+public type DefaultableHeaders record {|
+    string x\-default\-id;
+    int x\-default\-count;
+|};
+
 public type RateLimitHeaders record {|
     string x\-rate\-limit\-id;
     int? x\-rate\-limit\-remaining;
@@ -118,6 +123,9 @@ public type ReadonlyTypeHeaders record {|
 |};
 
 service /headerRecord on HeaderBindingEP {
+    resource function get defaultableRecord(@http:Header DefaultableHeaders h = {x\-default\-id: "default", x\-default\-count: 7})
+            returns string => h.x\-default\-id + ":" + h.x\-default\-count.toString();
+
     resource function get rateLimitHeaders(@http:Header RateLimitHeaders rateLimitHeaders) returns json {
         return {
             header1: rateLimitHeaders.x\-rate\-limit\-id,
@@ -672,6 +680,26 @@ function testHeaderRecordOfPureTypeHeaders() returns error? {
     common:assertJsonValue(response, "header8", [true, false]);
 }
 
+// Header values have no float syntax rule, so a float header keeps binding as before, e.g. with a leading zero
+@test:Config {}
+function testHeaderFloatsWithLeadingZeros() returns error? {
+    json response = check headerBindingClient->get("/headerRecord/ofOtherPureHeaders",
+        {
+        "sid": "dwqfec",
+        "fid": "01.5",
+        "did": "2.8",
+        "bid": "true",
+        "iid": "23",
+        "said": ["dwqfec"],
+        "iaid": ["23"],
+        "faid": ["02.5", "3.5"],
+        "daid": ["2.8"],
+        "baid": ["true"]
+    });
+    common:assertJsonValue(response, "header2", 1.5d);
+    common:assertJsonValue(response, "header6", [2.5d, 3.5d]);
+}
+
 @test:Config {}
 function testHeaderRecordOfPureTypeHeadersNegative() returns error? {
     json|error response = headerBindingClient->get("/headerRecord/ofOtherPureHeaders",
@@ -775,4 +803,18 @@ function userAgentHeaderBindingTest() returns error? {
 
     response = check headerBindingClient->get("/headerRecord/userAgentWithRequest", {"user-agent": "slbeta4"});
     common:assertJsonValue(response, "hello", "slbeta4");
+}
+
+// The default of a record header parameter is used when none of its headers is in the request
+@test:Config {}
+function testDefaultOfARecordHeaderParam() returns error? {
+    string response = check headerBindingClient->get("/headerRecord/defaultableRecord");
+    test:assertEquals(response, "default:7");
+
+    response = check headerBindingClient->get("/headerRecord/defaultableRecord", {"x-default-id": "a", "x-default-count": "3"});
+    test:assertEquals(response, "a:3");
+
+    // Some of the headers are in the request, so the record is bound from them and the missing one is an error
+    http:Response res = check headerBindingClient->get("/headerRecord/defaultableRecord", {"x-default-id": "a"});
+    test:assertEquals(res.statusCode, 400);
 }

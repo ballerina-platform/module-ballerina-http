@@ -103,6 +103,8 @@ service /xmlService on xmlRecordBindingEP {
         return {kind: "PurchaseOrder", value: payload.id + ":" + payload.qty.toString()};
     }
 
+    resource function post xmlText(xml payload) returns string => payload.data();
+
     resource function post readonlyOrder(PurchaseOrder & readonly payload) returns XmlResponseBody {
         return {kind: "PurchaseOrder", value: payload.id + ":" + payload.qty.toString() + ":" + payload.isReadOnly().toString()};
     }
@@ -384,6 +386,22 @@ function testXmlInboundRecordBindingWithCharset() returns error? {
     http:Response res = check postXml("/xmlService/order", "<PurchaseOrder><id>A1</id><qty>2</qty></PurchaseOrder>",
         "application/xml; charset=utf-8");
     check assertBody(res, "PurchaseOrder", "A1:2");
+}
+
+// The charset of the request media type is used to decode an XML payload (0xE9 is é in ISO-8859-1).
+@test:Config {}
+function testXmlInboundPayloadWithLatin1Charset() returns error? {
+    byte[] body = [...("<PurchaseOrder><id>caf").toBytes(), 0xE9, ..."</id><qty>3</qty></PurchaseOrder>".toBytes()];
+    http:Request req = new;
+    req.setBinaryPayload(body, "application/xml; charset=ISO-8859-1");
+    http:Response res = check xmlRecordBindingClient->post("/xmlService/order", req);
+    check assertBody(res, "PurchaseOrder", "café:3");
+
+    byte[] xmlBody = [...("<a>caf").toBytes(), 0xE9, ..."</a>".toBytes()];
+    req = new;
+    req.setBinaryPayload(xmlBody, "application/xml; charset=ISO-8859-1");
+    res = check xmlRecordBindingClient->post("/xmlService/xmlText", req);
+    test:assertEquals(check res.getTextPayload(), "café");
 }
 
 @test:Config {}

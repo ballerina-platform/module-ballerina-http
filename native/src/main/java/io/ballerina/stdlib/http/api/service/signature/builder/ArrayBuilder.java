@@ -30,10 +30,17 @@ import io.ballerina.runtime.api.values.BObject;
  */
 public class ArrayBuilder extends AbstractPayloadBuilder {
     private final Type payloadType;
+    private final Type declaredType;
     private final boolean laxDataBinding;
 
-    public ArrayBuilder(Type payloadType, boolean laxDataBinding) {
+    /**
+     * @param payloadType  the array type, used to select the binary handling
+     * @param declaredType the declared type of the parameter, kept for the JSON conversion so that e.g. `int[]?`
+     *                     accepts `null`
+     */
+    public ArrayBuilder(Type payloadType, Type declaredType, boolean laxDataBinding) {
         this.payloadType = payloadType;
+        this.declaredType = declaredType;
         this.laxDataBinding = laxDataBinding;
     }
 
@@ -43,6 +50,6 @@ public class ArrayBuilder extends AbstractPayloadBuilder {
         if (elementType.getTag() == TypeTags.BYTE_TAG) {
             return new BinaryPayloadBuilder(payloadType).getValue(entity, readonly);
         }
-        return new JsonPayloadBuilder(payloadType, laxDataBinding).getValue(entity, readonly);
+        return new JsonPayloadBuilder(declaredType, laxDataBinding).getValue(entity, readonly);
     }
 }

@@ -19,6 +19,7 @@
 package io.ballerina.stdlib.http.api.service.signature.builder;
 
 import io.ballerina.runtime.api.types.ArrayType;
+import io.ballerina.runtime.api.types.FiniteType;
 import io.ballerina.runtime.api.types.MapType;
 import io.ballerina.runtime.api.types.Type;
 import io.ballerina.runtime.api.types.TypeTags;
@@ -26,6 +27,7 @@ import io.ballerina.runtime.api.types.TypedescType;
 import io.ballerina.runtime.api.types.UnionType;
 import io.ballerina.runtime.api.utils.TypeUtils;
 import io.ballerina.runtime.api.values.BObject;
+import io.ballerina.runtime.api.values.BString;
 import io.ballerina.runtime.api.values.BTypedesc;
 import io.ballerina.stdlib.mime.util.HeaderUtil;
 
@@ -35,10 +37,16 @@ import java.util.Locale;
 import static io.ballerina.runtime.api.types.TypeTags.ARRAY_TAG;
 import static io.ballerina.runtime.api.types.TypeTags.BYTE_ARRAY_TAG;
 import static io.ballerina.runtime.api.types.TypeTags.BYTE_TAG;
+import static io.ballerina.runtime.api.types.TypeTags.CHAR_STRING_TAG;
+import static io.ballerina.runtime.api.types.TypeTags.FINITE_TYPE_TAG;
 import static io.ballerina.runtime.api.types.TypeTags.MAP_TAG;
 import static io.ballerina.runtime.api.types.TypeTags.NULL_TAG;
 import static io.ballerina.runtime.api.types.TypeTags.STRING_TAG;
+import static io.ballerina.runtime.api.types.TypeTags.XML_COMMENT_TAG;
+import static io.ballerina.runtime.api.types.TypeTags.XML_ELEMENT_TAG;
+import static io.ballerina.runtime.api.types.TypeTags.XML_PI_TAG;
 import static io.ballerina.runtime.api.types.TypeTags.XML_TAG;
+import static io.ballerina.runtime.api.types.TypeTags.XML_TEXT_TAG;
 
 /**
  * The abstract class to build and convert the payload based on the content-type header. If the content type is not
@@ -77,14 +85,45 @@ public abstract class AbstractPayloadBuilder {
         return baseType.matches(XML_PATTERN);
     }
 
+    /**
+     * Checks whether a request with the content type is bound as text, which is the case for `text/plain` and
+     * `application/x-www-form-urlencoded`.
+     *
+     * @param contentType the content type of the request
+     * @return true if the payload is bound as text
+     */
+    public static boolean isTextMediaType(String contentType) {
+        if (contentType == null || contentType.isEmpty()) {
+            return false;
+        }
+        String baseType = HeaderUtil.getHeaderValue(contentType.toLowerCase(Locale.getDefault()).trim());
+        return baseType.matches(TEXT_PATTERN) || baseType.matches(URL_ENCODED_PATTERN);
+    }
+
+    /**
+     * Checks whether a text or binary payload of a request that was read earlier is JSON text, which is the case for
+     * a JSON media type and for a media type that has no builder of its own (the type of the parameter decides then).
+     *
+     * @param contentType the content type of the request
+     * @return true if the payload is JSON text
+     */
+    public static boolean isJsonOrUnknownMediaType(String contentType) {
+        if (contentType == null || contentType.isEmpty()) {
+            return true;
+        }
+        String baseType = HeaderUtil.getHeaderValue(contentType.toLowerCase(Locale.getDefault()).trim());
+        return baseType.matches(JSON_PATTERN) || !(baseType.matches(XML_PATTERN) || baseType.matches(TEXT_PATTERN) ||
+                baseType.matches(URL_ENCODED_PATTERN) || baseType.matches(OCTET_STREAM_PATTERN));
+    }
+
     public static AbstractPayloadBuilder getBuilder(String contentType, Type payloadType, boolean laxDataBinding) {
         if (contentType == null || contentType.isEmpty()) {
-            return getBuilderFromType(payloadType, laxDataBinding);
+            return getBuilderFromType(contentType, payloadType, laxDataBinding);
         }
         contentType = contentType.toLowerCase(Locale.getDefault()).trim();
         String baseType = HeaderUtil.getHeaderValue(contentType);
         if (baseType.matches(XML_PATTERN)) {
-            return new XmlPayloadBuilder(payloadType, laxDataBinding);
+            return new XmlPayloadBuilder(payloadType, laxDataBinding, contentType);
         } else if (baseType.matches(TEXT_PATTERN)) {
             return new StringPayloadBuilder(payloadType);
         } else if (baseType.matches(URL_ENCODED_PATTERN)) {
@@ -94,24 +133,56 @@ public abstract class AbstractPayloadBuilder {
         } else if (baseType.matches(JSON_PATTERN)) {
             return new JsonPayloadBuilder(payloadType, laxDataBinding);
         } else {
-            return getBuilderFromType(payloadType, laxDataBinding);
+            return getBuilderFromType(contentType, payloadType, laxDataBinding);
         }
     }
 
-    private static AbstractPayloadBuilder getBuilderFromType(Type payloadType, boolean laxDataBinding) {
-        switch (payloadType.getTag()) {
+    private static AbstractPayloadBuilder getBuilderFromType(String contentType, Type payloadType,
+                                                             boolean laxDataBinding) {
+        Type effectiveType = getNonNilableType(payloadType);
+        switch (effectiveType.getTag()) {
             case STRING_TAG:
+            case CHAR_STRING_TAG:
                 return new StringPayloadBuilder(payloadType);
+            case FINITE_TYPE_TAG:
+                if (isFiniteStringType((FiniteType) effectiveType)) {
+                    return new StringPayloadBuilder(payloadType);
+                }
+                return new JsonPayloadBuilder(payloadType, laxDataBinding);
             case XML_TAG:
-                return new XmlPayloadBuilder(payloadType, laxDataBinding);
+            case XML_ELEMENT_TAG:
+            case XML_COMMENT_TAG:
+            case XML_PI_TAG:
+            case XML_TEXT_TAG:
+                return new XmlPayloadBuilder(payloadType, laxDataBinding, contentType);
             case ARRAY_TAG:
-                return new ArrayBuilder(payloadType, laxDataBinding);
+                return new ArrayBuilder(effectiveType, payloadType, laxDataBinding);
             default:
                 return new JsonPayloadBuilder(payloadType, laxDataBinding);
         }
     }
 
-    public static boolean isSubtypeOfAllowedType(Type payloadType, int targetTypeTag) {
+    // Looks through the type references and a union of one type and `()`, e.g. `string?` gives `string`.
+    public static Type getNonNilableType(Type type) {
+        Type impliedType = TypeUtils.getImpliedType(type);
+        if (impliedType.getTag() == TypeTags.UNION_TAG) {
+            List<Type> nonNilMembers = ((UnionType) impliedType).getMemberTypes().stream()
+                    .filter(memberType -> TypeUtils.getImpliedType(memberType).getTag() != NULL_TAG).toList();
+            if (nonNilMembers.size() == 1) {
+                return getNonNilableType(nonNilMembers.get(0));
+            }
+        }
+        return impliedType;
+    }
+
+    private static boolean isFiniteStringType(FiniteType finiteType) {
+        return !finiteType.getValueSpace().isEmpty() &&
+                finiteType.getValueSpace().stream().allMatch(value -> value instanceof BString);
+    }
+
+    public static boolean isSubtypeOfAllowedType(Type type, int targetTypeTag) {
+        // Looks through type references, e.g. `Doc?` where `type Doc xml;`
+        Type payloadType = TypeUtils.getImpliedType(type);
         if (payloadType.getTag() == targetTypeTag) {
             return true;
         } else if (payloadType.getTag() == TypeTags.UNION_TAG) {

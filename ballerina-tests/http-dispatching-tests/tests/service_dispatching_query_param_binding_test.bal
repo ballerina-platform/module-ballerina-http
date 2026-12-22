@@ -135,6 +135,14 @@ service /queryparamservice on QueryBindingEP {
         return ok;
     }
 
+    resource function get flt(float f) returns string => f.toString();
+
+    resource function get flts(float[] f) returns string => f.toString();
+
+    resource function get ids(int[] ids) returns string => ids.toString();
+
+    resource function get strs(string[] s) returns string => s.toString();
+
     resource function get petsArr(Count[] count) returns http:Ok {
         http:Ok ok = {body: count[0]};
         return ok;
@@ -619,6 +627,34 @@ function testTypeReferenceQueryParamBinding() returns error? {
 }
 
 @test:Config {}
+function testDuplicateQueryValuesAreKept() returns error? {
+    http:Response response = check queryBindingClient->get("/queryparamservice/ids?ids=1,1,2");
+    common:assertTextPayload(response.getTextPayload(), "[1,1,2]");
+
+    response = check queryBindingClient->get("/queryparamservice/ids?ids=1&ids=1&ids=2");
+    common:assertTextPayload(response.getTextPayload(), "[1,1,2]");
+
+    response = check queryBindingClient->get("/queryparamservice/strs?s=b,a,b");
+    common:assertTextPayload(response.getTextPayload(), "[\"b\",\"a\",\"b\"]");
+}
+
+@test:Config {}
+function testStrictFloatQueryParamBinding() returns error? {
+    http:Response response = check queryBindingClient->get("/queryparamservice/flt?f=1.5");
+    common:assertTextPayload(response.getTextPayload(), "1.5");
+
+    response = check queryBindingClient->get("/queryparamservice/flts?f=1,2.5,3e2");
+    common:assertTextPayload(response.getTextPayload(), "[1.0,2.5,300.0]");
+
+    foreach string value in ["1.5d", "2f", "0x1p3", "NaN", "Infinity", "1_0"] {
+        response = check queryBindingClient->get("/queryparamservice/flt?f=" + value);
+        test:assertEquals(response.statusCode, 400, "Status code mismatched for " + value);
+        response = check queryBindingClient->get("/queryparamservice/flts?f=1," + value);
+        test:assertEquals(response.statusCode, 400, "Status code mismatched for " + value);
+    }
+}
+
+@test:Config {}
 function testTypeReferenceConstrainedMapQueryParamBinding() returns error? {
     map<json> jsonObj = {name: "test", value: "json"};
     string jsonEncoded = check url:encode(jsonObj.toJsonString(), "UTF-8");
@@ -780,4 +816,46 @@ function testforNegativeQueryParamterNameOverwrite() returns error? {
 
     result = check queryBindingClient->get("/queryparamservice/queryAnnotation/negative/q2?lastName=Anne");
     test:assertEquals(result, "Hello, Anne");
+}
+
+service /queryparamEscapes on QueryBindingEP {
+
+    resource function get params(http:Request req) returns json|error {
+        map<string[]> params = req.getQueryParams();
+        return params;
+    }
+
+    resource function get value/[string name](http:Request req) returns json {
+        string? v = req.getQueryParamValue(name);
+        return v is () ? "<nil>" : v;
+    }
+
+    resource function get values/[string name](http:Request req) returns json {
+        string[]? v = req.getQueryParamValues(name);
+        return v is () ? "<nil>" : v;
+    }
+}
+
+@test:Config {}
+function testGetQueryParamsWithMalformedEscapes() returns error? {
+    // query, params, value of "x", values of "x"
+    [string, json, json, json][] cases = [
+        ["x=%zz", {x: ["%zz"]}, "%zz", ["%zz"]],
+        ["x=abc%", {x: ["abc%"]}, "abc%", ["abc%"]],
+        ["x=%FF", {x: ["\u{FFFD}"]}, "\u{FFFD}", ["\u{FFFD}"]],
+        ["x=%4", {x: ["%4"]}, "%4", ["%4"]],
+        ["%zz=1", {"%zz": ["1"]}, "<nil>", "<nil>"],
+        ["%=1", {"%": ["1"]}, "<nil>", "<nil>"]
+    ];
+    foreach [string, json, json, json] [q, params, value, values] in cases {
+        http:Response r = check queryBindingClient->get("/queryparamEscapes/params?" + q);
+        test:assertEquals(r.statusCode, 200, q);
+        test:assertEquals(check r.getJsonPayload(), params, q);
+        r = check queryBindingClient->get("/queryparamEscapes/value/x?" + q);
+        test:assertEquals(r.statusCode, 200, q);
+        test:assertEquals(check r.getTextPayload(), value, q);
+        r = check queryBindingClient->get("/queryparamEscapes/values/x?" + q);
+        test:assertEquals(r.statusCode, 200, q);
+        test:assertEquals(values is string ? check r.getTextPayload() : check r.getJsonPayload(), values, q);
+    }
 }

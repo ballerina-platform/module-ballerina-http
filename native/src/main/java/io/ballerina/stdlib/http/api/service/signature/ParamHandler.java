@@ -179,7 +179,8 @@ public class ParamHandler {
                         payloadParam.init(parameterType, originalParameterTypes[index], index);
                         getParamList().add(payloadParam);
                     } else if ((headerParam = headerParams.get(paramName)) != null) {
-                        headerParam.initHeaderParam(originalParameterTypes[index], index, constraintValidation);
+                        headerParam.initHeaderParam(originalParameterTypes[index], index, constraintValidation,
+                                resource.getParameters()[index].isDefault);
                     } else {
                         createQueryParam(index, resource, originalParameterTypes[index]);
                     }
