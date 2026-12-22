@@ -354,8 +354,8 @@ public class HttpResource implements Resource {
     private void updateLinkedResources(Object[] links) {
         for (Object link : links) {
             BMap linkMap = (BMap) link;
-            String name = linkMap.getStringValue(NAME).getValue().toLowerCase(Locale.ROOT);
-            String relation = linkMap.getStringValue(RELATION).getValue().toLowerCase(Locale.ROOT);
+            String name = linkMap.getStringValue(NAME).getValue().toLowerCase(Locale.getDefault());
+            String relation = linkMap.getStringValue(RELATION).getValue().toLowerCase(Locale.getDefault());
             String method = Objects.nonNull(linkMap.getStringValue(METHOD)) ?
                             linkMap.getStringValue(METHOD).getValue().toUpperCase(Locale.ROOT) : null;
             this.addLinkedResource(new LinkedResourceInfo(name, relation, method));

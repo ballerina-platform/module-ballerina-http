@@ -327,7 +327,7 @@ public final class URIUtil {
         BMap<BString, Object> matrixParamsBMap = ValueCreator.createMapValue();
         Map<String, Map<String, String>> pathToMatrixParamMap =
                 (Map<String, Map<String, String>>) carbonMessage.getProperty(HttpConstants.MATRIX_PARAMS);
-        Map<String, String> matrixParamsMap = pathToMatrixParamMap.get(path);
+        Map<String, String> matrixParamsMap = pathToMatrixParamMap.get(normalizeRequestPath(path));
         if (matrixParamsMap != null) {
             for (Map.Entry<String, String> matrixParamEntry : matrixParamsMap.entrySet()) {
                 matrixParamsBMap.put(StringUtils.fromString(matrixParamEntry.getKey()),
@@ -423,7 +423,7 @@ public final class URIUtil {
                 String message = String.format("found a segment without a name in path '%s'", path);
                 throw HttpUtil.createHttpStatusCodeError(HttpErrorType.INTERNAL_BAD_MATRIX_PARAMS_ERROR, message);
             }
-            pathToMatrixParam = pathToMatrixParam.concat("/" + splitPathSegment[0]);
+            pathToMatrixParam = pathToMatrixParam.concat("/" + normalizeRequestPath(splitPathSegment[0]));
             Map<String, String> segmentMatrixParams = new HashMap<>();
             for (int i = 1; i < splitPathSegment.length; i++) {
                 String[] splitMatrixParam = splitPathSegment[i].split("=");

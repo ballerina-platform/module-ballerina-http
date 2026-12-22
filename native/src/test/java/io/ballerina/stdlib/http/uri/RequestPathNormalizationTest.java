@@ -68,6 +68,15 @@ public class RequestPathNormalizationTest {
         }
     }
 
+    @Test(description = "Matrix parameter keys and lookups use the upper-case form of a percent-escape")
+    public void testMatrixParamKeysAndLookupIgnoreEscapeCase() {
+        Map<String, Map<String, String>> matrixParams = new HashMap<>();
+        String result = URIUtil.extractMatrixParams("/mx/b%c3%a9;age=10", matrixParams, null);
+        assertEquals(result, "/mx/b%C3%A9");
+        assertEquals(matrixParams.get("/mx/b%C3%A9"), Map.of("age", "10"));
+        assertEquals(matrixParams.get("/mx"), Map.of());
+    }
+
     @Test(description = "The root path keeps its key")
     public void testMatrixParamKeyOfRootPath() {
         Map<String, Map<String, String>> matrixParams = new HashMap<>();
