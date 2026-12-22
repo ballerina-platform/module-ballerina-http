@@ -48,16 +48,20 @@ public class ClientFrameListener extends Http2EventAdapter {
     private static final Logger LOG = LoggerFactory.getLogger(ClientFrameListener.class);
 
     private final Http2Connection connection;
-    private final int connectionWindowSize;
+    private final int streamWindowSize;
+    private final int maxActiveStreams;
     private Http2ClientChannel http2ClientChannel;
 
     /**
-     * @param connection           the HTTP/2 connection this listener reads frames for
-     * @param connectionWindowSize the receive window to give the whole connection, matching the stream window
+     * @param connection       the HTTP/2 connection this listener reads frames for
+     * @param streamWindowSize the initial receive window of each stream
+     * @param maxActiveStreams the most requests the pool sends on the connection at once; with the server's stream
+     *                         limit it sizes the connection window (see {@link Util#connectionWindowSize})
      */
-    public ClientFrameListener(Http2Connection connection, int connectionWindowSize) {
+    public ClientFrameListener(Http2Connection connection, int streamWindowSize, int maxActiveStreams) {
         this.connection = connection;
-        this.connectionWindowSize = connectionWindowSize;
+        this.streamWindowSize = streamWindowSize;
+        this.maxActiveStreams = maxActiveStreams;
     }
 
     @Override
@@ -106,7 +110,9 @@ public class ClientFrameListener extends Http2EventAdapter {
             throws Http2Exception {
         LOG.debug("Http2FrameListenAdapter.onSettingRead()");
         // The peer's SETTINGS can only arrive after our preface has been sent, so the WINDOW_UPDATE may follow.
-        if (Util.expandConnectionWindow(connection, connectionWindowSize)) {
+        // Netty has applied the server's stream limit by now. Pushed streams are not counted: we set no limit on them.
+        int maxStreams = Math.min(maxActiveStreams, connection.local().maxActiveStreams());
+        if (Util.expandConnectionWindow(connection, Util.connectionWindowSize(streamWindowSize, maxStreams))) {
             ctx.flush();
         }
         ctx.fireChannelRead(settings);

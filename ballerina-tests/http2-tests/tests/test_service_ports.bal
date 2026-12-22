@@ -75,3 +75,5 @@ const int http_passthrough_port = 9625;
 
 const int backend_https_port = 9628;
 const int backend_http_port = 9629;
+
+const int http2ConnectionWindowTestPort = 9665;
