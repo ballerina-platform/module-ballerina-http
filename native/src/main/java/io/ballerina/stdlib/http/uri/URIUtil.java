@@ -36,10 +36,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -298,12 +296,8 @@ public final class URIUtil {
             boolean strict = isStrictParam.test(queryParamName);
             String queryParamValue = queryParam.substring(index + 1).trim();
             List<String> values = new ArrayList<>();
-            Set<String> uniqueValues = new HashSet<>();
             for (String val : queryParamValue.split(",")) {
-                String decodedValue = decodeQueryPart(val, strict);
-                if (uniqueValues.add(decodedValue)) {
-                    values.add(decodedValue);
-                }
+                values.add(decodeQueryPart(val, strict));
             }
 
             if (tempParamMap.containsKey(queryParamName) && tempParamMap.get(queryParamName) != null) {

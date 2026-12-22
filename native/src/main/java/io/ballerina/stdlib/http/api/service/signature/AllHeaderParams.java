@@ -24,6 +24,7 @@ import io.ballerina.runtime.api.utils.StringUtils;
 import io.ballerina.runtime.api.utils.ValueUtils;
 import io.ballerina.runtime.api.values.BArray;
 import io.ballerina.runtime.api.values.BMap;
+import io.ballerina.runtime.api.values.BNever;
 import io.ballerina.runtime.api.values.BString;
 import io.ballerina.stdlib.http.api.HttpConstants;
 import io.ballerina.stdlib.http.api.HttpUtil;
@@ -77,6 +78,11 @@ public class AllHeaderParams implements Parameter {
         for (HeaderParam headerParam : allHeaderParams) {
             int index = headerParam.getIndex();
             if (headerParam.isRecord()) {
+                if (headerParam.isDefaultable() && noRecordHeaderPresent(headerParam, httpHeaders)) {
+                    // The runtime fills in the declared default value.
+                    paramFeed[index] = BNever.getValue();
+                    continue;
+                }
                 Object parsedHeader = processHeaderRecord(headerParam, httpHeaders, treatNilableAsOptional);
                 Object castedHeader;
                 try {
@@ -92,7 +98,11 @@ public class AllHeaderParams implements Parameter {
             String token = headerParam.getHeaderName();
             List<String> headerValues = httpHeaders.getAll(token);
             if (headerValues.isEmpty()) {
-                if (headerParam.isNilable() && treatNilableAsOptional) {
+                if (headerParam.isDefaultable()) {
+                    // The runtime fills in the declared default value.
+                    paramFeed[index] = BNever.getValue();
+                    continue;
+                } else if (headerParam.isNilable() && treatNilableAsOptional) {
                     paramFeed[index] = null;
                     continue;
                 } else {
@@ -114,9 +124,9 @@ public class AllHeaderParams implements Parameter {
             Object castedHeaderValue;
             try {
                 if (headerParam.isArray()) {
-                    parsedHeaderValue = castParamArray(typeTag, headerValues.toArray(new String[0]));
+                    parsedHeaderValue = castParamArray(typeTag, headerValues.toArray(new String[0]), false);
                 } else {
-                    parsedHeaderValue = castParam(typeTag, headerValues.get(0));
+                    parsedHeaderValue = castParam(typeTag, headerValues.get(0), false);
                 }
                 castedHeaderValue = ValueUtils.convert(parsedHeaderValue, headerParam.getOriginalType());
             } catch (Exception ex) {
@@ -126,6 +136,20 @@ public class AllHeaderParams implements Parameter {
 
             paramFeed[index] = headerParam.validateConstraints(castedHeaderValue);
         }
+    }
+
+    // Whether none of the headers of the fields of a record header parameter is in the request
+    private static boolean noRecordHeaderPresent(HeaderParam headerParam, HttpHeaders httpHeaders) {
+        HeaderRecordParam headerRecordParam = headerParam.getRecordParam();
+        RecordType recordType = headerRecordParam.getOriginalType();
+        for (String key : headerRecordParam.getKeys()) {
+            String headerName = ExternUtils.getName(StringUtils.fromString(key), recordType,
+                    ANN_NAME_HEADER).getValue();
+            if (!httpHeaders.getAll(headerName).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private BMap<BString, Object> processHeaderRecord(HeaderParam headerParam, HttpHeaders httpHeaders,
@@ -165,10 +189,10 @@ public class AllHeaderParams implements Parameter {
             try {
                 int fieldTypeTag = field.getEffectiveTypeTag();
                 if (field.isArray()) {
-                    BArray paramArray = castParamArray(fieldTypeTag, headerValues.toArray(new String[0]));
+                    BArray paramArray = castParamArray(fieldTypeTag, headerValues.toArray(new String[0]), false);
                     recordValue.put(StringUtils.fromString(key), paramArray);
                 } else {
-                    recordValue.put(StringUtils.fromString(key), castParam(fieldTypeTag, headerValues.get(0)));
+                    recordValue.put(StringUtils.fromString(key), castParam(fieldTypeTag, headerValues.get(0), false));
                 }
             } catch (Exception ex) {
                 throw HttpUtil.createHttpStatusCodeError(INTERNAL_HEADER_BINDING_LISTENER_ERROR,

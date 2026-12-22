@@ -111,6 +111,14 @@ service on new http:Listener(resourceParamConstraintValidationTestPort) {
         return {id: 1, name: x\-name};
     }
 
+    resource function get users11(Age age = 20) returns User1 {
+        return {id: 1, name: age.toString()};
+    }
+
+    resource function get users12(@http:Header Age x\-age = 20) returns User1 {
+        return {id: 1, name: x\-age.toString()};
+    }
+
     resource function get users9(@http:Header UserNames x\-names) returns User1[] {
         User1[] users = [];
         foreach var name in x\-names {
@@ -210,10 +218,10 @@ function testQueryConstraintNilableType() returns error? {
 
 @test:Config {}
 function testQueryConstraintDefaultableType() returns error? {
+    // An absent parameter takes its declared default, which is not validated.
     http:Response res = check constraintResourceParamValidationClient->/users3;
-    test:assertEquals(res.statusCode, 400, "Status code mismatched");
-    check common:assertJsonErrorPayload(check res.getJsonPayload(), "query validation failed: Validation failed for '$:minLength' constraint(s).",
-            "Bad Request", 400, "/users3", "GET");
+    test:assertEquals(res.statusCode, 200, "Status code mismatched");
+    test:assertEquals(check res.getJsonPayload(), {id: 1, name: "a"});
 
     res = check constraintResourceParamValidationClient->/users3(name = "J");
     test:assertEquals(res.statusCode, 400, "Status code mismatched");
@@ -312,23 +320,50 @@ function testHeaderConstraintNilableType() returns error? {
         "Bad Request", 400, "/users7", "GET");
 }
 
-// TODO: Enable this after supporting defaultable types for header parameters
-@test:Config {enable: false}
+@test:Config {}
 function testHeaderConstraintDefaultableType() returns error? {
+    // An absent header takes its declared default, which is not validated.
     http:Response res = check constraintResourceParamValidationClient->/users8;
-    test:assertEquals(res.statusCode, 400, "Status code mismatched");
-    common:assertTextPayload(res.getTextPayload(), "header validation failed: Validation failed for '$:minLength' constraint(s).");
+    test:assertEquals(res.statusCode, 200, "Status code mismatched");
+    test:assertEquals(check res.getJsonPayload(), {id: 1, name: "a"});
 
     res = check constraintResourceParamValidationClient->/users8({x\-name: "J"});
     test:assertEquals(res.statusCode, 400, "Status code mismatched");
-    common:assertTextPayload(res.getTextPayload(), "header validation failed: Validation failed for '$:minLength' constraint(s).");
+    check common:assertJsonErrorPayload(check res.getJsonPayload(), "header validation failed: Validation failed for '$:minLength' constraint(s).",
+        "Bad Request", 400, "/users8", "GET");
 
     res = check constraintResourceParamValidationClient->/users8({x\-name: "Joe"});
     test:assertEquals(res.statusCode, 200, "Status code mismatched");
 
     res = check constraintResourceParamValidationClient->/users8({x\-name: "This is a invalid username"});
     test:assertEquals(res.statusCode, 400, "Status code mismatched");
-    common:assertTextPayload(res.getTextPayload(), "header validation failed: Validation failed for '$:maxLength' constraint(s).");
+    check common:assertJsonErrorPayload(check res.getJsonPayload(), "header validation failed: Validation failed for '$:maxLength' constraint(s).",
+        "Bad Request", 400, "/users8", "GET");
+}
+
+@test:Config {}
+function testValidDefaultOfConstrainedParams() returns error? {
+    http:Response res = check constraintResourceParamValidationClient->/users11;
+    test:assertEquals(res.statusCode, 200, "Status code mismatched");
+    test:assertEquals(check res.getJsonPayload(), {id: 1, name: "20"});
+
+    res = check constraintResourceParamValidationClient->/users11(age = 30);
+    test:assertEquals(res.statusCode, 200, "Status code mismatched");
+    test:assertEquals(check res.getJsonPayload(), {id: 1, name: "30"});
+
+    res = check constraintResourceParamValidationClient->/users11(age = 5);
+    test:assertEquals(res.statusCode, 400, "Status code mismatched");
+
+    res = check constraintResourceParamValidationClient->/users12;
+    test:assertEquals(res.statusCode, 200, "Status code mismatched");
+    test:assertEquals(check res.getJsonPayload(), {id: 1, name: "20"});
+
+    res = check constraintResourceParamValidationClient->/users12({x\-age: "30"});
+    test:assertEquals(res.statusCode, 200, "Status code mismatched");
+    test:assertEquals(check res.getJsonPayload(), {id: 1, name: "30"});
+
+    res = check constraintResourceParamValidationClient->/users12({x\-age: "5"});
+    test:assertEquals(res.statusCode, 400, "Status code mismatched");
 }
 
 @test:Config {}
