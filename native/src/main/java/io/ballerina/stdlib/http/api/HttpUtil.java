@@ -1483,7 +1483,8 @@ public class HttpUtil {
     }
 
     public static String sanitizeBasePath(String basePath) {
-        basePath = basePath.trim().replace(HttpConstants.DOUBLE_SLASH, SINGLE_SLASH);
+        // All runs of slashes collapse, as the empty segments of a request path are ignored
+        basePath = basePath.trim().replaceAll("/{2,}", SINGLE_SLASH);
 
         if (!basePath.startsWith(HttpConstants.DEFAULT_BASE_PATH)) {
             basePath = HttpConstants.DEFAULT_BASE_PATH.concat(basePath);

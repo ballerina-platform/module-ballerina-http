@@ -84,6 +84,14 @@ public class RequestPathNormalizationTest {
         assertEquals(URIUtil.extractMatrixParams("/?a=1", new HashMap<>(), null), "/?a=1");
     }
 
+    @Test(description = "A registered base path has no empty segments, so it matches the normalized request path")
+    public void testSanitizeBasePath() {
+        assertEquals(HttpUtil.sanitizeBasePath("////store"), "/store");
+        assertEquals(HttpUtil.sanitizeBasePath("//store//albums/"), "/store/albums");
+        assertEquals(HttpUtil.sanitizeBasePath("store"), "/store");
+        assertEquals(HttpUtil.sanitizeBasePath("/"), "/");
+    }
+
     @DataProvider(name = "segments")
     public Object[][] segments() {
         return new Object[][]{
