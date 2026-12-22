@@ -407,6 +407,10 @@ public final class URIUtil {
         String[] pathSegments = pathSplits[0].split("/");
         String pathToMatrixParam = "";
         for (String pathSegment : pathSegments) {
+            if (pathSegment.isEmpty()) {
+                // Empty path segments are ignored, as in the dispatching (spec 6.1 rule 4)
+                continue;
+            }
             String[] splitPathSegment = pathSegment.split(";");
             if (splitPathSegment.length == 0 || (splitPathSegment[0].isEmpty() && splitPathSegment.length > 1)) {
                 // A segment made only of ';' has no segment name.
@@ -427,6 +431,9 @@ public final class URIUtil {
             matrixParams.put(pathToMatrixParam, segmentMatrixParams);
         }
 
+        if (pathToMatrixParam.isEmpty()) {
+            pathToMatrixParam = "/";
+        }
         if (pathSplits[1] != null) {
             pathToMatrixParam = pathToMatrixParam.concat("?").concat(pathSplits[1]);
         }

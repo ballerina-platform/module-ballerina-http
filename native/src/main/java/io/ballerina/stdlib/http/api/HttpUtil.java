@@ -199,7 +199,8 @@ import static java.lang.System.err;
  */
 public class HttpUtil {
 
-    private static final Pattern UNICODE_ESCAPE = Pattern.compile("\\\\u\\{([0-9a-fA-F]{1,6})\\}");
+    private static final Pattern SOURCE_ESCAPE =
+            Pattern.compile("\\\\(?:u\\{([0-9a-fA-F]{1,6})\\}|(.)|$)", Pattern.DOTALL);
 
     public static final boolean TRUE = true;
     public static final boolean FALSE = false;
@@ -2039,16 +2040,24 @@ public class HttpUtil {
         if (!segment.contains("\\")) {
             return segment;
         }
-        // A resource name keeps the source escapes of an identifier, so decode the unicode code point escapes
-        Matcher unicodeEscape = UNICODE_ESCAPE.matcher(segment);
-        StringBuilder decoded = new StringBuilder();
-        while (unicodeEscape.find()) {
-            int codePoint = Integer.parseInt(unicodeEscape.group(1), 16);
-            unicodeEscape.appendReplacement(decoded, Matcher.quoteReplacement(Character.isValidCodePoint(codePoint) ?
-                    new String(Character.toChars(codePoint)) : unicodeEscape.group()));
+        // A resource name keeps the source escapes of an identifier: a unicode code point escape is decoded and
+        // the backslash of any other escape is dropped, in one pass so that a decoded backslash is kept
+        Matcher escape = SOURCE_ESCAPE.matcher(segment);
+        StringBuilder unescaped = new StringBuilder();
+        while (escape.find()) {
+            String replacement = "";
+            if (escape.group(1) != null) {
+                int codePoint = Integer.parseInt(escape.group(1), 16);
+                // `*` stays undecoded: a decoded asterisk would be a rest segment (see #9654 for a literal `\*`)
+                replacement = Character.isValidCodePoint(codePoint) && codePoint != '*' ?
+                        new String(Character.toChars(codePoint)) : escape.group().substring(1);
+            } else if (escape.group(2) != null) {
+                replacement = escape.group(2);
+            }
+            escape.appendReplacement(unescaped, Matcher.quoteReplacement(replacement));
         }
-        unicodeEscape.appendTail(decoded);
-        return decoded.toString().replace("\\", "");
+        escape.appendTail(unescaped);
+        return unescaped.toString();
     }
 
     public static String unescapeAndEncodeValue(String value) {
