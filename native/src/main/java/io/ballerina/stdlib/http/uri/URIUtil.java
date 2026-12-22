@@ -423,7 +423,8 @@ public final class URIUtil {
                 String message = String.format("found a segment without a name in path '%s'", path);
                 throw HttpUtil.createHttpStatusCodeError(HttpErrorType.INTERNAL_BAD_MATRIX_PARAMS_ERROR, message);
             }
-            pathToMatrixParam = pathToMatrixParam.concat("/" + normalizeRequestPath(splitPathSegment[0]));
+            pathToMatrixParam = pathToMatrixParam.concat(
+                    HttpConstants.SINGLE_SLASH + normalizeRequestPath(splitPathSegment[0]));
             Map<String, String> segmentMatrixParams = new HashMap<>();
             for (int i = 1; i < splitPathSegment.length; i++) {
                 String[] splitMatrixParam = splitPathSegment[i].split("=");
@@ -438,7 +439,7 @@ public final class URIUtil {
         }
 
         if (pathToMatrixParam.isEmpty()) {
-            pathToMatrixParam = "/";
+            pathToMatrixParam = HttpConstants.SINGLE_SLASH;
         }
         if (pathSplits[1] != null) {
             pathToMatrixParam = pathToMatrixParam.concat("?").concat(pathSplits[1]);
