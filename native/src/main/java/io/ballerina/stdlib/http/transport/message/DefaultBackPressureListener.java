@@ -40,6 +40,12 @@ public class DefaultBackPressureListener implements BackPressureListener {
 
     @Override
     public void onUnWritable() {
+        if (!DeferredWriterPause.defer(this)) {
+            awaitWritable();
+        }
+    }
+
+    void awaitWritable() {
         if (LOG.isDebugEnabled()) {
             LOG.debug("Semaphore acquired in thread {} ", Thread.currentThread().getName());
         }

@@ -139,6 +139,7 @@
             <class name="io.ballerina.stdlib.http.transport.http2.clienttimeout.TimeoutDuringResponseReceive"/>
             <class name="io.ballerina.stdlib.http.transport.http2.clienttimeout.Http2SlowInboundResponseBodyConsumerTestCase"/>
             <class name="io.ballerina.stdlib.http.transport.http2.clienttimeout.Http2ClientBackPressureStallLimitTestCase"/>
+            <class name="io.ballerina.stdlib.http.transport.http2.clienttimeout.Http2ClientStalledRequestWriterTestCase"/>
             <class name="io.ballerina.stdlib.http.transport.http2.Http2WithHttp2ResetContent"/>
             <class name="io.ballerina.stdlib.http.transport.http2.Http2WithPriorKnowledgeTestCase"/>
             <class name="io.ballerina.stdlib.http.transport.http2.Http2MaxConcurrentStreamsTestCase"/>
@@ -244,6 +245,7 @@
             <class name="io.ballerina.stdlib.http.transport.contractimpl.common.FrameLoggerTest"/>
             <class name="io.ballerina.stdlib.http.transport.contractimpl.common.certificatevalidation.cache.CacheControllerTest"/>
             <class name="io.ballerina.stdlib.http.transport.contractimpl.sender.http2.Http2ClientTimeoutHandlerConcurrentStreamTest"/>
+            <class name="io.ballerina.stdlib.http.transport.contractimpl.sender.http2.OutboundMsgHolderWriterResumeTest"/>
             <class name="io.ballerina.stdlib.http.transport.contractimpl.common.BackPressureAwareIdleStateHandlerTest"/>
             <class name="io.ballerina.stdlib.http.transport.contractimpl.common.IdleStateHandlerPlacementTest"/>
             <class name="io.ballerina.stdlib.http.transport.contractimpl.sender.ResponseEntityBodySizeValidatorTest"/>
@@ -251,12 +253,14 @@
             <class name="io.ballerina.stdlib.http.transport.contractimpl.sender.states.SenderIdleStateHandlerPlacementTest"/>
             <class name="io.ballerina.stdlib.http.transport.contractimpl.sender.states.RequestCompletedIdleTimeoutTest"/>
             <class name="io.ballerina.stdlib.http.transport.message.PassthroughBackPressureListenerTest"/>
+            <class name="io.ballerina.stdlib.http.transport.message.DeferredWriterPauseTest"/>
         </classes>
     </test>
     <test name="Ballerina Http native Tests" parallel="false">
         <classes>
             <class name="io.ballerina.stdlib.http.api.ExceptionTest"/>
             <class name="io.ballerina.stdlib.http.api.HttpServiceTest"/>
+            <class name="io.ballerina.stdlib.http.api.util.StreamedBodyReadPinningTest"/>
             <class name="io.ballerina.stdlib.http.api.logging.HttpLogManagerTest"/>
             <class name="io.ballerina.stdlib.http.api.logging.util.LogUtilTest"/>
             <class name="io.ballerina.stdlib.http.api.logging.util.CountingOutputStreamTest"/>

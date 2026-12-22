@@ -108,10 +108,23 @@ public class HttpCarbonMessage {
      *
      * @param httpContent chunks of the payload.
      */
-    public synchronized void addHttpContent(HttpContent httpContent) {
+    public void addHttpContent(HttpContent httpContent) {
+        DefaultBackPressureListener enclosingPause = DeferredWriterPause.enter();
+        boolean added = false;
+        try {
+            addHttpContentUnderMonitor(httpContent);
+            added = true;
+        } finally {
+            // Nothing is written after the last content, and its writer may already be gone, so it does not wait.
+            DeferredWriterPause.exit(enclosingPause, added && !(httpContent instanceof LastHttpContent));
+        }
+    }
+
+    private synchronized void addHttpContentUnderMonitor(HttpContent httpContent) {
         contentObservable.notifyAddListener(httpContent);
         if (messageFuture != null) {
             if (ioException != null) {
+                releaseRejectedContent(httpContent);
                 blockingEntityCollector.addHttpContent(new DefaultLastHttpContent());
                 messageFuture.notifyMessageListener(blockingEntityCollector.getHttpContent());
                 removeMessageFuture();
@@ -133,12 +146,20 @@ public class HttpCarbonMessage {
             }
         } else {
             if (ioException != null) {
+                releaseRejectedContent(httpContent);
                 blockingEntityCollector.addHttpContent(new DefaultLastHttpContent());
                 throw new RuntimeException(this.getIoException());
             } else {
                 blockingEntityCollector.addHttpContent(httpContent);
             }
         }
+    }
+
+    // The message takes ownership of the content it is given, so content rejected after an I/O error is released
+    // here, as nothing else holds it.
+    private void releaseRejectedContent(HttpContent httpContent) {
+        contentObservable.notifyGetListener(httpContent);
+        httpContent.release();
     }
 
     /**

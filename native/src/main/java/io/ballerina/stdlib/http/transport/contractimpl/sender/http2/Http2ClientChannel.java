@@ -40,6 +40,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
+import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_SERVER_CLOSED_WHILE_WRITING_OUTBOUND_REQUEST_BODY;
+import static io.ballerina.stdlib.http.transport.contract.Constants.REMOTE_SERVER_SENT_GOAWAY_WHILE_WRITING_OUTBOUND_REQUEST_BODY;
+import static io.ballerina.stdlib.http.transport.contract.Constants.STREAM_CLOSED_WHILE_WRITING_OUTBOUND_REQUEST_BODY;
+
 /**
  * {@code Http2ClientChannel} encapsulates the Channel associated with a particular connection.
  * <p>
@@ -162,7 +166,10 @@ public class Http2ClientChannel {
         if (LOG.isDebugEnabled()) {
             LOG.debug("In flight message for stream id: {} removed from channel: {}", streamId, this);
         }
-        inFlightMessages.remove(streamId);
+        OutboundMsgHolder outboundMsgHolder = inFlightMessages.remove(streamId);
+        if (outboundMsgHolder != null) {
+            outboundMsgHolder.resumeBlockedWriter();
+        }
     }
 
     /**
@@ -255,6 +262,7 @@ public class Http2ClientChannel {
             if (LOG.isDebugEnabled()) {
                 LOG.debug("Remove back pressure listener from stream {} ", streamId);
             }
+            outboundMsgHolder.failUnfinishedRequest(REMOTE_SERVER_CLOSED_WHILE_WRITING_OUTBOUND_REQUEST_BODY);
             outboundMsgHolder.getBackPressureObservable().removeListener();
         });
         handleConnectionClose();
@@ -299,6 +307,8 @@ public class Http2ClientChannel {
             // A completed response removes itself from the in-flight map before the stream closes, so anything still
             // registered here is a message the peer never finished - typically a stream the codec aborted locally
             // after a frame error. Terminate it, otherwise the caller waits on a body that can no longer arrive.
+            // Before the caller is told, as a retry clears the error of the request it resends.
+            failUnfinishedRequest(stream.id(), STREAM_CLOSED_WHILE_WRITING_OUTBOUND_REQUEST_BODY);
             notifyStreamClosedLocally(stream.id());
             // Channel is no longer exhausted, so we can return it back to the pool
             http2ClientChannel.removeInFlightMessage(stream.id());
@@ -308,6 +318,13 @@ public class Http2ClientChannel {
                     forEach(dataEventListener -> dataEventListener.onStreamClose(stream.id()));
             if (!isStale.get() && isExhausted.getAndSet(false)) {
                 http2ConnectionManager.returnClientChannel(httpRoute, http2ClientChannel);
+            }
+        }
+
+        private void failUnfinishedRequest(int streamId, String reason) {
+            OutboundMsgHolder outboundMsgHolder = http2ClientChannel.getInFlightMessage(streamId);
+            if (outboundMsgHolder != null) {
+                outboundMsgHolder.failUnfinishedRequest(reason);
             }
         }
 
@@ -334,6 +351,8 @@ public class Http2ClientChannel {
             markAsStale();
             http2ClientChannel.inFlightMessages.forEach((streamId, outboundMsgHolder) -> {
                 if (streamId > lastStreamId) {
+                    outboundMsgHolder.failUnfinishedRequest(
+                            REMOTE_SERVER_SENT_GOAWAY_WHILE_WRITING_OUTBOUND_REQUEST_BODY);
                     http2ClientChannel.removeInFlightMessage(streamId);
                     activeStreams.decrementAndGet();
                     http2ClientChannel.getDataEventListeners().forEach(

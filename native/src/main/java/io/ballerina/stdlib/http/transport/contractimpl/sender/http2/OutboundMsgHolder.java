@@ -21,15 +21,19 @@ package io.ballerina.stdlib.http.transport.contractimpl.sender.http2;
 import io.ballerina.stdlib.http.transport.contract.HttpResponseFuture;
 import io.ballerina.stdlib.http.transport.contractimpl.DefaultHttpResponseFuture;
 import io.ballerina.stdlib.http.transport.message.BackPressureObservable;
+import io.ballerina.stdlib.http.transport.message.DefaultBackPressureListener;
 import io.ballerina.stdlib.http.transport.message.DefaultBackPressureObservable;
 import io.ballerina.stdlib.http.transport.message.Http2PushPromise;
 import io.ballerina.stdlib.http.transport.message.HttpCarbonMessage;
 import io.ballerina.stdlib.http.transport.message.HttpCarbonResponse;
 
+import java.io.IOException;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import static io.ballerina.stdlib.http.transport.contract.Constants.INBOUND_RESPONSE_ALREADY_RECEIVED;
 
 /**
  * {@code OutboundMsgHolder} holds data related to a single outbound invocation.
@@ -53,6 +57,8 @@ public class OutboundMsgHolder {
     private AtomicBoolean streamWritable = new AtomicBoolean(true);
     private final AtomicBoolean streamTerminationNotified = new AtomicBoolean(false);
     private final BackPressureObservable backPressureObservable = new DefaultBackPressureObservable();
+    private volatile boolean blockingWriter;
+    private final AtomicBoolean requestEnded = new AtomicBoolean();
 
     public OutboundMsgHolder(HttpCarbonMessage httpOutboundRequest) {
         this.requestCarbonMessage = httpOutboundRequest;
@@ -246,4 +252,41 @@ public class OutboundMsgHolder {
     public BackPressureObservable getBackPressureObservable() {
         return backPressureObservable;
     }
+
+    /**
+     * Marks the request as written by the application, which back pressure blocks. A passthrough request is written
+     * by the inbound connection, which back pressure suspends instead.
+     */
+    void setBlockingWriter() {
+        blockingWriter = true;
+    }
+
+    /**
+     * Fails a request whose body is still being written by the application, so that its writer stops instead of
+     * sending the rest of the body to a stream that has ended. Only the first call acts, and an error already set on
+     * the request is kept. It must run before the caller learns the outcome: a retry resends the same message after
+     * clearing its error, so a later call would fail the retry.
+     *
+     * @param reason why the stream ended
+     */
+    public void failUnfinishedRequest(String reason) {
+        if (blockingWriter && !isRequestWritten() && requestEnded.compareAndSet(false, true)
+                && requestCarbonMessage.getIoException() == null) {
+            requestCarbonMessage.setIoException(new IOException(reason));
+        }
+    }
+
+    /**
+     * Fails and resumes a writer blocked on the stream's flow control once the stream is done. Netty reports no
+     * writability change for a stream after it leaves the in-flight map, so nothing else would release the writer.
+     * A stream that ended without an error had its response completed while the request was still being sent.
+     */
+    void resumeBlockedWriter() {
+        if (backPressureObservable.getListener() instanceof DefaultBackPressureListener listener) {
+            failUnfinishedRequest(INBOUND_RESPONSE_ALREADY_RECEIVED);
+            setStreamWritable(true);
+            listener.onWritable();
+        }
+    }
+
 }
