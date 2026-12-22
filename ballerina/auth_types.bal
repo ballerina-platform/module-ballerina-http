@@ -24,6 +24,9 @@ public const string AUTH_HEADER = "Authorization";
 # The prefix used to denote the Basic authentication scheme.
 public const string AUTH_SCHEME_BASIC = "Basic";
 
+// The realm of the `Basic` challenge in the `WWW-Authenticate` header (RFC 7617, section 2).
+const string AUTH_BASIC_REALM = "Ballerina";
+
 # The prefix used to denote the Bearer authentication scheme.
 public const string AUTH_SCHEME_BEARER = "Bearer";
 

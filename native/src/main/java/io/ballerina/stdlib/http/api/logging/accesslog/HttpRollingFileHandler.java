@@ -26,15 +26,21 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.logging.ErrorManager;
 import java.util.logging.Level;
@@ -61,7 +67,11 @@ public class HttpRollingFileHandler extends StreamHandler {
     private final long maxFileSize;
     private final long maxAgeSeconds;
     private final int maxBackupFiles;
+    // Lock files held by the handlers of this JVM. Closing a second channel on a lock file can release the OS lock held
+    // through the first one, so an overlapping attempt is rejected before any channel is opened.
+    private static final Set<String> HELD_LOCK_FILES = ConcurrentHashMap.newKeySet();
     private final ReentrantLock lock = new ReentrantLock();
+    private String heldLockKey;
     private volatile long fileOpenTime;
     private FileChannel lockChannel;
     private FileLock fileLock;
@@ -71,7 +81,7 @@ public class HttpRollingFileHandler extends StreamHandler {
      * Creates a new HttpRollingFileHandler with an explicit encoding.
      *
      * @param filePath       the log file path
-     * @param policy         rotation policy (SIZE_BASED, TIME_BASED, or BOTH)
+     * @param policy         rotation policy (NONE, SIZE_BASED, TIME_BASED, or BOTH)
      * @param maxFileSize    max file size in bytes for rotation
      * @param maxAgeSeconds  max age in seconds for rotation
      * @param maxBackupFiles max number of backup files to keep (0 to keep none)
@@ -204,6 +214,7 @@ public class HttpRollingFileHandler extends StreamHandler {
 
     private boolean shouldRotate() {
         return switch (policy) {
+            case NONE -> false;
             case SIZE_BASED -> isSizeThresholdReached();
             case TIME_BASED -> isTimeThresholdReached();
             case BOTH -> isSizeThresholdReached() || isTimeThresholdReached();
@@ -220,28 +231,61 @@ public class HttpRollingFileHandler extends StreamHandler {
 
     private void acquireFileLock() throws IOException {
         File lockFile = new File(filePath + ".lck");
+        // The lock file is created without opening a channel on it: closing a second channel on a file that another
+        // handler has locked would drop that lock on POSIX systems.
+        try {
+            Files.createFile(lockFile.toPath());
+        } catch (FileAlreadyExistsException ignored) {
+            // The lock file of an earlier run or of another handler.
+        } catch (IOException e) {
+            throw new IOException("Failed to open log file. Check the path: " + filePath, e);
+        }
+        String lockKey = lockFileKey(lockFile);
+        if (!HELD_LOCK_FILES.add(lockKey)) {
+            throw new OverlappingFileLockException();
+        }
+        heldLockKey = lockKey;
         FileOutputStream lockStream;
         try {
             lockStream = new FileOutputStream(lockFile);
         } catch (IOException e) {
+            releaseHeldLockKey();
             throw new IOException("Failed to open log file. Check the path: " + filePath, e);
         }
         try {
             lockChannel = lockStream.getChannel();
             fileLock = lockChannel.tryLock();
             if (fileLock == null) {
-                lockChannel.close();
-                lockChannel = null;
                 throw new IOException("Log file locked by another process: " + filePath);
             }
-        } catch (IOException e) {
-            if (lockChannel != null) {
-                try {
-                    lockChannel.close();
-                } catch (IOException ignored) { }
-                lockChannel = null;
-            }
+        } catch (IOException | RuntimeException e) {
+            // The channel must be closed, otherwise the lock file cannot be deleted on Windows.
+            try {
+                lockStream.close();
+            } catch (IOException ignored) { }
+            lockChannel = null;
+            releaseHeldLockKey();
             throw e;
+        }
+    }
+
+    // The key identifies the (existing) lock file itself, so that every name of one file maps to the same key: a
+    // symbolic link, a '..' segment, a name that differs only in case on a case-insensitive file system, or a hard
+    // link. The file key (device and inode) is used where the file system has one, else the real path of the file.
+    private static String lockFileKey(File lockFile) {
+        Path path = lockFile.getAbsoluteFile().toPath();
+        try {
+            Object fileKey = Files.readAttributes(path, BasicFileAttributes.class).fileKey();
+            return fileKey != null ? fileKey.toString() : path.toRealPath().toString();
+        } catch (IOException e) {
+            return path.normalize().toString();
+        }
+    }
+
+    private void releaseHeldLockKey() {
+        if (heldLockKey != null) {
+            HELD_LOCK_FILES.remove(heldLockKey);
+            heldLockKey = null;
         }
     }
 
@@ -257,6 +301,8 @@ public class HttpRollingFileHandler extends StreamHandler {
             }
         } catch (IOException e) {
             reportError("Failed to release file lock", e, ErrorManager.CLOSE_FAILURE);
+        } finally {
+            releaseHeldLockKey();
         }
     }
 

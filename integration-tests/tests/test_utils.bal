@@ -95,6 +95,9 @@ function cleanLogFiles() returns error? {
                 f.name.startsWith(CUSTOM_HEADER_ACCESS_PREFIX))
                  && f.name.endsWith(FILE_EXT) {
                 _ = check removeFile(f.absPath, false);
+            } else if f.name.startsWith("trailing-space") {
+                // The file name ends with a space, and the lock file with ".lck".
+                _ = check removeFile(f.absPath, false);
             }
         }
     }
