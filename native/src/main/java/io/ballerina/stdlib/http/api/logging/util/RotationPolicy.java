@@ -25,6 +25,11 @@ package io.ballerina.stdlib.http.api.logging.util;
  */
 public enum RotationPolicy {
     /**
+     * Never rotate. Used internally when a log file is configured without a {@code rotation} table.
+     */
+    NONE,
+
+    /**
      * Rotate when the file size exceeds maxFileSize bytes.
      */
     SIZE_BASED,

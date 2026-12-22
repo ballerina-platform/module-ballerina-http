@@ -1,0 +1,3 @@
+[ballerina.http.traceLogAdvancedConfig]
+host = "localhost"
+port = 0 # Invalid socket port
