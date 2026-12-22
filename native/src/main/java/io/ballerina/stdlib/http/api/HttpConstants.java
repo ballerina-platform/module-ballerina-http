@@ -177,6 +177,9 @@ public final class HttpConstants {
     public static final String ALLOW_HEADERS = "allowHeaders";
     public static final String EXPOSE_HEADERS = "exposeHeaders";
     public static final String PREFLIGHT_RESOURCES = "PREFLIGHT_RESOURCES";
+    // Internal: the Allow value the dispatcher built for an OPTIONS request. Kept off the inbound headers so that a
+    // client-sent Allow header cannot influence the dispatch.
+    public static final String OPTIONS_ALLOW_VALUE = "OPTIONS_ALLOW_VALUE";
     public static final String RESOURCES_CORS = "RESOURCES_CORS";
     public static final String LISTENER_INTERFACE_ID = "listener.interface.id";
     public static final String PACKAGE_BALLERINA_BUILTIN = "ballerina/builtin";

@@ -117,6 +117,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static io.ballerina.runtime.api.constants.RuntimeConstants.BALLERINA_VERSION;
@@ -196,6 +198,9 @@ import static java.lang.System.err;
  * Utility class providing utility methods.
  */
 public class HttpUtil {
+
+    private static final Pattern SOURCE_ESCAPE =
+            Pattern.compile("\\\\(?:u\\{([0-9a-fA-F]{1,6})\\}|(.)|$)", Pattern.DOTALL);
 
     public static final boolean TRUE = true;
     public static final boolean FALSE = false;
@@ -455,9 +460,8 @@ public class HttpUtil {
     }
 
     private static void addCorsHeaders(HttpCarbonMessage requestMsg, HttpCarbonMessage responseMsg) {
-        if (requestMsg.getHeader(HttpHeaderNames.ORIGIN.toString()) != null) {
-            CorsHeaderGenerator.process(requestMsg, responseMsg, true);
-        }
+        // Also without an Origin: the response of a CORS-enabled resource varies on it (spec 6.6 rule 7)
+        CorsHeaderGenerator.process(requestMsg, responseMsg, true);
     }
 
     /**
@@ -839,7 +843,7 @@ public class HttpUtil {
      * @return {@code true} if the provided `resourceAccessor` is `default`, {@code false} otherwise
      */
     public static boolean isDefaultResource(String resourceAccessor) {
-        return HttpConstants.DEFAULT_HTTP_METHOD.equals(resourceAccessor.toLowerCase(Locale.getDefault()));
+        return HttpConstants.DEFAULT_HTTP_METHOD.equals(resourceAccessor.toLowerCase(Locale.ROOT));
     }
 
     /**
@@ -1479,7 +1483,8 @@ public class HttpUtil {
     }
 
     public static String sanitizeBasePath(String basePath) {
-        basePath = basePath.trim().replace(HttpConstants.DOUBLE_SLASH, SINGLE_SLASH);
+        // All runs of slashes collapse, as the empty segments of a request path are ignored
+        basePath = basePath.trim().replaceAll("/{2,}", SINGLE_SLASH);
 
         if (!basePath.startsWith(HttpConstants.DEFAULT_BASE_PATH)) {
             basePath = HttpConstants.DEFAULT_BASE_PATH.concat(basePath);
@@ -2036,7 +2041,24 @@ public class HttpUtil {
         if (!segment.contains("\\")) {
             return segment;
         }
-        return segment.replace("\\", "");
+        // A resource name keeps the source escapes of an identifier: a unicode code point escape is decoded and
+        // the backslash of any other escape is dropped, in one pass so that a decoded backslash is kept
+        Matcher escape = SOURCE_ESCAPE.matcher(segment);
+        StringBuilder unescaped = new StringBuilder();
+        while (escape.find()) {
+            String replacement = "";
+            if (escape.group(1) != null) {
+                int codePoint = Integer.parseInt(escape.group(1), 16);
+                // `*` stays undecoded: a decoded asterisk would be a rest segment (see #9654 for a literal `\*`)
+                replacement = Character.isValidCodePoint(codePoint) && codePoint != '*' ?
+                        new String(Character.toChars(codePoint)) : escape.group().substring(1);
+            } else if (escape.group(2) != null) {
+                replacement = escape.group(2);
+            }
+            escape.appendReplacement(unescaped, Matcher.quoteReplacement(replacement));
+        }
+        escape.appendTail(unescaped);
+        return unescaped.toString();
     }
 
     public static String unescapeAndEncodeValue(String value) {

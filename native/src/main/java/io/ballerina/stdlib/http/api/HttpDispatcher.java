@@ -95,6 +95,7 @@ public class HttpDispatcher {
             String uriWithoutMatrixParams = URIUtil.extractMatrixParams(rawUri, matrixParams, inboundReqMsg);
 
             String[] rawPathAndQuery = URIUtil.splitPathAndQuery(uriWithoutMatrixParams);
+            rawPathAndQuery[0] = URIUtil.normalizeRequestPath(rawPathAndQuery[0]);
 
             String basePath = servicesRegistry.findTheMostSpecificBasePath(rawPathAndQuery[0],
                                                                            servicesOnInterface, sortedServiceURIs);
@@ -171,6 +172,7 @@ public class HttpDispatcher {
             inboundReqMsg.setProperty(HttpConstants.MATRIX_PARAMS, matrixParams);
 
             String[] rawPathAndQuery = URIUtil.splitPathAndQuery(uriWithoutMatrixParams);
+            rawPathAndQuery[0] = URIUtil.normalizeRequestPath(rawPathAndQuery[0]);
 
             String basePath = servicesRegistry.findTheMostSpecificBasePath(rawPathAndQuery[0],
                                                                            servicesOnInterface, sortedServiceURIs);
@@ -417,7 +419,7 @@ public class HttpDispatcher {
     }
 
     static BObject getCaller(Resource resource, HttpCarbonMessage httpCarbonMessage) {
-        String resourceAccessor = resource.getBalResource().getAccessor().toUpperCase(Locale.getDefault());
+        String resourceAccessor = resource.getBalResource().getAccessor().toUpperCase(Locale.ROOT);
         final BObject httpCaller = Objects.isNull(httpCarbonMessage.getProperty(HttpConstants.CALLER)) ?
                 ValueCreatorUtils.createCallerObject(httpCarbonMessage, resourceAccessor) :
                 (BObject) httpCarbonMessage.getProperty(HttpConstants.CALLER);

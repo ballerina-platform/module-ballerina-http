@@ -93,9 +93,10 @@ public class ResourceDispatcher {
 
     private static void handleOptionsRequest(HttpCarbonMessage cMsg, Service service) {
         HttpCarbonMessage response = HttpUtil.createHttpCarbonMessage(false);
-        if (cMsg.getHeader(HttpHeaderNames.ALLOW.toString()) != null) {
-            response.setHeader(HttpHeaderNames.ALLOW.toString(), cMsg.getHeader(HttpHeaderNames.ALLOW.toString()));
-        } else if (service.getBasePath().equals(cMsg.getProperty(HttpConstants.TO))
+        Object allowValue = cMsg.getProperty(HttpConstants.OPTIONS_ALLOW_VALUE);
+        if (allowValue != null) {
+            response.setHeader(HttpHeaderNames.ALLOW.toString(), allowValue.toString());
+        } else if (HttpConstants.DEFAULT_BASE_PATH.equals(cMsg.getProperty(HttpConstants.SUB_PATH))
                 && !service.getAllAllowedMethods().isEmpty()) {
             response.setHeader(HttpHeaderNames.ALLOW.toString(),
                                DispatcherUtil.concatValues(service.getAllAllowedMethods(), false));

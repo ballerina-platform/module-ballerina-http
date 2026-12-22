@@ -322,12 +322,26 @@ public final class URIUtil {
         return strict ? percentDecode(part, true) : percentDecodeLenient(part, true);
     }
 
+    /**
+     * Finds the matrix parameters of a path that a handler asks for. The path is a Ballerina string, so it is
+     * encoded as UTF-8 first; the spelling of the request line, one character for each byte, is tried after it.
+     *
+     * @param pathToMatrixParams the matrix parameters of the request, by the normalized path
+     * @param path               the path the handler asked for
+     * @return the matrix parameters of the path, or {@code null} when there are none
+     */
+    public static Map<String, String> findMatrixParams(Map<String, Map<String, String>> pathToMatrixParams,
+                                                       String path) {
+        Map<String, String> matrixParams = pathToMatrixParams.get(normalizeUnicodePath(path));
+        return matrixParams != null ? matrixParams : pathToMatrixParams.get(normalizeRequestPath(path));
+    }
+
     @SuppressWarnings("unchecked")
     public static BMap<BString, Object> getMatrixParamsMap(String path, HttpCarbonMessage carbonMessage) {
         BMap<BString, Object> matrixParamsBMap = ValueCreator.createMapValue();
         Map<String, Map<String, String>> pathToMatrixParamMap =
                 (Map<String, Map<String, String>>) carbonMessage.getProperty(HttpConstants.MATRIX_PARAMS);
-        Map<String, String> matrixParamsMap = pathToMatrixParamMap.get(path);
+        Map<String, String> matrixParamsMap = findMatrixParams(pathToMatrixParamMap, path);
         if (matrixParamsMap != null) {
             for (Map.Entry<String, String> matrixParamEntry : matrixParamsMap.entrySet()) {
                 matrixParamsBMap.put(StringUtils.fromString(matrixParamEntry.getKey()),
@@ -337,6 +351,67 @@ public final class URIUtil {
         return matrixParamsBMap;
     }
 
+
+    /**
+     * Brings the path of a request to the form the registered paths have: empty segments are dropped (a path
+     * with `//` is the same as with `/`), the hex digits of percent-escapes are upper-case and non-ASCII
+     * characters are percent-encoded as UTF-8. Nothing is decoded.
+     *
+     * @param path the path of the request, without the query
+     * @return the normalized path
+     */
+    public static String normalizeRequestPath(String path) {
+        StringBuilder sb = new StringBuilder(path.length());
+        int i = 0;
+        while (i < path.length()) {
+            char c = path.charAt(i);
+            if (c == '/') {
+                if (sb.length() == 0 || sb.charAt(sb.length() - 1) != '/') {
+                    sb.append(c);
+                }
+                i++;
+            } else if (isPercentEscape(path, i)) {
+                sb.append('%').append(Character.toUpperCase(path.charAt(i + 1)))
+                        .append(Character.toUpperCase(path.charAt(i + 2)));
+                i += 3;
+            } else if (c > 127 && c <= 255) {
+                // The transport decodes the bytes of the request line one to one (Latin-1), so this is a raw byte
+                appendEscapedByte(sb, c);
+                i++;
+            } else if (c > 255) {
+                int cp = path.codePointAt(i);
+                for (byte b : new String(Character.toChars(cp)).getBytes(StandardCharsets.UTF_8)) {
+                    appendEscapedByte(sb, b & 0xFF);
+                }
+                i += Character.charCount(cp);
+            } else {
+                sb.append(c);
+                i++;
+            }
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Normalizes a path that comes from a Ballerina string, such as the base path of a service contract. The
+     * characters are real Unicode ones, unlike the bytes of a request line, so they are encoded as UTF-8 first.
+     *
+     * @param path the path as a string
+     * @return the path in the form of a normalized request path
+     */
+    public static String normalizeUnicodePath(String path) {
+        return normalizeRequestPath(new String(path.getBytes(StandardCharsets.UTF_8), StandardCharsets.ISO_8859_1));
+    }
+
+    private static boolean isPercentEscape(String path, int index) {
+        return path.charAt(index) == '%' && index + 2 < path.length()
+                && Character.digit(path.charAt(index + 1), 16) >= 0
+                && Character.digit(path.charAt(index + 2), 16) >= 0;
+    }
+
+    private static void appendEscapedByte(StringBuilder sb, int value) {
+        sb.append('%').append(String.format("%02X", value));
+    }
 
     /**
      * Splits a request target at the first {@code ?}. A later {@code ?} is part of the query, and an empty query
@@ -363,13 +438,18 @@ public final class URIUtil {
         String[] pathSegments = pathSplits[0].split("/");
         String pathToMatrixParam = "";
         for (String pathSegment : pathSegments) {
+            if (pathSegment.isEmpty()) {
+                // Empty path segments are ignored, as in the dispatching (spec 6.1 rule 4)
+                continue;
+            }
             String[] splitPathSegment = pathSegment.split(";");
             if (splitPathSegment.length == 0 || (splitPathSegment[0].isEmpty() && splitPathSegment.length > 1)) {
                 // A segment made only of ';' has no segment name.
                 String message = String.format("found a segment without a name in path '%s'", path);
                 throw HttpUtil.createHttpStatusCodeError(HttpErrorType.INTERNAL_BAD_MATRIX_PARAMS_ERROR, message);
             }
-            pathToMatrixParam = pathToMatrixParam.concat("/" + splitPathSegment[0]);
+            pathToMatrixParam = pathToMatrixParam.concat(
+                    HttpConstants.SINGLE_SLASH + normalizeRequestPath(splitPathSegment[0]));
             Map<String, String> segmentMatrixParams = new HashMap<>();
             for (int i = 1; i < splitPathSegment.length; i++) {
                 String[] splitMatrixParam = splitPathSegment[i].split("=");
@@ -383,6 +463,9 @@ public final class URIUtil {
             matrixParams.put(pathToMatrixParam, segmentMatrixParams);
         }
 
+        if (pathToMatrixParam.isEmpty()) {
+            pathToMatrixParam = HttpConstants.SINGLE_SLASH;
+        }
         if (pathSplits[1] != null) {
             pathToMatrixParam = pathToMatrixParam.concat("?").concat(pathSplits[1]);
         }

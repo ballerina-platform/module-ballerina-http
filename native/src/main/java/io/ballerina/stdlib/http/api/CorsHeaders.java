@@ -22,6 +22,8 @@ import io.ballerina.runtime.api.values.BDecimal;
 import io.ballerina.runtime.api.values.BMap;
 import io.ballerina.runtime.api.values.BString;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -135,7 +137,15 @@ public class CorsHeaders {
         corsHeaders.setAllowOrigins(getAsStringList(corsConfig.getArrayValue(ALLOWS_ORIGINS_FIELD).getStringArray()));
         corsHeaders.setExposeHeaders(getAsStringList(corsConfig.getArrayValue(EXPOSE_HEADERS_FIELD).getStringArray()));
         corsHeaders.setAllowCredentials(corsConfig.getBooleanValue(ALLOW_CREDENTIALS_FIELD) ? 1 : 0);
-        corsHeaders.setMaxAge(((BDecimal) corsConfig.get(MAX_AGE_FIELD)).intValue());
+        // Spec 6.6: enabled when maxAge >= 0 before rounding; the value is rounded to whole seconds, half to even
+        BigDecimal maxAge = ((BDecimal) corsConfig.get(MAX_AGE_FIELD)).decimalValue();
+        if (maxAge.signum() < 0) {
+            corsHeaders.setMaxAge(-1);
+        } else if (maxAge.compareTo(BigDecimal.valueOf(Long.MAX_VALUE)) >= 0) {
+            corsHeaders.setMaxAge(Long.MAX_VALUE);
+        } else {
+            corsHeaders.setMaxAge(maxAge.setScale(0, RoundingMode.HALF_EVEN).longValue());
+        }
 
         return corsHeaders;
     }

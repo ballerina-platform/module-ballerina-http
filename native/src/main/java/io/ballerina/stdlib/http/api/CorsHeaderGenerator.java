@@ -54,7 +54,12 @@ public class CorsHeaderGenerator {
             resourceCors = (CorsHeaders) requestMsg.getProperty(HttpConstants.RESOURCES_CORS);
             String origin = requestMsg.getHeader(HttpHeaderNames.ORIGIN.toString());
             //resourceCors cannot be null here
-            if (origin == null || resourceCors == null || !resourceCors.isAvailable()) {
+            if (resourceCors == null || !resourceCors.isAvailable()) {
+                return;
+            }
+            // The CORS headers depend on the Origin of the request, so a cache must key on it
+            addVaryOrigin(responseMsg);
+            if (origin == null) {
                 return;
             }
             if ((responseHeaders = processSimpleRequest(origin, resourceCors)) != null) {
@@ -65,7 +70,7 @@ public class CorsHeaderGenerator {
             if (origin == null) {
                 return;
             }
-            if ((responseHeaders = processPreflightRequest(origin, requestMsg)) != null) {
+            if ((responseHeaders = processPreflightRequest(origin, requestMsg, responseMsg)) != null) {
                 isCorsResponseHeadersAvailable = true;
             }
         }
@@ -95,8 +100,8 @@ public class CorsHeaderGenerator {
         return responseHeaders;
     }
 
-    private static Map<String, String> processPreflightRequest(String originValue, HttpCarbonMessage cMsg) {
-        Map<String, String> responseHeaders = new HashMap<>();
+    private static Map<String, String> processPreflightRequest(String originValue, HttpCarbonMessage cMsg,
+                                                                 HttpCarbonMessage responseMsg) {
         //6.2.1 - request must have origin, must have one origin.
         List<String> requestOrigins = getOriginValues(originValue);
         if (requestOrigins == null || requestOrigins.size() != 1) {
@@ -120,6 +125,7 @@ public class CorsHeaderGenerator {
             log.warn("{} {}", ACTION, error);
             return null;
         }
+        addVaryOrigin(responseMsg);
         if (!isEffectiveMethod(requestMethod, resourceCors.getAllowMethods())) {
             log.warn("{} access control request method not allowed", ACTION);
             return null;
@@ -130,24 +136,41 @@ public class CorsHeaderGenerator {
             return null;
         }
         //6.2.4 - get list of request headers.
-        List<String> requestHeaders = getHeaderValues(HttpHeaderNames.ACCESS_CONTROL_REQUEST_HEADERS.toString(), cMsg);
+        List<String> requestHeaders = getRequestHeaderTokens(cMsg);
         if (!isEffectiveHeader(requestHeaders, resourceCors.getAllowHeaders())) {
             log.warn("{} header field parsing failed", ACTION);
             return null;
         }
+        return buildPreflightResponseHeaders(origin, requestMethod, requestHeaders, resourceCors);
+    }
+
+    private static Map<String, String> buildPreflightResponseHeaders(String origin, String requestMethod,
+                                                                     List<String> requestHeaders,
+                                                                     CorsHeaders resourceCors) {
+        Map<String, String> responseHeaders = new HashMap<>();
         //6.2.7 - set origin and credentials
         setAllowOriginAndCredentials(Collections.singletonList(origin), resourceCors, responseHeaders);
         //6.2.9 - set allow-methods
         responseHeaders.put(HttpHeaderNames.ACCESS_CONTROL_ALLOW_METHODS.toString(), requestMethod);
         //6.2.10 - set allow-headers
-        if (requestHeaders != null) {
+        if (requestHeaders != null && !requestHeaders.isEmpty()) {
             responseHeaders.put(HttpHeaderNames.ACCESS_CONTROL_ALLOW_HEADERS.toString(),
                     DispatcherUtil.concatValues(requestHeaders, false));
         }
         //6.2.8 - set max-age
-        responseHeaders.put(HttpHeaderNames.ACCESS_CONTROL_MAX_AGE.toString(),
-                String.valueOf(resourceCors.getMaxAge()));
+        if (resourceCors.getMaxAge() >= 0) {
+            responseHeaders.put(HttpHeaderNames.ACCESS_CONTROL_MAX_AGE.toString(),
+                    String.valueOf(resourceCors.getMaxAge()));
+        }
         return responseHeaders;
+    }
+
+    private static List<String> getRequestHeaderTokens(HttpCarbonMessage cMsg) {
+        List<String> requestHeaders = getHeaderValues(HttpHeaderNames.ACCESS_CONTROL_REQUEST_HEADERS.toString(), cMsg);
+        if (requestHeaders != null) {
+            requestHeaders.removeIf(String::isEmpty);
+        }
+        return requestHeaders;
     }
 
     private static boolean isEffectiveOrigin(List<String> requestOrigins, List<String> resourceOrigins) {
@@ -203,7 +226,7 @@ public class CorsHeaderGenerator {
         String value = cMsg.getHeader(key);
         if (value != null) {
             String[] values = fieldCommaPattern.split(value);
-            return Arrays.stream(values).collect(Collectors.toList());
+            return Arrays.stream(values).map(String::trim).collect(Collectors.toList());
         }
         return null;
     }
@@ -228,6 +251,19 @@ public class CorsHeaderGenerator {
         }
         responseHeaders.put(HttpHeaderNames.ACCESS_CONTROL_ALLOW_ORIGIN.toString(),
                 DispatcherUtil.concatValues(effectiveOrigins, true));
+    }
+
+    private static void addVaryOrigin(HttpCarbonMessage responseMsg) {
+        List<String> existing = responseMsg.getHeaders().getAll(HttpHeaderNames.VARY.toString());
+        for (String value : existing) {
+            for (String token : fieldCommaPattern.split(value)) {
+                String trimmed = token.trim();
+                if (trimmed.equals("*") || trimmed.equalsIgnoreCase(HttpHeaderNames.ORIGIN.toString())) {
+                    return;
+                }
+            }
+        }
+        responseMsg.addHeader(HttpHeaderNames.VARY.toString(), "Origin");
     }
 
     private static List<String> getOriginValues(String originValue) {

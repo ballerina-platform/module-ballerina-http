@@ -57,7 +57,8 @@ public class Literal<DataType, InboundMsgType> extends Node<DataType, InboundMsg
             char fragChar = uriFragment.charAt(fragIdx);
             char tokenChar = token.charAt(tokenIdx);
 
-            if (tokenChar == '*' && tokenIdx == tokenLen - 1) {
+            // Only a segment that is just `*` is the rest wildcard; a literal that ends with `*` is matched as written
+            if (tokenLen == 1 && tokenChar == '*') {
                 return fragLen;
             }
 
@@ -83,7 +84,7 @@ public class Literal<DataType, InboundMsgType> extends Node<DataType, InboundMsg
         }
 
         // Handle trailing '*' in token
-        if (tokenIdx == tokenLen - 1 && token.charAt(tokenIdx) == '*') {
+        if (tokenLen == 1 && token.charAt(0) == '*') {
             return fragLen;
         }
 

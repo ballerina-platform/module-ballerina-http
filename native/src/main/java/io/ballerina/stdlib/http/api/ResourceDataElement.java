@@ -28,6 +28,7 @@ import io.netty.handler.codec.http.HttpHeaderNames;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 import static io.ballerina.stdlib.http.api.HttpErrorType.GENERIC_LISTENER_ERROR;
@@ -122,13 +123,13 @@ public class ResourceDataElement implements DataElement<Resource, HttpCarbonMess
 
     @Override
     public Runnable saveState(HttpCarbonMessage carbonMessage) {
-        String allow = carbonMessage.getHeader(HttpHeaderNames.ALLOW.toString());
+        Object allow = carbonMessage.getProperty(HttpConstants.OPTIONS_ALLOW_VALUE);
         Object preflightResources = carbonMessage.getProperty(HttpConstants.PREFLIGHT_RESOURCES);
         return () -> {
             if (allow == null) {
-                carbonMessage.removeHeader(HttpHeaderNames.ALLOW.toString());
+                carbonMessage.removeProperty(HttpConstants.OPTIONS_ALLOW_VALUE);
             } else {
-                carbonMessage.setHeader(HttpHeaderNames.ALLOW.toString(), allow);
+                carbonMessage.setProperty(HttpConstants.OPTIONS_ALLOW_VALUE, allow);
             }
             if (preflightResources == null) {
                 carbonMessage.removeProperty(HttpConstants.PREFLIGHT_RESOURCES);
@@ -162,7 +163,7 @@ public class ResourceDataElement implements DataElement<Resource, HttpCarbonMess
     private boolean isOptionsRequest(HttpCarbonMessage inboundMessage) {
         //Return true to break the resource searching loop, only if the ALLOW header is set in message for
         //OPTIONS request.
-        return inboundMessage.getHeader(HttpHeaderNames.ALLOW.toString()) != null;
+        return inboundMessage.getProperty(HttpConstants.OPTIONS_ALLOW_VALUE) != null;
     }
 
     private Resource validateHTTPMethod(List<Resource> resources, HttpCarbonMessage carbonMessage) {
@@ -193,7 +194,7 @@ public class ResourceDataElement implements DataElement<Resource, HttpCarbonMess
 
     private boolean setAllowHeadersIfOPTIONS(List<Resource> resources, String httpMethod, HttpCarbonMessage cMsg) {
         if (httpMethod.equals(HttpConstants.HTTP_METHOD_OPTIONS)) {
-            cMsg.setHeader(HttpHeaderNames.ALLOW.toString(), getAllowHeaderValues(resources, cMsg));
+            cMsg.setProperty(HttpConstants.OPTIONS_ALLOW_VALUE, getAllowHeaderValues(resources, cMsg));
             return true;
         }
         return false;
@@ -221,7 +222,7 @@ public class ResourceDataElement implements DataElement<Resource, HttpCarbonMess
             return;
         }
         //when Content-Type header is not set, treat it as "application/octet-stream"
-        contentMediaType = (contentMediaType != null ? contentMediaType : HttpConstants.VALUE_ATTRIBUTE);
+        contentMediaType = (contentMediaType != null ? contentMediaType : HttpConstants.APPLICATION_OCTET_STREAM);
         for (String consumeType : consumesList) {
             if (contentMediaType.equalsIgnoreCase(consumeType.trim())) {
                 return;
@@ -249,16 +250,16 @@ public class ResourceDataElement implements DataElement<Resource, HttpCarbonMess
             return;
         }
         //If Accept header field is not present, then it is assumed that the client accepts all media types.
-        if (acceptMediaTypes.contains("*/*")) {
+        if (acceptMediaTypes.contains("*/*")) { // a `*/*` range anywhere in the header accepts everything
             return;
         }
         if (acceptMediaTypes.stream().anyMatch(mediaType -> mediaType.contains("/*"))) {
             List<String> subTypeWildCardMediaTypes = acceptMediaTypes.stream()
                     .filter(mediaType -> mediaType.contains("/*"))
-                    .map(mediaType -> mediaType.substring(0, mediaType.indexOf('/')))
+                    .map(mediaType -> mediaType.substring(0, mediaType.indexOf('/')).toLowerCase(Locale.ROOT))
                     .collect(Collectors.toList());
             for (String token : resource.getProducesSubTypes()) {
-                if (subTypeWildCardMediaTypes.contains(token)) {
+                if (subTypeWildCardMediaTypes.contains(token.toLowerCase(Locale.ROOT))) {
                     return;
                 }
             }

@@ -25,6 +25,7 @@ import io.ballerina.runtime.api.utils.TypeUtils;
 import io.ballerina.runtime.api.values.BMap;
 import io.ballerina.runtime.api.values.BObject;
 import io.ballerina.stdlib.http.api.nativeimpl.ModuleUtils;
+import io.ballerina.stdlib.http.uri.URIUtil;
 
 import java.util.Objects;
 
@@ -60,7 +61,8 @@ public class HttpServiceFromContract extends HttpService {
         if (checkConfigAnnotationAvailability(serviceConfig)) {
             Object basePathFromAnnotation = serviceConfig.get(HttpConstants.ANN_CONFIG_BASE_PATH);
             if (Objects.nonNull(basePathFromAnnotation)) {
-                this.setBasePath(basePathFromAnnotation.toString());
+                // The dispatcher compares with the normalized request path, so the base path must be in that form too
+                this.setBasePath(URIUtil.normalizeUnicodePath(basePathFromAnnotation.toString()));
             }
         }
         super.populateServiceConfig(serviceConfig);
