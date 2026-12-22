@@ -354,32 +354,44 @@ public final class URIUtil {
      */
     public static String normalizeRequestPath(String path) {
         StringBuilder sb = new StringBuilder(path.length());
-        int len = path.length();
-        for (int i = 0; i < len; i++) {
+        int i = 0;
+        while (i < path.length()) {
             char c = path.charAt(i);
             if (c == '/') {
                 if (sb.length() == 0 || sb.charAt(sb.length() - 1) != '/') {
                     sb.append(c);
                 }
-            } else if (c == '%' && i + 2 < len && Character.digit(path.charAt(i + 1), 16) >= 0
-                    && Character.digit(path.charAt(i + 2), 16) >= 0) {
+                i++;
+            } else if (isPercentEscape(path, i)) {
                 sb.append('%').append(Character.toUpperCase(path.charAt(i + 1)))
                         .append(Character.toUpperCase(path.charAt(i + 2)));
-                i += 2;
+                i += 3;
             } else if (c > 127 && c <= 255) {
                 // The transport decodes the bytes of the request line one to one (Latin-1), so this is a raw byte
-                sb.append('%').append(String.format("%02X", (int) c));
+                appendEscapedByte(sb, c);
+                i++;
             } else if (c > 255) {
                 int cp = path.codePointAt(i);
                 for (byte b : new String(Character.toChars(cp)).getBytes(StandardCharsets.UTF_8)) {
-                    sb.append('%').append(String.format("%02X", b & 0xFF));
+                    appendEscapedByte(sb, b & 0xFF);
                 }
-                i += Character.charCount(cp) - 1;
+                i += Character.charCount(cp);
             } else {
                 sb.append(c);
+                i++;
             }
         }
         return sb.toString();
+    }
+
+    private static boolean isPercentEscape(String path, int index) {
+        return path.charAt(index) == '%' && index + 2 < path.length()
+                && Character.digit(path.charAt(index + 1), 16) >= 0
+                && Character.digit(path.charAt(index + 2), 16) >= 0;
+    }
+
+    private static void appendEscapedByte(StringBuilder sb, int value) {
+        sb.append('%').append(String.format("%02X", value));
     }
 
     /**

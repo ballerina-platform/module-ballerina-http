@@ -102,7 +102,6 @@ public class CorsHeaderGenerator {
 
     private static Map<String, String> processPreflightRequest(String originValue, HttpCarbonMessage cMsg,
                                                                  HttpCarbonMessage responseMsg) {
-        Map<String, String> responseHeaders = new HashMap<>();
         //6.2.1 - request must have origin, must have one origin.
         List<String> requestOrigins = getOriginValues(originValue);
         if (requestOrigins == null || requestOrigins.size() != 1) {
@@ -137,14 +136,18 @@ public class CorsHeaderGenerator {
             return null;
         }
         //6.2.4 - get list of request headers.
-        List<String> requestHeaders = getHeaderValues(HttpHeaderNames.ACCESS_CONTROL_REQUEST_HEADERS.toString(), cMsg);
-        if (requestHeaders != null) {
-            requestHeaders.removeIf(String::isEmpty);
-        }
+        List<String> requestHeaders = getRequestHeaderTokens(cMsg);
         if (!isEffectiveHeader(requestHeaders, resourceCors.getAllowHeaders())) {
             log.warn("{} header field parsing failed", ACTION);
             return null;
         }
+        return buildPreflightResponseHeaders(origin, requestMethod, requestHeaders, resourceCors);
+    }
+
+    private static Map<String, String> buildPreflightResponseHeaders(String origin, String requestMethod,
+                                                                     List<String> requestHeaders,
+                                                                     CorsHeaders resourceCors) {
+        Map<String, String> responseHeaders = new HashMap<>();
         //6.2.7 - set origin and credentials
         setAllowOriginAndCredentials(Collections.singletonList(origin), resourceCors, responseHeaders);
         //6.2.9 - set allow-methods
@@ -160,6 +163,14 @@ public class CorsHeaderGenerator {
                     String.valueOf(resourceCors.getMaxAge()));
         }
         return responseHeaders;
+    }
+
+    private static List<String> getRequestHeaderTokens(HttpCarbonMessage cMsg) {
+        List<String> requestHeaders = getHeaderValues(HttpHeaderNames.ACCESS_CONTROL_REQUEST_HEADERS.toString(), cMsg);
+        if (requestHeaders != null) {
+            requestHeaders.removeIf(String::isEmpty);
+        }
+        return requestHeaders;
     }
 
     private static boolean isEffectiveOrigin(List<String> requestOrigins, List<String> resourceOrigins) {
