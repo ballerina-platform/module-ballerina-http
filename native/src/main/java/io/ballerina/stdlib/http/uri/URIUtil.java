@@ -322,12 +322,26 @@ public final class URIUtil {
         return strict ? percentDecode(part, true) : percentDecodeLenient(part, true);
     }
 
+    /**
+     * Finds the matrix parameters of a path that a handler asks for. The path is a Ballerina string, so it is
+     * encoded as UTF-8 first; the spelling of the request line, one character for each byte, is tried after it.
+     *
+     * @param pathToMatrixParams the matrix parameters of the request, by the normalized path
+     * @param path               the path the handler asked for
+     * @return the matrix parameters of the path, or {@code null} when there are none
+     */
+    public static Map<String, String> findMatrixParams(Map<String, Map<String, String>> pathToMatrixParams,
+                                                       String path) {
+        Map<String, String> matrixParams = pathToMatrixParams.get(normalizeUnicodePath(path));
+        return matrixParams != null ? matrixParams : pathToMatrixParams.get(normalizeRequestPath(path));
+    }
+
     @SuppressWarnings("unchecked")
     public static BMap<BString, Object> getMatrixParamsMap(String path, HttpCarbonMessage carbonMessage) {
         BMap<BString, Object> matrixParamsBMap = ValueCreator.createMapValue();
         Map<String, Map<String, String>> pathToMatrixParamMap =
                 (Map<String, Map<String, String>>) carbonMessage.getProperty(HttpConstants.MATRIX_PARAMS);
-        Map<String, String> matrixParamsMap = pathToMatrixParamMap.get(normalizeRequestPath(path));
+        Map<String, String> matrixParamsMap = findMatrixParams(pathToMatrixParamMap, path);
         if (matrixParamsMap != null) {
             for (Map.Entry<String, String> matrixParamEntry : matrixParamsMap.entrySet()) {
                 matrixParamsBMap.put(StringUtils.fromString(matrixParamEntry.getKey()),

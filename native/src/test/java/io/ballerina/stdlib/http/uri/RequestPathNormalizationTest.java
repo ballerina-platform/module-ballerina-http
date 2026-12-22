@@ -86,6 +86,19 @@ public class RequestPathNormalizationTest {
         assertEquals(matrixParams.get("/mx"), Map.of());
     }
 
+    @Test(description = "A handler finds the matrix parameters of a non-ASCII path in both spellings")
+    public void testFindMatrixParamsOfNonAsciiPath() {
+        Map<String, Map<String, String>> matrixParams = new HashMap<>();
+        // The request line of /mx/b\u00e9;age=10, its bytes read one to one
+        URIUtil.extractMatrixParams("/mx/b\u00c3\u00a9;age=10", matrixParams, null);
+        Map<String, String> expected = Map.of("age", "10");
+        assertEquals(URIUtil.findMatrixParams(matrixParams, "/mx/b\u00e9"), expected);
+        assertEquals(URIUtil.findMatrixParams(matrixParams, "/mx/b\u00c3\u00a9"), expected);
+        assertEquals(URIUtil.findMatrixParams(matrixParams, "/mx/b%c3%a9"), expected);
+        assertEquals(URIUtil.findMatrixParams(matrixParams, "//mx/b%C3%A9"), expected);
+        assertEquals(URIUtil.findMatrixParams(matrixParams, "/mx/other"), null);
+    }
+
     @Test(description = "The root path keeps its key")
     public void testMatrixParamKeyOfRootPath() {
         Map<String, Map<String, String>> matrixParams = new HashMap<>();
