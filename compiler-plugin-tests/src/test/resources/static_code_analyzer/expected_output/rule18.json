@@ -39,7 +39,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule18/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule18/service.bal",
     "message": "`mustRevalidate: false` in `@http:Cache` lets a cache serve a stale response that requires authentication.",
     "hint": "Remove `mustRevalidate: false` from `@http:Cache`, or disable caching with `noStore` or `noCache`.",

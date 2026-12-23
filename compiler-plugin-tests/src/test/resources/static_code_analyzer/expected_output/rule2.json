@@ -39,7 +39,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule2/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule2/service.bal",
     "message": "Origin `\"*\"` lets any site send cross-origin requests to the service.",
     "hint": "Replace `\"*\"` with the origins that are trusted.",
@@ -87,7 +87,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule2/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule2/service.bal",
     "message": "Origin `\"*\"` lets any site send cross-origin requests to the service.",
     "hint": "Replace `\"*\"` with the origins that are trusted.",
@@ -135,7 +135,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service_class.bal",
+    "fileName": "rule2/service_class.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule2/service_class.bal",
     "message": "Origin `\"*\"` lets any site send cross-origin requests to the service.",
     "hint": "Replace `\"*\"` with the origins that are trusted.",
@@ -183,7 +183,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service_object.bal",
+    "fileName": "rule2/service_object.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule2/service_object.bal",
     "message": "Origin `\"*\"` lets any site send cross-origin requests to the service.",
     "hint": "Replace `\"*\"` with the origins that are trusted.",
@@ -231,7 +231,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service_object.bal",
+    "fileName": "rule2/service_object.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule2/service_object.bal",
     "message": "Origin `\"*\"` lets any site send cross-origin requests to the service.",
     "hint": "Replace `\"*\"` with the origins that are trusted.",
@@ -279,7 +279,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service_object.bal",
+    "fileName": "rule2/service_object.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule2/service_object.bal",
     "message": "Origin `\"*\"` lets any site send cross-origin requests to the service.",
     "hint": "Replace `\"*\"` with the origins that are trusted.",
@@ -327,7 +327,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service_object.bal",
+    "fileName": "rule2/service_object.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule2/service_object.bal",
     "message": "Origin `\"*\"` lets any site send cross-origin requests to the service.",
     "hint": "Replace `\"*\"` with the origins that are trusted.",

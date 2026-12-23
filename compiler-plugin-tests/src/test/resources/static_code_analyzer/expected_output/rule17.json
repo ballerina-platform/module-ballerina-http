@@ -39,7 +39,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "listener.bal",
+    "fileName": "rule17/listener.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule17/listener.bal",
     "message": "The server header `\"ballerina/2201.13.5\"` discloses a product version.",
     "hint": "Remove the version from `\"ballerina/2201.13.5\"`.",
@@ -87,7 +87,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "listener.bal",
+    "fileName": "rule17/listener.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule17/listener.bal",
     "message": "The server header `\"nginx/1.25.3\"` discloses a product version.",
     "hint": "Remove the version from `\"nginx/1.25.3\"`.",
