@@ -39,7 +39,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule14/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule14/service.bal",
     "message": "The caller redirect target is built from the resource parameter `target`.",
     "hint": "Redirect to a target the service chooses, or validate `target` against an allow-list.",
@@ -87,7 +87,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule14/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule14/service.bal",
     "message": "The caller redirect target is built from the resource parameter `target`.",
     "hint": "Redirect to a target the service chooses, or validate `target` against an allow-list.",
@@ -135,7 +135,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule14/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule14/service.bal",
     "message": "The caller redirect target is built from the resource parameter `target`.",
     "hint": "Redirect to a target the service chooses, or validate `target` against an allow-list.",
@@ -183,7 +183,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule14/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule14/service.bal",
     "message": "The caller redirect target is built from the resource parameter `target`.",
     "hint": "Redirect to a target the service chooses, or validate `target` against an allow-list.",
@@ -231,7 +231,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule14/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule14/service.bal",
     "message": "The caller redirect target is built from the resource parameter `target`.",
     "hint": "Redirect to a target the service chooses, or validate `target` against an allow-list.",
@@ -279,7 +279,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule14/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule14/service.bal",
     "message": "The caller redirect target is built from the resource parameter `target`.",
     "hint": "Redirect to a target the service chooses, or validate `target` against an allow-list.",

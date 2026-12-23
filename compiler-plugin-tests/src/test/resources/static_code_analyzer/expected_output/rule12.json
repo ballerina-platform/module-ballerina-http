@@ -40,7 +40,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule12/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule12/service.bal",
     "message": "The listener authentication configuration sets no `scopes`, so every authenticated caller is authorized.",
     "hint": "Set the `scopes` that a caller needs, at the service or the resource.",
@@ -89,7 +89,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule12/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule12/service.bal",
     "message": "The listener authentication configuration sets no `scopes`, so every authenticated caller is authorized.",
     "hint": "Set the `scopes` that a caller needs, at the service or the resource.",
@@ -138,7 +138,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule12/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule12/service.bal",
     "message": "The listener authentication configuration sets no `scopes`, so every authenticated caller is authorized.",
     "hint": "Set the `scopes` that a caller needs, at the service or the resource.",
