@@ -39,7 +39,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "custom_prefix.bal",
+    "fileName": "rule4/custom_prefix.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule4/custom_prefix.bal",
     "message": "The redirect target is built from the resource parameter `location`.",
     "hint": "Validate `location` against an allow-list of trusted targets before redirecting to it.",
@@ -87,7 +87,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule4/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule4/service.bal",
     "message": "The redirect target is built from the resource parameter `location`.",
     "hint": "Validate `location` against an allow-list of trusted targets before redirecting to it.",
@@ -135,7 +135,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule4/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule4/service.bal",
     "message": "The redirect target is built from the resource parameter `location`.",
     "hint": "Validate `location` against an allow-list of trusted targets before redirecting to it.",
@@ -183,7 +183,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule4/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule4/service.bal",
     "message": "The redirect target is built from the resource parameter `payload`.",
     "hint": "Validate `payload` against an allow-list of trusted targets before redirecting to it.",
@@ -231,7 +231,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule4/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule4/service.bal",
     "message": "The redirect target is built from the resource parameter `payload\\-param`.",
     "hint": "Validate `payload\\-param` against an allow-list of trusted targets before redirecting to it.",
@@ -279,7 +279,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule4/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule4/service.bal",
     "message": "The redirect target is built from the resource parameter `payload`.",
     "hint": "Validate `payload` against an allow-list of trusted targets before redirecting to it.",
@@ -327,7 +327,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule4/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule4/service.bal",
     "message": "The redirect target is built from the resource parameter `location`.",
     "hint": "Validate `location` against an allow-list of trusted targets before redirecting to it.",
@@ -375,7 +375,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule4/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule4/service.bal",
     "message": "The redirect target is built from the resource parameter `location`.",
     "hint": "Validate `location` against an allow-list of trusted targets before redirecting to it.",
@@ -423,7 +423,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule4/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule4/service.bal",
     "message": "The redirect target is built from the resource parameter `payload`.",
     "hint": "Validate `payload` against an allow-list of trusted targets before redirecting to it.",
@@ -467,7 +467,7 @@
       "ruleKind": "CODE_SMELL"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule4/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule4/service.bal",
     "message": "Parameter `payload` is never used.",
     "hint": "Remove the unused parameter `payload`, or use it.",
@@ -515,7 +515,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule4/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule4/service.bal",
     "message": "The redirect target is built from the resource parameter `location`.",
     "hint": "Validate `location` against an allow-list of trusted targets before redirecting to it.",
