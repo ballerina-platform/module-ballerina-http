@@ -39,7 +39,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule3/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
     "message": "The request path segment `path` is derived from user input.",
     "hint": "Validate `path` against an allow-list of permitted values before using it in the request.",
@@ -87,7 +87,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule3/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
     "message": "The request path segment `payload.path` is derived from user input.",
     "hint": "Validate `payload.path` against an allow-list of permitted values before using it in the request.",
@@ -135,7 +135,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule3/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
     "message": "The request path segment `location` is derived from user input.",
     "hint": "Validate `location` against an allow-list of permitted values before using it in the request.",
@@ -183,7 +183,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule3/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
     "message": "The request path segment `path` is derived from user input.",
     "hint": "Validate `path` against an allow-list of permitted values before using it in the request.",
@@ -231,7 +231,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule3/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
     "message": "The request path segment `location` is derived from user input.",
     "hint": "Validate `location` against an allow-list of permitted values before using it in the request.",
@@ -279,7 +279,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule3/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
     "message": "The request path segment `location` is derived from user input.",
     "hint": "Validate `location` against an allow-list of permitted values before using it in the request.",
@@ -327,7 +327,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule3/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
     "message": "The request path segment `location` is derived from user input.",
     "hint": "Validate `location` against an allow-list of permitted values before using it in the request.",
@@ -375,7 +375,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule3/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
     "message": "The request path segment `condition` is derived from user input.",
     "hint": "Validate `condition` against an allow-list of permitted values before using it in the request.",
@@ -423,7 +423,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule3/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
     "message": "The request path segment `location` is derived from user input.",
     "hint": "Validate `location` against an allow-list of permitted values before using it in the request.",
@@ -471,7 +471,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule3/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service.bal",
     "message": "The request path segment `path` is derived from user input.",
     "hint": "Validate `path` against an allow-list of permitted values before using it in the request.",
@@ -519,7 +519,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service_class.bal",
+    "fileName": "rule3/service_class.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service_class.bal",
     "message": "The request path segment `path` is derived from user input.",
     "hint": "Validate `path` against an allow-list of permitted values before using it in the request.",
@@ -567,7 +567,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service_class.bal",
+    "fileName": "rule3/service_class.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule3/service_class.bal",
     "message": "The request path segment `payload.path` is derived from user input.",
     "hint": "Validate `payload.path` against an allow-list of permitted values before using it in the request.",

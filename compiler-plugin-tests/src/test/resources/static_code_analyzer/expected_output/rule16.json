@@ -40,7 +40,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule16/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule16/service.bal",
     "message": "`@http:Cache` lets a shared cache store a response that requires authentication.",
     "hint": "Set `isPrivate: true` or `noStore: true` in `@http:Cache`.",
@@ -89,7 +89,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule16/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule16/service.bal",
     "message": "`@http:Cache` lets a shared cache store a response that requires authentication.",
     "hint": "Set `isPrivate: true` or `noStore: true` in `@http:Cache`.",
@@ -138,7 +138,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "service.bal",
+    "fileName": "rule16/service.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule16/service.bal",
     "message": "`@http:Cache` lets a shared cache store a response that requires authentication.",
     "hint": "Set `isPrivate: true` or `noStore: true` in `@http:Cache`.",

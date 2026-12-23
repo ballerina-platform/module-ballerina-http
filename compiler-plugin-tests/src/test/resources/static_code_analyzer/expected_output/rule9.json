@@ -40,7 +40,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "cookie.bal",
+    "fileName": "rule9/cookie.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule9/cookie.bal",
     "message": "The cookie is created without enabling `secure` or `httpOnly`.",
     "hint": "Set `secure` and `httpOnly` of the cookie to `true`.",
@@ -89,7 +89,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "cookie.bal",
+    "fileName": "rule9/cookie.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule9/cookie.bal",
     "message": "The cookie is created with `secure` set to `false`.",
     "hint": "Set `secure` of the cookie to `true`.",
@@ -138,7 +138,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "cookie.bal",
+    "fileName": "rule9/cookie.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule9/cookie.bal",
     "message": "The cookie is created with `httpOnly` set to `false`.",
     "hint": "Set `httpOnly` of the cookie to `true`.",
@@ -187,7 +187,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "cookie.bal",
+    "fileName": "rule9/cookie.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule9/cookie.bal",
     "message": "The cookie is created without setting `httpOnly`.",
     "hint": "Set `httpOnly` of the cookie to `true`.",
@@ -236,7 +236,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "cookie.bal",
+    "fileName": "rule9/cookie.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule9/cookie.bal",
     "message": "The cookie is created with `httpOnly` set to `false`.",
     "hint": "Set `httpOnly` of the cookie to `true`.",
@@ -285,7 +285,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "cookie.bal",
+    "fileName": "rule9/cookie.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule9/cookie.bal",
     "message": "The cookie is created without enabling `secure` or `httpOnly`.",
     "hint": "Set `secure` and `httpOnly` of the cookie to `true`.",
@@ -334,7 +334,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "cookie.bal",
+    "fileName": "rule9/cookie.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule9/cookie.bal",
     "message": "The cookie is created with `secure` set to `false`.",
     "hint": "Set `secure` of the cookie to `true`.",
