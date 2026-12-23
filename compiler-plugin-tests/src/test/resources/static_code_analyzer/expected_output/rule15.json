@@ -39,7 +39,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "listener.bal",
+    "fileName": "rule15/listener.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule15/listener.bal",
     "message": "`maxEntityBodySize: -1` lets the listener accept request bodies of unlimited size.",
     "hint": "Replace `maxEntityBodySize: -1` with a limit that fits the largest body the service expects.",
@@ -87,7 +87,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "listener.bal",
+    "fileName": "rule15/listener.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule15/listener.bal",
     "message": "`maxEntityBodySize: -1` lets the listener accept request bodies of unlimited size.",
     "hint": "Replace `maxEntityBodySize: -1` with a limit that fits the largest body the service expects.",
@@ -135,7 +135,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "listener.bal",
+    "fileName": "rule15/listener.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule15/listener.bal",
     "message": "`maxEntityBodySize: -2` lets the listener accept request bodies of unlimited size.",
     "hint": "Replace `maxEntityBodySize: -2` with a limit that fits the largest body the service expects.",

@@ -41,7 +41,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "redirect.bal",
+    "fileName": "rule8/redirect.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule8/redirect.bal",
     "message": "`allowAuthHeaders: true` forwards authorization headers when the client follows redirects.",
     "hint": "Remove `allowAuthHeaders: true`, so authorization headers are stripped on redirect.",
@@ -91,7 +91,7 @@
       "ruleKind": "VULNERABILITY"
     },
     "source": "BUILT_IN",
-    "fileName": "redirect.bal",
+    "fileName": "rule8/redirect.bal",
     "filePath": "module-ballerina-http/compiler-plugin-tests/src/test/resources/static_code_analyzer/ballerina_packages/rule8/redirect.bal",
     "message": "`allowAuthHeaders: true` forwards authorization headers when the client follows redirects.",
     "hint": "Remove `allowAuthHeaders: true`, so authorization headers are stripped on redirect.",
