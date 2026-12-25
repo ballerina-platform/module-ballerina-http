@@ -132,6 +132,9 @@ task copyTestResources(type: Copy) {
     into("service") {
         from "tests/resources/samples/service"
     }
+    into("tls-service") {
+        from "tests/resources/samples/tls-service"
+    }
 }
 
 task buildSampleService {
@@ -139,14 +142,16 @@ task buildSampleService {
     dependsOn(copyTestResources)
     dependsOn(":http-ballerina:build")
     doLast {
-        execHelper.execOperations.exec {
-            workingDir "${tempDir}/service"
-            environment "JAVA_OPTS", "-DBALLERINA_DEV_COMPILE_BALLERINA_ORG=true"
-            if (Os.isFamily(Os.FAMILY_WINDOWS)) {
-                environment.remove("JAVA_TOOL_OPTIONS")
-                commandLine 'cmd', '/c', "$distributionBinPath/bal.bat build --offline && exit %%ERRORLEVEL%%"
-            } else {
-                commandLine 'sh', '-c', "$distributionBinPath/bal build --offline"
+        ["service", "tls-service"].each { sample ->
+            execHelper.execOperations.exec {
+                workingDir "${tempDir}/${sample}"
+                environment "JAVA_OPTS", "-DBALLERINA_DEV_COMPILE_BALLERINA_ORG=true"
+                if (Os.isFamily(Os.FAMILY_WINDOWS)) {
+                    environment.remove("JAVA_TOOL_OPTIONS")
+                    commandLine 'cmd', '/c', "$distributionBinPath/bal.bat build --offline && exit %%ERRORLEVEL%%"
+                } else {
+                    commandLine 'sh', '-c', "$distributionBinPath/bal build --offline"
+                }
             }
         }
     }
