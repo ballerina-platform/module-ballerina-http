@@ -150,7 +150,11 @@ isolated function parseSseEvent(string event) returns SseEvent|error {
         if fieldName == ID {
             id = fieldValue;
         } else if fieldName == COMMENT {
-            comment = fieldValue;
+            if comment is () {
+                comment = fieldValue;
+            } else {
+                comment += "\n" + fieldValue;
+            }
         } else if fieldName == RETRY {
             int|error retryValue = int:fromString(fieldValue);
             'retry = retryValue is error ? () : retryValue;
