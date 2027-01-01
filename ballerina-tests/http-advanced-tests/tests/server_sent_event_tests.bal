@@ -313,6 +313,12 @@ function testSseDataLinesAreJoinedWithLineFeeds() returns error? {
 }
 
 @test:Config {}
+function testSseCommentLinesAreJoinedWithLineFeeds() returns error? {
+    http:SseEvent[] events = check readSseEvents("/sse/64", ": first\n: second\ndata: d\n\n".toBytes());
+    test:assertEquals(events, [{comment: "first\nsecond", data: "d"}]);
+}
+
+@test:Config {}
 function testMultiLineSseDataRoundTrips() returns error? {
     stream<http:SseEvent, error?> events = check http2SseClient->/sse/multiline;
     http:SseEvent[] received = check from http:SseEvent event in events select event;

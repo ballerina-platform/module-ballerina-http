@@ -1393,7 +1393,7 @@ The return type of a client call is determined by the `targetType` argument, whi
 8. A `text/event-stream` payload, bound by rule 4 or read with `Response.getSseEventStream()`, is parsed into events as follows:
    - An event ends at an empty line, i.e. at any two consecutive line ends, where a line end is `\r\n`, `\n` or `\r`. A block of only empty lines produces no event. An incomplete event at the end of the payload is discarded.
    - Each line is split at its first `:` into a field name and a value, and one leading space is removed from the value. A line without `:` is a field name with an empty value. Whether whitespace around a field name, as in `id : x`, is removed is unspecified.
-   - A line whose field name is empty sets `comment`; when an event has several such lines, the last one is used. The fields `id`, `event` and `retry` set the fields of the same name, and when one occurs more than once in an event, the last value is used. A `retry` value that is not an integer is ignored. Lines with other field names are ignored.
+   - A line whose field name is empty sets `comment`; when an event has several such lines, their values are joined with `\n`. The fields `id`, `event` and `retry` set the fields of the same name, and when one occurs more than once in an event, the last value is used. A `retry` value that is not an integer is ignored. Lines with other field names are ignored.
    - The values of the `data` lines of an event are joined with `\n`, so that `data` is the value written by the server as described in [Server-sent events](#86-server-sent-events).
    - Every event is returned, including an event without `data`, such as a comment sent to keep the connection alive.
 
